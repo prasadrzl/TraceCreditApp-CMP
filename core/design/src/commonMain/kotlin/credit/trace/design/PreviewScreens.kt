@@ -1,0 +1,217 @@
+package credit.trace.design
+
+/**
+ * Screen-level fixtures, extending [PreviewData] with the lists the five tabs render.
+ *
+ * Kept beside the canonical figures so every screen, preview and future artboard-comparison test
+ * draws from one place — the cross-screen drift in the original web mocks came from exactly the
+ * habit of restating numbers per page.
+ */
+object PreviewScreens {
+
+    // ── Home ──────────────────────────────────────────────────────────────────
+
+    data class AtRisk(
+        val address: String,
+        val tier: Tier,
+        val debt: String,
+        val ltv: String,
+        val health: String,
+        val critical: Boolean,
+    )
+
+    val atRisk = listOf(
+        AtRisk("0x9b21…b7d2", Tier.PLATINUM, "$42,500", "83.0% / 85%", "1.03", critical = false),
+        AtRisk("0x4f1a…7f8a", Tier.GOLD, "$18,200", "79.8% / 82%", "1.07", critical = false),
+        AtRisk("0x7c3d…1c2d", Tier.SILVER, "$9,500", "80.5% / 80%", "0.99", critical = true),
+        AtRisk("0xa1b2…a9b1", Tier.GOLD, "$31,000", "77.9% / 82%", "1.12", critical = false),
+        AtRisk("0xe5f6…e4f5", Tier.BRONZE, "$4,200", "75.0% / 75%", "0.97", critical = true),
+    )
+
+    data class Activity(
+        val action: String,
+        val amount: String,
+        val tier: Tier,
+        val address: String,
+        val ago: String,
+        val tone: TcTone,
+        val icon: String,
+    )
+
+    val liveActivity = listOf(
+        Activity("Repaid", "$21,402", Tier.PLATINUM, "0xb397…e0d7", "just now", TcTone.SUCCESS, "✓"),
+        Activity("Repaid", "$55,664", Tier.GOLD, "0x5929…7772", "just now", TcTone.SUCCESS, "✓"),
+        Activity("Liquidated", "$38,926", Tier.PLATINUM, "0x5e0a…ad40", "1m ago", TcTone.DANGER, "!"),
+        Activity("Borrowed", "$78,412", Tier.BRONZE, "0xf5c1…92bc", "2m ago", TcTone.BRAND, "↓"),
+        Activity("Deposited", "$68,648", Tier.PLATINUM, "0xd643…2935", "4m ago", TcTone.SUCCESS, "↑"),
+        Activity("Repaid", "$11,374", Tier.DIAMOND, "0x1061…de79", "6m ago", TcTone.SUCCESS, "✓"),
+    )
+
+    val protocolHealth = listOf(
+        "Oracle (Pyth)" to true,
+        "Liquidation engine" to true,
+        "Score updates" to true,
+        "WebSocket feed" to true,
+    )
+
+    /** 30 days of borrow/repay volume, normalised 0..1. */
+    val volume: List<Pair<Float, Float>> = listOf(
+        62, 48, 71, 55, 80, 44, 38, 66, 92, 58, 49, 74, 63, 41, 57,
+        86, 70, 52, 45, 68, 77, 59, 36, 64, 88, 53, 47, 72, 60, 81,
+    ).mapIndexed { i, b ->
+        val repay = ((b * (0.55f + ((i * 37) % 60) / 100f)).coerceIn(14f, 96f))
+        b / 100f to repay / 100f
+    }
+
+    val volumeAxis = listOf("Apr 24", "Apr 29", "May 4", "May 9", "May 14", "May 19")
+
+    // ── Borrow ────────────────────────────────────────────────────────────────
+
+    val borrowPresets = listOf("$250", "$500", "$1,000", "Max")
+
+    data class ScoreSignal(val label: String, val sub: String, val points: Int, val tone: TcTone, val icon: String)
+
+    val recentSignals = listOf(
+        ScoreSignal("On-time repayment", "Loan #38 · 2d ago", 22, TcTone.SUCCESS, "✓"),
+        ScoreSignal("DAO vote", "Snapshot · 5d ago", 2, TcTone.BRAND, "▮"),
+        ScoreSignal("Cross-protocol repay", "EAS · Aave · 8d ago", 12, TcTone.BRAND, "⇄"),
+        ScoreSignal("Late repayment", "Loan #31 · 14d ago", -50, TcTone.DANGER, "!"),
+    )
+
+    // ── Lend ──────────────────────────────────────────────────────────────────
+
+    val lendPresets = listOf("$500", "$1,000", "$5,000", "$10,000")
+
+    /** 7 days of daily yield vs borrow volume, normalised. */
+    val yieldSeries: List<Pair<Float, Float>> = listOf(
+        0.52f to 0.74f, 0.44f to 0.58f, 0.63f to 0.88f, 0.38f to 0.46f,
+        0.71f to 0.66f, 0.57f to 0.80f, 0.66f to 0.93f,
+    )
+
+    val yieldAxis = listOf("May 17", "18", "19", "20", "21", "22", "23")
+
+    data class LpTransaction(val kind: String, val hash: String, val amount: String, val date: String, val inbound: Boolean)
+
+    val lpTransactions = listOf(
+        LpTransaction("Deposit", "0xabc1…44f2", "+$5,000", "May 10", inbound = true),
+        LpTransaction("Deposit", "0xde22…91bc", "+$5,000", "Apr 28", inbound = true),
+        LpTransaction("Withdrawal", "0x77f3…1a44", "−$2,000", "Apr 15", inbound = false),
+    )
+
+    // ── Reputation ────────────────────────────────────────────────────────────
+
+    val reputationTabs = listOf("Score", "Signals", "Attestations", "Decay")
+
+    /** 30-day score history, ending at the canonical 590. */
+    val scoreHistory: List<ChartPoint> = listOf(
+        512f, 516f, 520f, 526f, 532f, 539f, 548f, 568f, 567f, 566f,
+        566f, 565f, 564f, 564f, 563f, 554f, 554f, 553f, 553f, 552f,
+        552f, 562f, 562f, 562f, 564f, 564f, 564f, 580f, 580f, 590f,
+    ).mapIndexed { i, v ->
+        ChartPoint(
+            value = v,
+            marker = when (i) {
+                7 -> MarkerStyle.HOLLOW
+                15 -> MarkerStyle.DANGER
+                21, 24 -> MarkerStyle.HOLLOW
+                29 -> MarkerStyle.CURRENT
+                else -> MarkerStyle.NONE
+            },
+        )
+    }
+
+    data class ScoreEvent(
+        val title: String,
+        val sub: String,
+        val points: Int,
+        val resulting: Int,
+        val ago: String,
+        val tone: TcTone,
+        val icon: String,
+    )
+
+    val scoreEvents = listOf(
+        ScoreEvent("On-time repayment", "Loan #38 · block 19,512,004", 22, 590, "2d ago", TcTone.SUCCESS, "✓"),
+        ScoreEvent("DAO governance vote", "Snapshot prop #47 · block 19,508,211", 2, 568, "5d ago", TcTone.BRAND, "▮"),
+        ScoreEvent("Cross-protocol repayment", "EAS · Aave v3 · block 19,501,088", 12, 566, "8d ago", TcTone.BRAND, "⇄"),
+        ScoreEvent("Late repayment penalty", "Loan #31 grace · block 19,488,770", -50, 554, "14d ago", TcTone.DANGER, "!"),
+    )
+
+    data class Attestation(
+        val name: String,
+        val sub: String,
+        val status: String,
+        val tone: TcTone,
+        val attested: Int?,
+        val quorum: Int = 5,
+    )
+
+    val attestations = listOf(
+        Attestation("Protocol internal", "Last signal: 2d ago · Loan #38", "Active", TcTone.SUCCESS, null),
+        Attestation("EAS · Aave v3", "Last attestation: 8d ago · 3 signals", "Active", TcTone.SUCCESS, 3),
+        Attestation("Gitcoin Passport", "Last attestation: 21d ago", "Expiring soon", TcTone.WARNING, 2),
+        Attestation("ENS domain", "No signals yet", "Not attested", TcTone.NEUTRAL, 0),
+    )
+
+    data class DecayItem(
+        val signal: String,
+        val window: String,
+        val points: Int,
+        val elapsed: Float,
+        val atRisk: Boolean = false,
+        val note: String? = null,
+    )
+
+    val decaySchedule = listOf(
+        DecayItem("Late repayment (Loan #31)", "May 9, 2026 → May 9, 2027 · 12 mo", -50, 0.08f),
+        DecayItem("Cross-protocol repay", "May 15, 2026 → May 15, 2027 · 12 mo", 48, 0.06f),
+        DecayItem("DAO participation", "May 18, 2026 → Nov 18, 2026 · 6 mo", 8, 0.05f),
+        DecayItem(
+            "Gitcoin Passport", "May 2, 2026 → Nov 2, 2026 · 6 mo", 6, 0.76f, atRisk = true,
+            note = "Re-attest before Nov 2 to keep these points. Expiry removes +6 pts from your score.",
+        ),
+    )
+
+    // ── Portfolio ─────────────────────────────────────────────────────────────
+
+    /** 30 days of LP value, debt and the resulting net position. */
+    private val lpSeries = List(30) { i ->
+        if (i < 17) 5300f + i * 7f else if (i == 17) 10400f else 10400f + (i - 17) * 1.35f
+    }
+    private val debtSeries = List(30) { i ->
+        when {
+            i < 6 -> 1800f
+            i < 12 -> 2280f
+            i < 17 -> 3580f
+            i < 22 -> 3281f
+            else -> 2881f
+        }
+    }
+    val netSeries = lpSeries.zip(debtSeries) { lp, debt -> lp - debt }
+    val lpValueSeries = lpSeries
+    val debtValueSeries = debtSeries
+
+    data class PortfolioActivity(
+        val title: String,
+        val sub: String,
+        val amount: String,
+        val ago: String,
+        val tone: TcTone,
+        val icon: String,
+    )
+
+    val portfolioActivity = listOf(
+        PortfolioActivity("Loan repaid", "Loan #38 · +22 rep pts · block 19,512,004", "−$3,148", "2d ago", TcTone.SUCCESS, "✓"),
+        PortfolioActivity("Borrow", "Loan #42 opened · 14% APR · 30d term", "+$2,400", "2d ago", TcTone.BRAND, "↓"),
+        PortfolioActivity("EAS attestation", "Aave v3 cross-protocol · +12 rep pts", "Score +12", "8d ago", TcTone.SUCCESS, "⇄"),
+        PortfolioActivity("LP deposit", "5,000 USDC · 4.8B shares", "+$5,000", "13d ago", TcTone.SUCCESS, "↑"),
+        PortfolioActivity("Late penalty", "Loan #31 grace period · −50 pts", "Score −50", "14d ago", TcTone.DANGER, "!"),
+    )
+
+    val reputationSnapshotBars = listOf(
+        Triple("On-time repayments", 310, 1.0f),
+        Triple("Cross-protocol", 48, 0.155f),
+        Triple("Late repayment", -50, 0.161f),
+        Triple("Other signals", 32, 0.103f),
+    )
+}
