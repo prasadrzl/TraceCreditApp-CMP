@@ -1,0 +1,13 @@
+// Values the Xcode project reads instead of hard-coding them into project.pbxproj,
+// so signing identity never lands in git.
+
+APP_NAME = TraceCredit
+BUNDLE_ID = credit.trace
+
+// Fill in from Xcode → Settings → Accounts, or leave blank to run on the simulator only.
+// Device builds need this set.
+DEVELOPMENT_TEAM =
+
+// Reown Cloud project id — https://dashboard.reown.com
+// Needed in Phase 5 when ReownWalletBridge is wired; the app runs read-only without it.
+REOWN_PROJECT_ID =
