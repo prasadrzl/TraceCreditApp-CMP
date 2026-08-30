@@ -1,0 +1,94 @@
+[versions]
+# Toolchain --------------------------------------------------------------------
+agp                     = "8.13.0"
+kotlin                  = "2.2.20"
+composeMultiplatform    = "1.9.0"
+jvmToolchain            = "17"
+
+# Android ----------------------------------------------------------------------
+compileSdk              = "36"
+targetSdk               = "36"
+minSdk                  = "26"
+
+# AndroidX (KMP-capable) -------------------------------------------------------
+androidxActivityCompose = "1.11.0"
+androidxLifecycle       = "2.9.1"
+androidxNavigation      = "2.9.0-beta03"
+
+# Kotlinx ----------------------------------------------------------------------
+coroutines              = "1.10.2"
+serialization           = "1.9.0"
+datetime                = "0.7.1"
+
+# Network ----------------------------------------------------------------------
+ktor                    = "3.3.0"
+
+# DI ---------------------------------------------------------------------------
+koin                    = "4.1.0"
+
+# Chain ------------------------------------------------------------------------
+bignum                  = "0.3.10"
+
+# Platform utils ---------------------------------------------------------------
+multiplatformSettings   = "1.3.0"
+kermit                  = "2.0.8"
+
+# Test -------------------------------------------------------------------------
+turbine                 = "1.2.1"
+bouncycastle            = "1.82"
+
+
+[libraries]
+# Compose ----------------------------------------------------------------------
+androidx-activity-compose        = { module = "androidx.activity:activity-compose",                          version.ref = "androidxActivityCompose" }
+
+# Lifecycle / ViewModel (multiplatform) ----------------------------------------
+androidx-lifecycle-viewmodel     = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel",         version.ref = "androidxLifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-runtime-compose   = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose",   version.ref = "androidxLifecycle" }
+
+# Navigation (multiplatform) ---------------------------------------------------
+androidx-navigation-compose      = { module = "org.jetbrains.androidx.navigation:navigation-compose",         version.ref = "androidxNavigation" }
+
+# Kotlinx ----------------------------------------------------------------------
+kotlinx-coroutines-core          = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core",                version.ref = "coroutines" }
+kotlinx-coroutines-test          = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test",                version.ref = "coroutines" }
+kotlinx-serialization-json       = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json",             version.ref = "serialization" }
+kotlinx-datetime                 = { module = "org.jetbrains.kotlinx:kotlinx-datetime",                       version.ref = "datetime" }
+
+# Ktor -------------------------------------------------------------------------
+ktor-client-core                 = { module = "io.ktor:ktor-client-core",                                     version.ref = "ktor" }
+ktor-client-okhttp               = { module = "io.ktor:ktor-client-okhttp",                                   version.ref = "ktor" }
+ktor-client-darwin               = { module = "io.ktor:ktor-client-darwin",                                   version.ref = "ktor" }
+ktor-client-content-negotiation  = { module = "io.ktor:ktor-client-content-negotiation",                      version.ref = "ktor" }
+ktor-client-logging              = { module = "io.ktor:ktor-client-logging",                                  version.ref = "ktor" }
+ktor-client-websockets           = { module = "io.ktor:ktor-client-websockets",                               version.ref = "ktor" }
+ktor-client-mock                 = { module = "io.ktor:ktor-client-mock",                                     version.ref = "ktor" }
+ktor-serialization-json          = { module = "io.ktor:ktor-serialization-kotlinx-json",                      version.ref = "ktor" }
+
+# Koin -------------------------------------------------------------------------
+koin-core                        = { module = "io.insert-koin:koin-core",                                     version.ref = "koin" }
+koin-compose                     = { module = "io.insert-koin:koin-compose",                                  version.ref = "koin" }
+koin-compose-viewmodel           = { module = "io.insert-koin:koin-compose-viewmodel",                        version.ref = "koin" }
+koin-android                     = { module = "io.insert-koin:koin-android",                                  version.ref = "koin" }
+
+# Chain ------------------------------------------------------------------------
+bignum                           = { module = "com.ionspin.kotlin:bignum",                                    version.ref = "bignum" }
+
+# Platform utils ---------------------------------------------------------------
+multiplatform-settings           = { module = "com.russhwolf:multiplatform-settings",                         version.ref = "multiplatformSettings" }
+multiplatform-settings-noarg     = { module = "com.russhwolf:multiplatform-settings-no-arg",                  version.ref = "multiplatformSettings" }
+kermit                           = { module = "co.touchlab:kermit",                                           version.ref = "kermit" }
+
+# Test -------------------------------------------------------------------------
+turbine                          = { module = "app.cash.turbine:turbine",                                     version.ref = "turbine" }
+bouncycastle                     = { module = "org.bouncycastle:bcprov-jdk18on",                              version.ref = "bouncycastle" }
+
+
+[plugins]
+android-application    = { id = "com.android.application",                    version.ref = "agp" }
+android-library        = { id = "com.android.library",                        version.ref = "agp" }
+kotlin-multiplatform   = { id = "org.jetbrains.kotlin.multiplatform",         version.ref = "kotlin" }
+kotlin-serialization   = { id = "org.jetbrains.kotlin.plugin.serialization",  version.ref = "kotlin" }
+compose-multiplatform  = { id = "org.jetbrains.compose",                      version.ref = "composeMultiplatform" }
+compose-compiler       = { id = "org.jetbrains.kotlin.plugin.compose",        version.ref = "kotlin" }

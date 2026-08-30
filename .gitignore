@@ -1,0 +1,43 @@
+# ── Build output ──────────────────────────────────────────────────────────────
+build/
+.gradle/
+.kotlin/
+captures/
+.cxx/
+.externalNativeBuild/
+*.log
+
+local.properties
+.DS_Store
+.thumbnail
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+
+# ── Signing — never commit these ──────────────────────────────────────────────
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+keystore.properties
+google-services.json
+
+# ── Xcode ─────────────────────────────────────────────────────────────────────
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+**/xcshareddata/WorkspaceSettings.xcsettings
+DerivedData/
+.swiftpm/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.moved-aside
+
+# ── CocoaPods / SPM ───────────────────────────────────────────────────────────
+Pods/
+Package.resolved
+
+# NOTE: gradle/wrapper/gradle-wrapper.jar IS committed on purpose — without it
+# ./gradlew cannot bootstrap on a fresh clone. Do not add a blanket *.jar rule.
