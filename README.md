@@ -1,0 +1,113 @@
+# TraceCredit Mobile
+
+Android + iOS client for the TraceCredit lending protocol, built as one Compose Multiplatform
+codebase.
+
+Standalone project. It talks to the TraceCredit Nest API, which lives separately in
+`~/Documents/TraceCredit/api` — nothing here depends on that repo at build time.
+
+## Opening in Android Studio
+
+Open this directory — **not** a subfolder — via *File → Open*. Android Studio reads
+`settings.gradle.kts` and picks up all five modules.
+
+Two things worth setting before the first sync:
+
+- **Install the Kotlin Multiplatform plugin** (*Settings → Plugins → Marketplace*). Without it the
+  project still builds, but iOS source sets show as unresolved in the editor.
+- **Use the bundled JBR** (*Settings → Build, Execution, Deployment → Build Tools → Gradle →
+  Gradle JDK → jbr-21*). This machine has only JDK 25 system-wide, which is ahead of what AGP
+  officially supports; the bundled JBR sidesteps that. Command-line builds work either way because
+  `jvmToolchain(17)` pins compilation.
+
+`local.properties` is git-ignored and points at the Android SDK. Cloning elsewhere, Android Studio
+regenerates it on first sync.
+
+To run: pick the `composeApp` configuration and an emulator or device. The app currently shows a
+Home slice assembled from the component kit — enough to confirm the token system renders.
+
+## Status
+
+Phase 1 scaffold. Every module compiles for Android and all three iOS targets, the Android APK
+builds, and the chain layer is covered by tests. Feature screens land in Phase 4 — see
+[COMPONENT-INVENTORY.md](COMPONENT-INVENTORY.md).
+
+```bash
+./gradlew :composeApp:assembleDebug       # Android APK
+./gradlew :core:chain:testDebugUnitTest   # 24 tests, incl. ABI selector drift check
+./gradlew :composeApp:compileKotlinIosArm64
+```
+
+## Running on iOS
+
+`iosApp/` holds the Xcode project. Open `iosApp/iosApp.xcodeproj`, pick a simulator, Run — the
+"Compile Kotlin Framework" build phase invokes
+`./gradlew :composeApp:embedAndSignAppleFrameworkForXcode` and links `TraceCreditKit` in.
+
+**Requires full Xcode**, not just Command Line Tools: the iOS SDK ships only with Xcode, and
+without it the framework cannot link. See [iosApp/README.md](iosApp/README.md) for setup, the
+Reown wiring steps, and the signatures to verify first.
+
+## Modules
+
+Module by build boundary and platform boundary; feature by package. Eleven feature modules would
+mean ~120 KMP source sets to configure and an `export()` line per module in the iOS framework, for
+parallelism a single developer cannot use.
+
+| Module | Contains |
+|---|---|
+| `:composeApp` | App entry, Koin graph, nav, `feature/` packages |
+| `:core:design` | `TcColors`, `TcTypography`, component kit, charts, `PreviewData` |
+| `:core:data` | DTOs, Ktor services, WebSocket, polling repositories |
+| `:core:chain` | ABI encoder, selectors, JSON-RPC, `BigInteger` money types |
+| `:core:wallet` | `expect`/`actual` `WalletConnector` — the only Swift interop |
+
+Promote a feature package to a module when a second developer causes merge conflicts in
+`:composeApp`, or when incremental builds there exceed ~90s. Not before.
+
+## Blockchain layer — why there is no ethers.js here
+
+There is no viem/ethers equivalent in Kotlin Multiplatform. web3j is JVM-only so it cannot reach
+iOS; KEthereum's crypto modules are JVM-bound. None of that matters, because the architecture
+removed most of what ethers does:
+
+| viem does | Here |
+|---|---|
+| RPC reads | `JsonRpc.kt` — Ktor + kotlinx.serialization |
+| ABI encode/decode | `AbiEncoder.kt` — 6 functions, all static types |
+| **Signing, key management, HD wallets** | **Absent.** Reown hands the tx to the user's wallet. |
+| Contract abstraction | Not worth it for 6 functions |
+| Units | `Usdc` over ionspin `BigInteger` |
+
+The app needs **no keccak at runtime** — selectors are compile-time constants, and no screen has an
+address-input field, so there is no EIP-55 checksumming. Keccak appears once, in
+`SelectorsTest`, which re-derives the table so it cannot drift from the contracts.
+
+Reads come from the Nest API, which already does chain reading server-side. Direct RPC is used for
+`allowance()` before an approve, and receipt polling as a fallback.
+
+## Known gaps
+
+- **The iOS app has never been compiled.** All iOS targets *compile* as Kotlin, but linking the
+  framework needs the iOS SDK, which ships only with full Xcode — Command Line Tools carries just
+  the macOS SDKs. So `iosApp.xcodeproj` has never been opened and no Swift file here has been
+  built. Install Xcode, run `sudo xcode-select -s /Applications/Xcode.app`, then work through
+  [iosApp/README.md](iosApp/README.md), which lists the Swift signatures to verify first.
+- **Reown AppKit is not wired.** `PendingWalletConnector` fails loudly on any write path; read-only
+  screens work without it. Lands in Phase 5.
+- **Geist fonts are not bundled.** `TcTypography` falls back to system sans/monospace. Drop
+  `Geist-*.ttf` and `GeistMono-*.ttf` (SIL OFL) into
+  `core/design/src/commonMain/composeResources/font/` and point `uiFamily`/`monoFamily` at them.
+- **Contract addresses are placeholders.** `PlaceholderContracts` uses the zero address so an
+  accidental early write fails visibly rather than sending funds somewhere unintended. Real USDC on
+  Base Sepolia is already set.
+- **The raw-WS gateway does not exist yet on the API side.** `ProtocolSocket` expects
+  `{"event":..., "data":...}` frames; the ~40-line Nest gateway is still to be added.
+- **No dark artboards.** `TcDarkColors` is derived from the web app's `.dark` block and wants a
+  design review before launch.
+
+## Toolchain notes
+
+Only JDK 25 is installed system-wide. Gradle runs on it and `jvmToolchain(17)` pins compilation via
+the foojay resolver, so command-line builds are fine. In Android Studio, prefer the bundled jbr-21
+as above.
