@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose owns all styling; this only sets the pre-Compose window background
+         so launch does not flash white before the first frame. -->
+    <style name="Theme.TraceCredit" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tc_ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
