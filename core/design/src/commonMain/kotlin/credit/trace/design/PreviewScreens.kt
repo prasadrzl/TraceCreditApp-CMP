@@ -215,3 +215,166 @@ object PreviewScreens {
         Triple("Other signals", 32, 0.103f),
     )
 }
+
+/**
+ * Fixtures for the pushed and overflow screens.
+ *
+ * Same discipline as [PreviewScreens] — one definition per figure, so Loan detail's accrual and
+ * History's loan list cannot drift from each other the way the web mocks did.
+ */
+object PreviewDetail {
+
+    // ── Markets ───────────────────────────────────────────────────────────────
+
+    val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
+
+    val marketStats = listOf(
+        "TVL" to PreviewData.Protocol.TVL,
+        "Borrowed" to PreviewData.Protocol.BORROWED,
+        "Utilisation" to "66.0%",
+        "Avg score" to PreviewData.Protocol.AVERAGE_SCORE.toString(),
+        "Borrowers" to "1,247",
+    )
+
+    /** Score distribution in 50-point buckets, normalised against the tallest. */
+    val distribution: List<Float> = listOf(
+        3, 4, 5, 6, 8, 10, 13, 16, 22, 30, 38, 46, 62, 80, 95, 88, 60, 38, 20, 9,
+    ).map { it / 95f }
+
+    val depthSupplied = List(20) { 11.4f + it * 0.055f }
+    val depthBorrowed = List(20) { 7.6f + it * 0.032f }
+
+    // ── History ───────────────────────────────────────────────────────────────
+
+    val historyFilters = listOf("All", "Active", "Grace", "Repaid", "Defaulted")
+
+    val historyStats = listOf(
+        "Total borrowed" to "$12,180",
+        "Total repaid" to "$9,300",
+        "On-time" to "8 of 10",
+        "Avg loan" to "$1,218",
+        "Score from loans" to "+290",
+    )
+
+    /** The four canonical loans plus two older ones, for a list that reads as a real record. */
+    val historyLoans = PreviewData.loans + listOf(
+        PreviewData.Loan(
+            id = "#27", state = PreviewData.LoanState.REPAID,
+            principal = "$950", interest = "$0", totalDue = "$950",
+            meta = "Apr 2 → Apr 16 · on time", trailing = "Closed",
+            repaidBps = 10_000, scoreDelta = 18,
+        ),
+        PreviewData.Loan(
+            id = "#24", state = PreviewData.LoanState.REPAID,
+            principal = "$1,400", interest = "$0", totalDue = "$1,400",
+            meta = "Mar 14 → Mar 28 · on time", trailing = "Closed",
+            repaidBps = 10_000, scoreDelta = 20,
+        ),
+    )
+
+    // ── Liquidations ──────────────────────────────────────────────────────────
+
+    val liquidationStats = listOf(
+        Triple("Total liquidations", "47", TcTone.NEUTRAL),
+        Triple("Total recovered", "$1.82M", TcTone.SUCCESS),
+        Triple("Written off", "$214,300", TcTone.DANGER),
+        Triple("Last 24h", "3", TcTone.NEUTRAL),
+    )
+
+    data class Liquidation(
+        val loanId: String,
+        val borrower: String,
+        val recovered: String,
+        val writtenOff: String,
+        val txHash: String,
+        val ago: String,
+    )
+
+    val liquidations = listOf(
+        Liquidation("#18", "0x5e0a…ad40", "$38,926", "$4,120", "0xa71c…39f2", "1m ago"),
+        Liquidation("#12", "0x9b21…b7d2", "$21,400", "$0", "0xbb08…7d41", "3h ago"),
+        Liquidation("#09", "0x7c3d…1c2d", "$8,900", "$1,850", "0xc219…04ae", "1d ago"),
+    )
+
+    val recoverySplit = listOf(
+        Triple("Pool reimbursement", 82, TcTone.SUCCESS),
+        Triple("Reserve top-up", 12, TcTone.BRAND),
+        Triple("Keeper incentive", 6, TcTone.WARNING),
+    )
+
+    // ── Score history ─────────────────────────────────────────────────────────
+
+    val scoreFilters = listOf("All", "Repayments", "Attestations", "Penalties", "Decay")
+
+    /** 90 days, ending at the canonical 590. */
+    val trend90d: List<ChartPoint> = List(90) { i ->
+        val base = when {
+            i < 20 -> 486f + i * 1.1f
+            i < 40 -> 508f + (i - 20) * 0.9f
+            i < 60 -> 526f + (i - 40) * 1.4f
+            i < 68 -> 554f + (i - 60) * 1.2f
+            i < 75 -> 604f
+            i < 82 -> 554f + (i - 75) * 0.4f
+            else -> 566f + (i - 82) * 3f
+        }
+        ChartPoint(
+            value = base,
+            marker = when (i) {
+                67 -> MarkerStyle.HOLLOW
+                75 -> MarkerStyle.DANGER
+                82, 86 -> MarkerStyle.HOLLOW
+                89 -> MarkerStyle.CURRENT
+                else -> MarkerStyle.NONE
+            },
+        )
+    }
+
+    /** Reuses Reputation's events, plus one older milestone. */
+    val scoreLogEvents = PreviewScreens.scoreEvents + listOf(
+        PreviewScreens.ScoreEvent(
+            "On-time repayment", "Loan #31 partial · block 19,472,330",
+            18, 604, "22d ago", TcTone.SUCCESS, "✓",
+        ),
+        PreviewScreens.ScoreEvent(
+            "Wallet age milestone", "12 months · block 19,455,102",
+            6, 586, "28d ago", TcTone.NEUTRAL, "◷",
+        ),
+    )
+
+    // ── Loan detail (#42) ─────────────────────────────────────────────────────
+
+    val lifecycle = listOf(
+        LifecycleStep("Requested", "May 23\n14:08", StepState.DONE),
+        LifecycleStep("Active", "Today\nJun 17", StepState.CURRENT),
+        LifecycleStep("Grace", state = StepState.PENDING),
+        LifecycleStep("Defaulted", state = StepState.PENDING),
+        LifecycleStep("Repaid", state = StepState.PENDING),
+    )
+
+    // ── Onboarding ────────────────────────────────────────────────────────────
+
+    val wallets = listOf(
+        "MetaMask" to TcTone.WARNING,
+        "Rainbow" to TcTone.BRAND,
+        "Coinbase Wallet" to TcTone.BRAND,
+        "All wallets" to TcTone.NEUTRAL,
+    )
+
+    val landingPoints = listOf(
+        Triple("Up to $100,000 credit at Diamond tier", "▮", TcTone.BRAND),
+        Triple("Rates from 7% APR", "%", TcTone.SUCCESS),
+        Triple("Your score is a soulbound token you own", "◈", TcTone.BRAND),
+    )
+
+    val sbtPoints = listOf(
+        "Non-transferable" to "it can't be sold, bought, or borrowed",
+        "ERC-5192" to "permanently bound to your wallet",
+        "Guardian-protected" to "a 3-of-5 multisig can freeze it if your wallet is compromised",
+    )
+
+    val successNextSteps = listOf(
+        "Connect an attestation source to earn your first points",
+        "Bronze → Silver at 201 pts unlocks $500",
+        "Track your score any time from the Reputation tab",
+    )
+}
