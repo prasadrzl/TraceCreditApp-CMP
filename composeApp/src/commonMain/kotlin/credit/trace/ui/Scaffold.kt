@@ -1,6 +1,8 @@
 package credit.trace.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
+import credit.trace.design.TcStatChip
 import credit.trace.design.TcTone
 import credit.trace.nav.TopLevelTab
 
@@ -195,3 +198,51 @@ fun TcScreenScaffold(
 }
 
 internal val Transparent = Color.Transparent
+
+/** App bar for pushed screens — back chevron, title, optional state chip. */
+@Composable
+fun TcDetailBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: () -> Unit = {},
+    chip: @Composable (() -> Unit)? = null,
+    actions: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(start = Tc.dimens.gutter, end = Tc.dimens.gutter, top = 2.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            "‹",
+            style = Tc.type.screenTitle,
+            color = Tc.colors.ink,
+            modifier = Modifier.clickable(onClick = onBack),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = Tc.type.screenTitle, color = Tc.colors.ink)
+                chip?.invoke()
+            }
+            subtitle?.let { Text(it, style = Tc.type.caption, color = Tc.colors.inkSecondary) }
+        }
+        actions?.invoke()
+    }
+}
+
+/** Horizontally scrolling stat pills — Markets, History. */
+@Composable
+fun TcStatStrip(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Tc.dimens.gutter),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { (label, value) -> TcStatChip(label, value) }
+    }
+}

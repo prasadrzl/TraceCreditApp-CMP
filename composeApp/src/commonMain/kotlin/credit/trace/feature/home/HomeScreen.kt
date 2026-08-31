@@ -1,6 +1,7 @@
 package credit.trace.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,7 @@ import credit.trace.ui.TcTopBar
  * the repositories land; the button is deliberately absent rather than ported).
  */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
     var volumeRange by remember { mutableIntStateOf(1) }
     var atRiskTab by remember { mutableIntStateOf(0) }
     var healthExpanded by remember { mutableStateOf(false) }
@@ -51,7 +52,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     detail = "· Last block #${PreviewData.Protocol.LAST_BLOCK} · 4s ago",
                 )
             },
-            actions = { Text("⋯", style = Tc.type.sectionTitle, color = Tc.colors.inkSecondary) },
+            actions = {
+                Text(
+                    "⋯",
+                    style = Tc.type.sectionTitle,
+                    color = Tc.colors.inkSecondary,
+                    modifier = Modifier.clickable(onClick = onOverflow),
+                )
+            },
         )
 
         TcScreenBody {

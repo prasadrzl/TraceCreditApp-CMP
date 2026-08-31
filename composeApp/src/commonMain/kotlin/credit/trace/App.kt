@@ -1,20 +1,41 @@
 package credit.trace
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import credit.trace.design.Tc
+import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
 import credit.trace.design.TcTone
 import credit.trace.feature.borrow.BorrowScreen
+import credit.trace.feature.history.HistoryScreen
 import credit.trace.feature.home.HomeScreen
 import credit.trace.feature.lend.LendScreen
+import credit.trace.feature.liquidations.LiquidationsScreen
+import credit.trace.feature.loandetail.LoanDetailScreen
+import credit.trace.feature.markets.MarketsScreen
+import credit.trace.feature.onboarding.OnboardingScreen
 import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
+import credit.trace.feature.scorelog.ScoreHistoryScreen
+import credit.trace.nav.OverflowDestination
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
@@ -23,47 +44,134 @@ import credit.trace.ui.TcStickyAction
 /**
  * Root composable, shared by Android and iOS.
  *
- * Tab state is a `rememberSaveable` int rather than a `NavHost` for now — the five tabs have no
- * arguments and no back stack between them, so the typed `NavHost` only starts paying for itself
- * with Loan detail and the overflow destinations. Swapping this out is a contained change; the
- * route table in `nav/Navigation.kt` is already written for it.
+ * Navigation is a small sealed state rather than a `NavHost` while the graph is this shallow —
+ * five tabs, four overflow destinations, one pushed detail. The typed route table in
+ * `nav/Navigation.kt` is written and ready; moving to `NavHost` becomes worthwhile once
+ * destinations start taking arguments beyond a loan id.
  *
- * Screens render from `PreviewData` while the ViewModels are still to come, so this is the design
- * made real and reviewable rather than a data-complete app.
+ * Screens render from `PreviewData`, so this is the design made real and reviewable rather than a
+ * data-complete app. Swapping in the repository flows is contained to each screen's top.
  */
 @Composable
 fun App() {
     TcTheme {
+        var onboarded by rememberSaveable { mutableStateOf(true) }
         var tab by rememberSaveable { mutableStateOf(TopLevelTab.HOME.ordinal) }
-        val selected = TopLevelTab.entries[tab]
+        var overflow by rememberSaveable { mutableStateOf<String?>(null) }
+        var openLoan by rememberSaveable { mutableStateOf<String?>(null) }
+        var overflowSheet by rememberSaveable { mutableStateOf(false) }
 
-        TcScreenScaffold(
-            bottomBar = { TcBottomBar(selected, onSelect = { tab = it.ordinal }) },
-            stickyAction = {
-                // Only the two money flows carry a sticky CTA, and the tone is what keeps
-                // violet = borrowing / green = lending intact.
-                when (selected) {
-                    TopLevelTab.BORROW -> TcStickyAction(
-                        label = "Borrow $500 USDC",
-                        tone = TcTone.BRAND,
-                        caption = "SBT verified · whitelist checked · rate limit checked",
-                    )
-                    TopLevelTab.LEND -> TcStickyAction(
-                        label = "Deposit $1,000 USDC",
-                        tone = TcTone.SUCCESS,
-                        caption = "ERC-4626 vault · no lock-up · withdraw anytime",
-                    )
-                    else -> Unit
+        if (!onboarded) {
+            OnboardingScreen(onDone = { onboarded = true })
+            return@TcTheme
+        }
+
+        val selected = TopLevelTab.entries[tab]
+        val pushed = openLoan != null || overflow != null
+
+        Box(Modifier.fillMaxSize()) {
+            TcScreenScaffold(
+                bottomBar = {
+                    // Pushed screens keep the tab bar so the user is never stranded.
+                    TcBottomBar(selected, onSelect = { newTab ->
+                        openLoan = null
+                        overflow = null
+                        tab = newTab.ordinal
+                    })
+                },
+                stickyAction = {
+                    // Only the two money flows carry a sticky CTA, and only when they're on top.
+                    if (!pushed) {
+                        when (selected) {
+                            TopLevelTab.BORROW -> TcStickyAction(
+                                label = "Borrow $500 USDC",
+                                tone = TcTone.BRAND,
+                                caption = "SBT verified · whitelist checked · rate limit checked",
+                            )
+                            TopLevelTab.LEND -> TcStickyAction(
+                                label = "Deposit $1,000 USDC",
+                                tone = TcTone.SUCCESS,
+                                caption = "ERC-4626 vault · no lock-up · withdraw anytime",
+                            )
+                            else -> Unit
+                        }
+                    } else if (openLoan != null) {
+                        TcStickyAction("Repay $2,423.04", TcTone.SUCCESS)
+                    }
+                },
+            ) {
+                val m = Modifier.fillMaxSize()
+                when {
+                    openLoan != null -> LoanDetailScreen(openLoan!!, m) { openLoan = null }
+
+                    overflow != null -> when (overflow) {
+                        OverflowDestination.MARKETS.name -> MarketsScreen(m) { overflow = null }
+                        OverflowDestination.HISTORY.name -> HistoryScreen(
+                            m,
+                            onBack = { overflow = null },
+                            onOpenLoan = { openLoan = it },
+                        )
+                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(m) { overflow = null }
+                        else -> ScoreHistoryScreen(m) { overflow = null }
+                    }
+
+                    else -> when (selected) {
+                        TopLevelTab.HOME -> HomeScreen(m) { overflowSheet = true }
+                        TopLevelTab.BORROW -> BorrowScreen(m)
+                        TopLevelTab.LEND -> LendScreen(m)
+                        TopLevelTab.REPUTATION -> ReputationScreen(m)
+                        TopLevelTab.PORTFOLIO -> PortfolioScreen(m)
+                    }
                 }
-            },
+            }
+
+            if (overflowSheet) {
+                OverflowSheet(
+                    onDismiss = { overflowSheet = false },
+                    onSelect = {
+                        overflowSheet = false
+                        overflow = it.name
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The app-bar overflow — a direct port of the web navbar's "More" dropdown.
+ *
+ * Markets lives here rather than in the tab bar: it is the most browse-oriented screen and the
+ * least tied to an action, so it loses its slot to Reputation, which is the product's thesis.
+ */
+@Composable
+private fun OverflowSheet(onDismiss: () -> Unit, onSelect: (OverflowDestination) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0x80141311))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Tc.colors.card)
+                .navigationBarsPadding()
+                .padding(Tc.dimens.gutter),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val screenModifier = Modifier.fillMaxSize()
-            when (selected) {
-                TopLevelTab.HOME -> HomeScreen(screenModifier)
-                TopLevelTab.BORROW -> BorrowScreen(screenModifier)
-                TopLevelTab.LEND -> LendScreen(screenModifier)
-                TopLevelTab.REPUTATION -> ReputationScreen(screenModifier)
-                TopLevelTab.PORTFOLIO -> PortfolioScreen(screenModifier)
+            Text("More", style = Tc.type.screenTitle, color = Tc.colors.ink)
+            OverflowDestination.entries.forEach { dest ->
+                TcCard(onClick = { onSelect(dest) }, padding = 14.dp) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(dest.label, style = Tc.type.emphasis, color = Tc.colors.ink)
+                            Text(dest.subtitle, style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                        }
+                        Text("›", style = Tc.type.body, color = Tc.colors.inkTertiary)
+                    }
+                }
             }
         }
     }
