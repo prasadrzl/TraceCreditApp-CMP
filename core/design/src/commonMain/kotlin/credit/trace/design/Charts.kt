@@ -230,3 +230,124 @@ fun TcAxisLabels(labels: List<String>, modifier: Modifier = Modifier) {
         labels.forEach { Text(it, style = Tc.type.micro, color = Tc.colors.inkTertiary) }
     }
 }
+
+/**
+ * Score distribution histogram — bars tinted by the tier band they fall in.
+ *
+ * Colouring by band rather than a single hue is what makes the shape readable: you can see the
+ * population clustering in Gold/Platinum without consulting the axis.
+ */
+@Composable
+fun TcHistogram(
+    buckets: List<Pair<Float, Color>>,
+    modifier: Modifier = Modifier,
+    height: Dp = 140.dp,
+    markerFraction: Float? = null,
+) {
+    val ink = Tc.colors.ink
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        if (buckets.isEmpty()) return@Canvas
+        val slot = size.width / buckets.size
+        val barWidth = slot * 0.82f
+        buckets.forEachIndexed { i, (value, color) ->
+            val h = (size.height * value.coerceIn(0f, 1f)).coerceAtLeast(1f)
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(slot * i + (slot - barWidth) / 2f, size.height - h),
+                size = Size(barWidth, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+            )
+        }
+        markerFraction?.let { f ->
+            val x = size.width * f.coerceIn(0f, 1f)
+            drawLine(ink, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx())
+        }
+    }
+}
+
+/**
+ * Interest rate curve with kink and cap thresholds.
+ *
+ * The curve is shallow below the kink and steep above it, which is the whole point of the model —
+ * the markers are what let a borrower see how close the pool is to repricing.
+ */
+@Composable
+fun TcRateCurve(
+    kinkFraction: Float,
+    capFraction: Float,
+    currentFraction: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 152.dp,
+) {
+    val c = Tc.colors
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        val w = size.width
+        val h = size.height
+
+        listOf(0f, 0.5f, 1f).forEach { f ->
+            drawLine(c.line, Offset(0f, h * f), Offset(w, h * f), strokeWidth = 1f)
+        }
+
+        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
+        drawLine(c.warning, Offset(w * kinkFraction, 0f), Offset(w * kinkFraction, h), 1.2.dp.toPx(), pathEffect = dash)
+        drawLine(c.danger, Offset(w * capFraction, 0f), Offset(w * capFraction, h), 1.2.dp.toPx(), pathEffect = dash)
+
+        // Shallow to the kink, then steep — a cubic through the kink point reads closer to the
+        // real jump-rate model than two straight segments.
+        val kinkY = h * 0.78f
+        val path = Path().apply {
+            moveTo(0f, h * 0.97f)
+            cubicTo(w * 0.3f, h * 0.93f, w * 0.55f, h * 0.86f, w * kinkFraction, kinkY)
+            cubicTo(w * (kinkFraction + 0.08f), h * 0.55f, w * (capFraction - 0.05f), h * 0.25f, w * capFraction, h * 0.14f)
+            lineTo(w, h * 0.04f)
+        }
+        drawPath(path, c.brand, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+
+        val cx = w * currentFraction
+        drawLine(c.ink, Offset(cx, 0f), Offset(cx, h), strokeWidth = 1.dp.toPx())
+        val cy = h * 0.82f
+        drawCircle(c.brand, 5.dp.toPx(), Offset(cx, cy))
+        drawCircle(Color.White, 5.dp.toPx(), Offset(cx, cy), style = Stroke(2.dp.toPx()))
+        // Touch handle on the axis — the crosshair has to be visibly draggable without a pointer.
+        drawCircle(c.ink, 9.dp.toPx(), Offset(cx, h))
+    }
+}
+
+/** Two stacked translucent bands — Markets pool depth. */
+@Composable
+fun TcAreaStack(
+    upper: List<Float>,
+    lower: List<Float>,
+    modifier: Modifier = Modifier,
+    height: Dp = 152.dp,
+    upperColor: Color = Tc.colors.success,
+    lowerColor: Color = Tc.colors.brand,
+) {
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        if (upper.size < 2 || lower.size < 2) return@Canvas
+        val max = (upper + lower).max().takeIf { it > 0f } ?: 1f
+        fun y(v: Float) = size.height - (v / max) * size.height * 0.92f
+        val sx = size.width / (upper.size - 1)
+
+        fun band(top: List<Float>, bottom: List<Float>, color: Color) {
+            val p = Path().apply {
+                top.forEachIndexed { i, v -> if (i == 0) moveTo(0f, y(v)) else lineTo(sx * i, y(v)) }
+                for (i in bottom.indices.reversed()) lineTo(sx * i, y(bottom[i]))
+                close()
+            }
+            drawPath(p, color.copy(alpha = 0.18f))
+        }
+
+        band(upper, lower, upperColor)
+        band(lower, List(lower.size) { 0f }, lowerColor)
+
+        fun line(values: List<Float>, color: Color) {
+            val p = Path().apply {
+                values.forEachIndexed { i, v -> if (i == 0) moveTo(0f, y(v)) else lineTo(sx * i, y(v)) }
+            }
+            drawPath(p, color, style = Stroke(width = 2.dp.toPx()))
+        }
+        line(upper, upperColor)
+        line(lower, lowerColor)
+    }
+}
