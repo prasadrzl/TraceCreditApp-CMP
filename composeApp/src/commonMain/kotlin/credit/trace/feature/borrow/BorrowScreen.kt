@@ -38,13 +38,14 @@ import credit.trace.ui.TcTopBar
  */
 @Composable
 fun BorrowScreen(modifier: Modifier = Modifier) {
-    var preset by remember { mutableIntStateOf(1) }
+    val available = 2120.0
+    val presetAmounts = listOf("250", "500", "1000", available.toInt().toString())
+
+    var amount by remember { mutableStateOf("500") }
     var whyExpanded by remember { mutableStateOf(true) }
 
-    val amounts = listOf("250", "500", "1000", "2120")
-    val amount = amounts[preset]
-    val amountValue = amount.toDouble()
-    val available = 2120.0
+    val preset = presetAmounts.indexOf(amount)
+    val amountValue = amount.toDoubleOrNull() ?: 0.0
     val overLimit = amountValue > available
     val interest = amountValue * 0.14 * 30 / 365
 
@@ -108,12 +109,17 @@ fun BorrowScreen(modifier: Modifier = Modifier) {
                 TcGap(6.dp)
                 TcAmountField(
                     value = amount,
+                    onValueChange = { amount = it },
                     error = if (overLimit) "Exceeds available credit of ${PreviewData.User.CREDIT_AVAILABLE}" else null,
                 )
                 TcGap(12.dp)
-                TcPresetChips(PreviewScreens.borrowPresets, preset, { preset = it })
+                TcPresetChips(
+                    PreviewScreens.borrowPresets,
+                    selectedIndex = preset,
+                    onSelect = { amount = presetAmounts[it] },
+                )
                 TcGap(12.dp)
-                TcInsetPanel {
+                if (amountValue > 0 && !overLimit) TcInsetPanel {
                     TcKeyValueRow("Principal", money(amountValue))
                     TcKeyValueRow("Interest (30 days · 14%)", money(interest))
                     Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {

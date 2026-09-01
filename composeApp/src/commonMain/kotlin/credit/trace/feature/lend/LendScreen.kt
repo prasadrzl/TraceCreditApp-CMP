@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,7 +38,9 @@ import credit.trace.ui.TcTopBar
 @Composable
 fun LendScreen(modifier: Modifier = Modifier) {
     var mode by remember { mutableIntStateOf(0) }        // 0 deposit, 1 withdraw
-    var preset by remember { mutableIntStateOf(1) }
+    val presetAmounts = listOf("500", "1000", "5000", "10000")
+    var amount by remember { mutableStateOf("1000") }
+    val preset = presetAmounts.indexOf(amount)
     val depositing = mode == 0
 
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -105,9 +108,18 @@ fun LendScreen(modifier: Modifier = Modifier) {
                 Text("Amount", style = Tc.type.caption, color = Tc.colors.inkSecondary)
                 TcGap(6.dp)
                 if (depositing) {
-                    TcAmountField(value = listOf("500", "1000", "5000", "10000")[preset])
+                    TcAmountField(
+                        value = amount,
+                        onValueChange = { amount = it },
+                        tone = TcTone.SUCCESS,
+                    )
                     TcGap(12.dp)
-                    TcPresetChips(PreviewScreens.lendPresets, preset, { preset = it }, tone = TcTone.SUCCESS)
+                    TcPresetChips(
+                        PreviewScreens.lendPresets,
+                        selectedIndex = preset,
+                        onSelect = { amount = presetAmounts[it] },
+                        tone = TcTone.SUCCESS,
+                    )
                     TcGap(12.dp)
                     TcInsetPanel {
                         TcKeyValueRow("USDC deposited", "$1,000.00")
@@ -119,7 +131,9 @@ fun LendScreen(modifier: Modifier = Modifier) {
                 } else {
                     TcAmountField(
                         value = PreviewData.User.LP_SHARES,
+                        onValueChange = {},
                         unit = "shares",
+                        tone = TcTone.SUCCESS,
                         trailing = { TcMaxChip(TcTone.SUCCESS) },
                     )
                     TcGap(12.dp)

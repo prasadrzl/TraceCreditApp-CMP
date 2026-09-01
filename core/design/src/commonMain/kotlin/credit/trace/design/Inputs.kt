@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -112,50 +116,66 @@ fun TcSubTabBar(
 }
 
 /**
- * Large amount entry.
+ * Large amount entry — a real text field, not a display.
  *
- * Read-only for now — screens pass a value and the preset chips drive it. Wiring a real
- * `BasicTextField` with `KeyboardType.Decimal` is a drop-in change once the ViewModels land; the
- * visual contract stays exactly this.
+ * Making this editable is what lets the over-limit state actually occur: with a read-only field
+ * the error branch is unreachable, so it can never be seen or tested. Decimal keyboard, single
+ * line, and the caret tinted to the flow's tone.
  */
 @Composable
 fun TcAmountField(
     value: String,
+    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     unit: String = "USDC",
     placeholder: String = "0.00",
     error: String? = null,
+    tone: TcTone = TcTone.BRAND,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val hasError = error != null
-    val empty = value.isBlank()
     val shape = RoundedCornerShape(Tc.dimens.radiusCard)
+    val caret = if (hasError) Tc.colors.danger else tone.toneColors().first
+
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Tc.colors.card)
-                .border(
-                    BorderStroke(1.dp, if (hasError) Tc.colors.danger else Tc.colors.line),
-                    shape,
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = if (empty) placeholder else value,
-                style = Tc.type.hero,
-                color = when {
-                    hasError -> Tc.colors.danger
-                    empty -> Tc.colors.inkTertiary
-                    else -> Tc.colors.ink
-                },
-                modifier = Modifier.weight(1f),
-            )
-            if (trailing != null) trailing()
-            else Text(unit, style = Tc.type.numericBody, color = Tc.colors.inkTertiary)
-        }
+        BasicTextField(
+            value = value,
+            // Digits and a single separator only — rejecting at the source beats validating after.
+            onValueChange = { raw ->
+                val cleaned = raw.filter { it.isDigit() || it == '.' }
+                if (cleaned.count { it == '.' } <= 1) onValueChange(cleaned)
+            },
+            textStyle = Tc.type.hero.copy(
+                color = if (hasError) Tc.colors.danger else Tc.colors.ink,
+            ),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            cursorBrush = SolidColor(caret),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { inner ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(Tc.colors.card)
+                        .border(
+                            BorderStroke(1.dp, if (hasError) Tc.colors.danger else Tc.colors.line),
+                            shape,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        if (value.isEmpty()) {
+                            Text(placeholder, style = Tc.type.hero, color = Tc.colors.inkTertiary)
+                        }
+                        inner()
+                    }
+                    if (trailing != null) trailing()
+                    else Text(unit, style = Tc.type.numericBody, color = Tc.colors.inkTertiary)
+                }
+            },
+        )
         error?.let {
             Text(it, style = Tc.type.caption.copy(fontWeight = FontWeight.Medium), color = Tc.colors.danger)
         }
