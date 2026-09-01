@@ -14,17 +14,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import credit.trace.design.*
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatusLine
@@ -37,13 +42,31 @@ import credit.trace.ui.TcTopBar
  * becomes two-line rows, and the Refresh button becomes pull-to-refresh (the gesture is wired when
  * the repositories land; the button is deliberately absent rather than ported).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
+    // The web dashboard's Refresh button has no place on a phone — pull-to-refresh is the
+    // platform gesture, so the button is deliberately absent rather than ported.
+    val scope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
     var volumeRange by remember { mutableIntStateOf(1) }
     var atRiskTab by remember { mutableIntStateOf(0) }
     var healthExpanded by remember { mutableStateOf(false) }
 
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            refreshing = true
+            scope.launch {
+                // Stands in for invalidating the polling repositories, as the web app's
+                // queryClient.invalidateQueries(['dash']) does.
+                delay(1_200)
+                refreshing = false
+            }
+        },
+        modifier = modifier,
+    ) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
             title = "Dashboard",
             statusLine = {
@@ -240,6 +263,7 @@ fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
                 }
             }
         }
+    }
     }
 }
 
