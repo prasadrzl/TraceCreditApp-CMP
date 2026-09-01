@@ -23,7 +23,7 @@ sealed interface Route {
     @Serializable data object History : Route       // web: /history
     @Serializable data object Liquidations : Route  // web: /liquidations
     @Serializable data object ScoreHistory : Route  // web: /score-history
-    @Serializable data object Settings : Route
+    @Serializable data object Gallery : Route
 
     // ── Pushed ────────────────────────────────────────────────────────────────
     @Serializable data class LoanDetail(val loanId: String) : Route  // web: /history/[id]
@@ -47,7 +47,12 @@ enum class OverflowDestination(val route: Route, val label: String, val subtitle
     HISTORY(Route.History, "History", "Your complete loan record"),
     LIQUIDATIONS(Route.Liquidations, "Liquidations", "Keeper-driven default recovery"),
     SCORE_HISTORY(Route.ScoreHistory, "Score history", "Every on-chain reputation signal"),
-    SETTINGS(Route.Settings, "Settings", "Theme, network, disconnect"),
+
+    /**
+     * Settings has no artboard in the design set, so it is not built. The gallery takes the slot:
+     * it is the only way to reach the states that are gated on data the app does not have yet.
+     */
+    GALLERY(Route.Gallery, "Design gallery", "Every state from the design set"),
 }
 
 /** Screens that need a connected wallet; Home and Markets deliberately do not. */

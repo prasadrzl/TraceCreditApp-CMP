@@ -25,6 +25,7 @@ import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
 import credit.trace.design.TcTone
 import credit.trace.feature.borrow.BorrowScreen
+import credit.trace.feature.gallery.GalleryScreen
 import credit.trace.feature.history.HistoryScreen
 import credit.trace.feature.home.HomeScreen
 import credit.trace.feature.lend.LendScreen
@@ -35,6 +36,9 @@ import credit.trace.feature.onboarding.OnboardingScreen
 import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
+import credit.trace.feature.tx.TxSheetHost
+import credit.trace.feature.tx.TxSheetState
+import credit.trace.feature.tx.rememberTxSheetState
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBottomBar
@@ -60,6 +64,7 @@ fun App() {
         var overflow by rememberSaveable { mutableStateOf<String?>(null) }
         var openLoan by rememberSaveable { mutableStateOf<String?>(null) }
         var overflowSheet by rememberSaveable { mutableStateOf(false) }
+        val txSheet = rememberTxSheetState()
 
         if (!onboarded) {
             OnboardingScreen(onDone = { onboarded = true })
@@ -87,16 +92,40 @@ fun App() {
                                 label = "Borrow $500 USDC",
                                 tone = TcTone.BRAND,
                                 caption = "SBT verified · whitelist checked · rate limit checked",
+                                onClick = {
+                                    txSheet.value = TxSheetState.BorrowConfirm(
+                                        amount = "$500.00 USDC",
+                                        interest = "$5.75",
+                                        total = "$505.75",
+                                    )
+                                },
                             )
                             TopLevelTab.LEND -> TcStickyAction(
                                 label = "Deposit $1,000 USDC",
                                 tone = TcTone.SUCCESS,
                                 caption = "ERC-4626 vault · no lock-up · withdraw anytime",
+                                onClick = {
+                                    txSheet.value = TxSheetState.DepositConfirm(
+                                        amount = "$1,000.00 USDC",
+                                        shares = "959,969,281",
+                                        annualYield = "$47.60",
+                                    )
+                                },
                             )
                             else -> Unit
                         }
                     } else if (openLoan != null) {
-                        TcStickyAction("Repay $2,423.04", TcTone.SUCCESS)
+                        TcStickyAction(
+                            label = "Repay $2,423.04",
+                            tone = TcTone.SUCCESS,
+                            onClick = {
+                                txSheet.value = TxSheetState.RepayConfirm(
+                                    amount = "$2,423.04 USDC",
+                                    loanId = openLoan!!,
+                                    scoreDelta = 22,
+                                )
+                            },
+                        )
                     }
                 },
             ) {
@@ -112,6 +141,7 @@ fun App() {
                             onOpenLoan = { openLoan = it },
                         )
                         OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(m) { overflow = null }
+                        OverflowDestination.GALLERY.name -> GalleryScreen(m) { overflow = null }
                         else -> ScoreHistoryScreen(m) { overflow = null }
                     }
 
@@ -124,6 +154,9 @@ fun App() {
                     }
                 }
             }
+
+            // One host for every transaction sheet, as tx-modal-provider.tsx is on the web.
+            TxSheetHost(txSheet)
 
             if (overflowSheet) {
                 OverflowSheet(
