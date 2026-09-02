@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.nav.OverflowDestination
+import credit.trace.nav.ScreenNav
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -40,7 +42,7 @@ import credit.trace.ui.TcTopBar
  * trend chart and signal breakdown verbatim.
  */
 @Composable
-fun ReputationScreen(modifier: Modifier = Modifier) {
+fun ReputationScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
     var tab by remember { mutableIntStateOf(0) }
 
     Column(modifier) {
@@ -50,7 +52,7 @@ fun ReputationScreen(modifier: Modifier = Modifier) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
             when (tab) {
                 0 -> ScoreSection()
-                1 -> SignalsSection()
+                1 -> SignalsSection(nav)
                 2 -> AttestationsSection()
                 else -> DecaySection()
             }
@@ -242,7 +244,7 @@ private fun TierPip(tier: Tier, modifier: Modifier = Modifier) {
 // ── Signals ───────────────────────────────────────────────────────────────────
 
 @Composable
-private fun SignalsSection() = TcScreenBody {
+private fun SignalsSection(nav: ScreenNav) = TcScreenBody {
     TcCard {
         TcCardHeader("Score history", note = "30 days")
         TcGap(12.dp)
@@ -302,7 +304,7 @@ private fun SignalsSection() = TcScreenBody {
             }
         }
         TcGap(12.dp)
-        TcSectionLink("View all ScoreUpdated events")
+        TcSectionLink("View all ScoreUpdated events") { nav.toOverflow(OverflowDestination.SCORE_HISTORY) }
     }
 }
 

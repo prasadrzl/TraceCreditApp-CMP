@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.nav.ScreenNav
+import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -37,7 +39,7 @@ import credit.trace.ui.TcTopBar
  * loans are *not* duplicated — Portfolio owns that list and this links to it.
  */
 @Composable
-fun BorrowScreen(modifier: Modifier = Modifier) {
+fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
     val available = 2120.0
     val presetAmounts = listOf("250", "500", "1000", available.toInt().toString())
 
@@ -185,7 +187,8 @@ fun BorrowScreen(modifier: Modifier = Modifier) {
             }
 
             // Portfolio owns the loan list; linking beats duplicating it.
-            TcCard(onClick = {}) {
+            // Portfolio owns the loan list; this links rather than duplicating it.
+            TcCard(onClick = { nav.toTab(TopLevelTab.PORTFOLIO) }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(
                         "View your 2 active loans",

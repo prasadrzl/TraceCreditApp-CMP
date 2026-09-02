@@ -3,6 +3,7 @@ package credit.trace.feature.portfolio
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.feature.tx.TxSheetState
+import credit.trace.nav.OverflowDestination
+import credit.trace.nav.ScreenNav
+import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -36,15 +41,15 @@ import credit.trace.ui.TcTopBar
  * here is the in-app half of it.
  */
 @Composable
-fun PortfolioScreen(modifier: Modifier = Modifier) {
+fun PortfolioScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
             title = "Portfolio",
             subtitle = "Your position across borrowing, lending, and reputation",
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    PillButton("Borrow", TcTone.BRAND, filled = false)
-                    PillButton("Deposit", TcTone.SUCCESS, filled = true)
+                    PillButton("Borrow", TcTone.BRAND, filled = false) { nav.toTab(TopLevelTab.BORROW) }
+                    PillButton("Deposit", TcTone.SUCCESS, filled = true) { nav.toTab(TopLevelTab.LEND) }
                 }
             },
         )
@@ -91,7 +96,7 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                 title = "Loan #39 is in grace period.",
                 body = "Expires May 24 (1 day). Repay $492.40 to avoid −200 pts and a 12-month credit freeze.",
                 tone = TcTone.WARNING,
-                action = { PillButton("Repay now", TcTone.WARNING, filled = true) },
+                action = { PillButton("Repay now", TcTone.WARNING, filled = true) { nav.toLoan("#39") } },
             )
 
             // ── Borrow positions ─────────────────────────────────────────────
@@ -99,16 +104,16 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                 TcCardHeader("Borrow positions", note = "2 open · 8 historical")
                 TcGap(12.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PreviewData.loans.take(2).forEach { loan -> LoanRow(loan) }
+                    PreviewData.loans.take(2).forEach { loan -> LoanRow(loan, nav) }
                 }
                 TcGap(14.dp)
                 Text("HISTORICAL LOANS", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
                 TcGap(12.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PreviewData.loans.drop(2).forEach { loan -> LoanRow(loan) }
+                    PreviewData.loans.drop(2).forEach { loan -> LoanRow(loan, nav) }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all ${PreviewData.User.LOANS_TOTAL} loans")
+                TcSectionLink("View all ${PreviewData.User.LOANS_TOTAL} loans") { nav.toOverflow(OverflowDestination.HISTORY) }
             }
 
             // ── Net position over time ───────────────────────────────────────
@@ -149,6 +154,7 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                         "Manage",
                         style = Tc.type.caption.copy(fontWeight = FontWeight.SemiBold),
                         color = Tc.colors.success,
+                        modifier = Modifier.clickable { nav.toTab(TopLevelTab.LEND) },
                     )
                 }
                 TcGap(13.dp)
@@ -169,8 +175,12 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                 }
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TcOutlineButton("Withdraw", {}, Modifier.weight(1f))
-                    TcButton("Deposit more", {}, Modifier.weight(1f), tone = TcTone.SUCCESS)
+                    TcOutlineButton(
+                        "Withdraw",
+                        { nav.openSheet(TxSheetState.WithdrawConfirm(PreviewData.User.LP_VALUE, PreviewData.User.LP_SHARES)) },
+                        Modifier.weight(1f),
+                    )
+                    TcButton("Deposit more", { nav.toTab(TopLevelTab.LEND) }, Modifier.weight(1f), tone = TcTone.SUCCESS)
                 }
             }
 
@@ -244,7 +254,7 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                     }
                 }
                 TcGap(14.dp)
-                TcButton("View full reputation", {}, tone = TcTone.BRAND)
+                TcButton("View full reputation", { nav.toTab(TopLevelTab.REPUTATION) }, tone = TcTone.BRAND)
             }
 
             // ── Recent activity ──────────────────────────────────────────────
@@ -265,14 +275,14 @@ fun PortfolioScreen(modifier: Modifier = Modifier) {
                     }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all activity")
+                TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.HISTORY) }
             }
         }
     }
 }
 
 @Composable
-private fun LoanRow(loan: PreviewData.Loan) {
+private fun LoanRow(loan: PreviewData.Loan, nav: ScreenNav) {
     val tone = when (loan.state) {
         PreviewData.LoanState.ACTIVE -> TcTone.SUCCESS
         PreviewData.LoanState.GRACE -> TcTone.WARNING
@@ -296,6 +306,7 @@ private fun LoanRow(loan: PreviewData.Loan) {
         repaidFraction = loan.repaidBps / 10_000f,
         interest = loan.interest.takeIf { it != "$0" },
         scoreDelta = loan.scoreDelta,
+        onClick = { nav.toLoan(loan.id) },
     )
 }
 
@@ -323,7 +334,7 @@ private fun PositionTile(
 }
 
 @Composable
-private fun PillButton(label: String, tone: TcTone, filled: Boolean) {
+private fun PillButton(label: String, tone: TcTone, filled: Boolean, onClick: () -> Unit = {}) {
     val (fg, _) = tone.toneColors()
     val shape = RoundedCornerShape(8.dp)
     Box(
@@ -337,6 +348,7 @@ private fun PillButton(label: String, tone: TcTone, filled: Boolean) {
                     shape,
                 ),
             )
+            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

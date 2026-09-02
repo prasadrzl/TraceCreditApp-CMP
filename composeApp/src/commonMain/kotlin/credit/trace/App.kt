@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
+import credit.trace.design.LoanDetails
 import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
 import credit.trace.design.TcTone
@@ -40,6 +41,7 @@ import credit.trace.feature.tx.TxSheetHost
 import credit.trace.feature.tx.TxSheetState
 import credit.trace.feature.tx.rememberTxSheetState
 import credit.trace.nav.OverflowDestination
+import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
@@ -73,6 +75,16 @@ fun App() {
 
         val selected = TopLevelTab.entries[tab]
         val pushed = openLoan != null || overflow != null
+
+        // One navigation contract, handed to every screen. Every destination the design set links
+        // to resolves here — a link with nowhere to go would show up as an unused field.
+        val nav = ScreenNav(
+            toTab = { openLoan = null; overflow = null; tab = it.ordinal },
+            toOverflow = { openLoan = null; overflow = it.name },
+            toLoan = { openLoan = it },
+            openSheet = { txSheet.value = it },
+            openMore = { overflowSheet = true },
+        )
 
         Box(Modifier.fillMaxSize()) {
             TcScreenScaffold(
@@ -115,17 +127,21 @@ fun App() {
                             else -> Unit
                         }
                     } else if (openLoan != null) {
-                        TcStickyAction(
-                            label = "Repay $2,423.04",
-                            tone = TcTone.SUCCESS,
-                            onClick = {
-                                txSheet.value = TxSheetState.RepayConfirm(
-                                    amount = "$2,423.04 USDC",
-                                    loanId = openLoan!!,
-                                    scoreDelta = 22,
-                                )
-                            },
-                        )
+                        // A settled loan has nothing to repay, so it gets no action bar.
+                        val loan = LoanDetails.of(openLoan!!)
+                        if (loan.repayable) {
+                            TcStickyAction(
+                                label = "Repay ${loan.outstanding.removeSuffix(" USDC")}",
+                                tone = TcTone.SUCCESS,
+                                onClick = {
+                                    txSheet.value = TxSheetState.RepayConfirm(
+                                        amount = loan.outstanding,
+                                        loanId = loan.id,
+                                        scoreDelta = loan.scoreDelta,
+                                    )
+                                },
+                            )
+                        }
                     }
                 },
             ) {
@@ -146,11 +162,11 @@ fun App() {
                     }
 
                     else -> when (selected) {
-                        TopLevelTab.HOME -> HomeScreen(m) { overflowSheet = true }
-                        TopLevelTab.BORROW -> BorrowScreen(m)
-                        TopLevelTab.LEND -> LendScreen(m)
-                        TopLevelTab.REPUTATION -> ReputationScreen(m)
-                        TopLevelTab.PORTFOLIO -> PortfolioScreen(m)
+                        TopLevelTab.HOME -> HomeScreen(m, nav)
+                        TopLevelTab.BORROW -> BorrowScreen(m, nav)
+                        TopLevelTab.LEND -> LendScreen(m, nav)
+                        TopLevelTab.REPUTATION -> ReputationScreen(m, nav)
+                        TopLevelTab.PORTFOLIO -> PortfolioScreen(m, nav)
                     }
                 }
             }

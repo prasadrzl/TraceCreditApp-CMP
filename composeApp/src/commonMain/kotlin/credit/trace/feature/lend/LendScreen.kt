@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.nav.ScreenNav
+import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -36,7 +38,7 @@ import credit.trace.ui.TcTopBar
  * which is why [TcTone] is passed explicitly at every call site here rather than defaulted.
  */
 @Composable
-fun LendScreen(modifier: Modifier = Modifier) {
+fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
     var mode by remember { mutableIntStateOf(0) }        // 0 deposit, 1 withdraw
     val presetAmounts = listOf("500", "1000", "5000", "10000")
     var amount by remember { mutableStateOf("1000") }
@@ -255,7 +257,7 @@ fun LendScreen(modifier: Modifier = Modifier) {
                     }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all transactions", tone = TcTone.SUCCESS)
+                TcSectionLink("View all transactions", tone = TcTone.SUCCESS) { nav.toTab(TopLevelTab.PORTFOLIO) }
             }
         }
     }

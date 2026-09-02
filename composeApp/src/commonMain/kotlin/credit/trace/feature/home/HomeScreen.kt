@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import credit.trace.design.*
+import credit.trace.nav.OverflowDestination
+import credit.trace.nav.ScreenNav
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatusLine
 import credit.trace.ui.TcTopBar
@@ -44,7 +46,7 @@ import credit.trace.ui.TcTopBar
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
+fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
     // The web dashboard's Refresh button has no place on a phone — pull-to-refresh is the
     // platform gesture, so the button is deliberately absent rather than ported.
     val scope = rememberCoroutineScope()
@@ -80,7 +82,7 @@ fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
                     "⋯",
                     style = Tc.type.sectionTitle,
                     color = Tc.colors.inkSecondary,
-                    modifier = Modifier.clickable(onClick = onOverflow),
+                    modifier = Modifier.clickable { nav.openMore() },
                 )
             },
         )
@@ -198,7 +200,8 @@ fun HomeScreen(modifier: Modifier = Modifier, onOverflow: () -> Unit = {}) {
                     }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all activity")
+                // Markets holds the protocol-wide borrow and liquidation lists.
+                TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.MARKETS) }
             }
 
             // ── Borrowers by tier ────────────────────────────────────────────
