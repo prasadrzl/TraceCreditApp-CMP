@@ -1,6 +1,7 @@
 package credit.trace.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -178,6 +181,7 @@ fun TcFilterChipRow(
             val shape = RoundedCornerShape(50)
             Box(
                 Modifier
+                    .minimumInteractiveComponentSize()
                     .clip(shape)
                     .background(if (selected) Tc.colors.brand else Tc.colors.card)
                     .then(
@@ -277,5 +281,33 @@ fun TcPageIndicator(count: Int, current: Int, modifier: Modifier = Modifier) {
                     .background(if (i == current) Tc.colors.brand else Tc.colors.line),
             )
         }
+    }
+}
+
+/**
+ * Enforces the platform minimum touch target around content that is visually smaller.
+ *
+ * Several links in this app are a single line of text — a section footer is ~19dp tall, a back
+ * chevron ~26dp. Both are well under the 48dp minimum, so taps land just outside and the link
+ * reads as broken even though its handler is wired correctly. The visual size is unchanged; only
+ * the hit area grows.
+ */
+@Composable
+fun TcTapTarget(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minWidth: androidx.compose.ui.unit.Dp = 48.dp,
+    minHeight: androidx.compose.ui.unit.Dp = 48.dp,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(50),
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier
+            .sizeIn(minWidth = minWidth, minHeight = minHeight)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }

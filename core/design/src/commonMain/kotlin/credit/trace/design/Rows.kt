@@ -272,14 +272,20 @@ fun TcSectionLink(
 ) {
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-        Spacer(Modifier.height(12.dp))
-        Text(
-            label,
-            style = Tc.type.body.copy(fontWeight = SemiBoldWeight),
-            color = tone.toneColors().first,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        )
+        // The whole strip below the rule is the target, not just the glyphs — a 19dp line of
+        // text is roughly a third of the platform minimum and misses far more often than it hits.
+        TcTapTarget(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(Tc.dimens.radiusInset),
+        ) {
+            Text(
+                label,
+                style = Tc.type.body.copy(fontWeight = SemiBoldWeight),
+                color = tone.toneColors().first,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

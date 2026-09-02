@@ -150,12 +150,17 @@ fun PortfolioScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav())
             // ── LP position ──────────────────────────────────────────────────
             TcCard {
                 TcCardHeader("LP position") {
-                    Text(
-                        "Manage",
-                        style = Tc.type.caption.copy(fontWeight = FontWeight.SemiBold),
-                        color = Tc.colors.success,
-                        modifier = Modifier.clickable { nav.toTab(TopLevelTab.LEND) },
-                    )
+                    TcTapTarget(
+                        onClick = { nav.toTab(TopLevelTab.LEND) },
+                        minWidth = 64.dp,
+                        minHeight = 40.dp,
+                    ) {
+                        Text(
+                            "Manage",
+                            style = Tc.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = Tc.colors.success,
+                        )
+                    }
                 }
                 TcGap(13.dp)
                 TcIconRow(

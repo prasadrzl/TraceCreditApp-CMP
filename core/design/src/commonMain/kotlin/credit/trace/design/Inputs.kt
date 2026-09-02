@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ fun TcSegmentedControl(
             Box(
                 Modifier
                     .weight(1f)
+                    .minimumInteractiveComponentSize()
                     .height(height)
                     .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) Tc.colors.card else Color.Transparent)
@@ -199,6 +201,7 @@ fun TcPresetChips(
             Box(
                 Modifier
                     .weight(1f)
+                    .minimumInteractiveComponentSize()
                     .height(Tc.dimens.chipHeight)
                     .clip(shape)
                     .background(if (selected) bg else Color.Transparent)

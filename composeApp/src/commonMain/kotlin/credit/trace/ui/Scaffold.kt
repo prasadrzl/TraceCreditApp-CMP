@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
 import credit.trace.design.TcStatChip
+import credit.trace.design.TcTapTarget
 import credit.trace.design.TcTone
 import credit.trace.nav.TopLevelTab
 
@@ -216,12 +217,9 @@ fun TcDetailBar(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            "‹",
-            style = Tc.type.screenTitle,
-            color = Tc.colors.ink,
-            modifier = Modifier.clickable(onClick = onBack),
-        )
+        TcTapTarget(onClick = onBack, minWidth = 40.dp, minHeight = 40.dp) {
+            Text("‹", style = Tc.type.screenTitle, color = Tc.colors.ink)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = Tc.type.screenTitle, color = Tc.colors.ink)

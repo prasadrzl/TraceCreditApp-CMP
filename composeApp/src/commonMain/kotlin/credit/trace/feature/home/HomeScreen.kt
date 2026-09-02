@@ -78,12 +78,9 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 )
             },
             actions = {
-                Text(
-                    "⋯",
-                    style = Tc.type.sectionTitle,
-                    color = Tc.colors.inkSecondary,
-                    modifier = Modifier.clickable { nav.openMore() },
-                )
+                TcTapTarget(onClick = { nav.openMore() }, minWidth = 44.dp, minHeight = 44.dp) {
+                    Text("⋯", style = Tc.type.sectionTitle, color = Tc.colors.inkSecondary)
+                }
             },
         )
 
