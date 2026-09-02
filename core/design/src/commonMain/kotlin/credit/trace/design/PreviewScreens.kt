@@ -378,3 +378,99 @@ object PreviewDetail {
         "Track your score any time from the Reputation tab",
     )
 }
+
+/**
+ * Per-loan detail, so Loan detail renders the loan it was actually given.
+ *
+ * The screen previously hard-coded #42's figures regardless of which loan opened it — the title
+ * said #39 while the principal said $2,400. Keyed lookup makes that class of mistake structural
+ * rather than a matter of remembering.
+ */
+data class LoanDetailData(
+    val id: String,
+    val state: PreviewData.LoanState,
+    val stateLabel: String,
+    val stateTone: TcTone,
+    val opened: String,
+    val deadline: String,
+    val remaining: String,
+    val principal: String,
+    val accruedInterest: String,
+    val outstanding: String,
+    val dailyRate: String,
+    val elapsed: String,
+    val blocks: String,
+    val projected: String,
+    val creditUsed: String,
+    val openTx: String,
+    val lifecycle: List<LifecycleStep>,
+    val scoreDelta: Int,
+    val scoreNote: String,
+    val repayable: Boolean,
+)
+
+object LoanDetails {
+
+    private val active = listOf(
+        LifecycleStep("Requested", "May 23\n14:08", StepState.DONE),
+        LifecycleStep("Active", "Today\nJun 17", StepState.CURRENT),
+        LifecycleStep("Grace", state = StepState.PENDING),
+        LifecycleStep("Defaulted", state = StepState.PENDING),
+        LifecycleStep("Repaid", state = StepState.PENDING),
+    )
+
+    private val grace = listOf(
+        LifecycleStep("Requested", "May 14\n09:22", StepState.DONE),
+        LifecycleStep("Active", "May 14\nJun 13", StepState.DONE),
+        LifecycleStep("Grace", "Now\nexpires May 24", StepState.CURRENT),
+        LifecycleStep("Defaulted", state = StepState.PENDING),
+        LifecycleStep("Repaid", state = StepState.PENDING),
+    )
+
+    private val repaid = listOf(
+        LifecycleStep("Requested", "May 10", StepState.DONE),
+        LifecycleStep("Active", "May 10\nMay 21", StepState.DONE),
+        LifecycleStep("Grace", state = StepState.PENDING),
+        LifecycleStep("Defaulted", state = StepState.PENDING),
+        LifecycleStep("Repaid", "May 21\non time", StepState.DONE),
+    )
+
+    private val all = listOf(
+        LoanDetailData(
+            id = "#42", state = PreviewData.LoanState.ACTIVE,
+            stateLabel = "Active", stateTone = TcTone.SUCCESS,
+            opened = "2026-05-23 14:08 UTC", deadline = "Jun 22, 2026", remaining = "5d left",
+            principal = "$2,400 USDC", accruedInterest = "$23.04 USDC", outstanding = "$2,423.04 USDC",
+            dailyRate = "$0.92 / day", elapsed = "25.0 / 30 days elapsed",
+            blocks = "1,080,000", projected = "$2,427.60",
+            creditUsed = "$2,400 / $5,000 · 48%", openTx = "0x8d41…b2e7",
+            lifecycle = active, scoreDelta = 22,
+            scoreNote = "Log-scaled · 9th repayment", repayable = true,
+        ),
+        LoanDetailData(
+            id = "#39", state = PreviewData.LoanState.GRACE,
+            stateLabel = "Grace period", stateTone = TcTone.WARNING,
+            opened = "2026-05-14 09:22 UTC", deadline = "Jun 13, 2026", remaining = "1d 4h left",
+            principal = "$480 USDC", accruedInterest = "$12.40 USDC", outstanding = "$492.40 USDC",
+            dailyRate = "$0.18 / day", elapsed = "34.0 / 30 days elapsed",
+            blocks = "1,468,800", projected = "$492.40",
+            creditUsed = "$480 / $5,000 · 10%", openTx = "0x4b7e…a91c",
+            lifecycle = grace, scoreDelta = -200,
+            scoreNote = "Default penalty · 12-month credit freeze", repayable = true,
+        ),
+        LoanDetailData(
+            id = "#38", state = PreviewData.LoanState.REPAID,
+            stateLabel = "Repaid", stateTone = TcTone.NEUTRAL,
+            opened = "2026-05-10 11:04 UTC", deadline = "May 21, 2026", remaining = "Closed",
+            principal = "$3,100 USDC", accruedInterest = "$28.60 USDC", outstanding = "$0.00 USDC",
+            dailyRate = "—", elapsed = "11.0 / 30 days elapsed",
+            blocks = "475,200", projected = "$3,128.60",
+            creditUsed = "$0 / $5,000 · 0%", openTx = "0x2c90…7fd3",
+            lifecycle = repaid, scoreDelta = 22,
+            scoreNote = "Awarded on repayment · 8th repayment", repayable = false,
+        ),
+    )
+
+    /** Falls back to #42 so an unknown id renders something coherent rather than crashing. */
+    fun of(id: String): LoanDetailData = all.firstOrNull { it.id == id } ?: all.first()
+}

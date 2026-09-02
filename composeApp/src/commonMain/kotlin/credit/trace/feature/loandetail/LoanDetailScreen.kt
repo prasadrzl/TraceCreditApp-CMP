@@ -27,18 +27,21 @@ fun LoanDetailScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
 ) {
+    // Render the loan we were given, not a hard-coded one.
+    val loan = LoanDetails.of(loanId)
+
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
-            title = "Loan $loanId",
+            title = "Loan ${loan.id}",
             onBack = onBack,
-            chip = { TcStateChip("Active", TcTone.SUCCESS) },
+            chip = { TcStateChip(loan.stateLabel, loan.stateTone) },
         )
 
         TcScreenBody {
             TcCard {
                 TcKeyValueRow("Borrower", "0x3f2a…9c14")
                 TcGap(11.dp)
-                TcKeyValueRow("Opened", "2026-05-23 14:08 UTC")
+                TcKeyValueRow("Opened", loan.opened)
                 TcGap(11.dp)
                 TcKeyValueRow("Network", "Base")
                 TcGap(11.dp)
@@ -46,8 +49,12 @@ fun LoanDetailScreen(
                     "Deadline", "",
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text(PreviewData.Accrual.DEADLINE, style = Tc.type.numericBody, color = Tc.colors.ink)
-                            Text("5d left", style = Tc.type.numericBody, color = Tc.colors.warning)
+                            Text(loan.deadline, style = Tc.type.numericBody, color = Tc.colors.ink)
+                            Text(
+                                loan.remaining,
+                                style = Tc.type.numericBody,
+                                color = if (loan.repayable) Tc.colors.warning else Tc.colors.inkTertiary,
+                            )
                         }
                     },
                 )
@@ -56,20 +63,20 @@ fun LoanDetailScreen(
             TcCard {
                 Text("LIFECYCLE", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
                 TcGap(14.dp)
-                TcLifecycleStepper(PreviewDetail.lifecycle)
+                TcLifecycleStepper(loan.lifecycle)
             }
 
             TcCard {
-                TcCardHeader("Interest accrual", note = PreviewData.Accrual.DAYS_ELAPSED)
+                TcCardHeader("Interest accrual", note = loan.elapsed)
                 TcGap(14.dp)
                 TcCellGrid(
                     listOf(
-                        Triple("Principal", "$2,400 USDC", null),
-                        Triple("Accrued interest", "$23.04 USDC", Tc.colors.warning),
-                        Triple("Daily rate", PreviewData.Accrual.DAILY_RATE, null),
+                        Triple("Principal", loan.principal, null),
+                        Triple("Accrued interest", loan.accruedInterest, Tc.colors.warning),
+                        Triple("Daily rate", loan.dailyRate, null),
                         Triple("APR", "14.00%", Tc.colors.brand),
-                        Triple("Blocks elapsed", PreviewData.Accrual.BLOCKS_ELAPSED, null),
-                        Triple("At deadline", PreviewData.Accrual.PROJECTED_AT_DEADLINE, null),
+                        Triple("Blocks elapsed", loan.blocks, null),
+                        Triple("At deadline", loan.projected, null),
                     ),
                 )
                 TcGap(12.dp)
@@ -81,7 +88,7 @@ fun LoanDetailScreen(
                             color = Tc.colors.inkSecondary,
                             modifier = Modifier.weight(1f),
                         )
-                        Text("$27.60 projected", style = Tc.type.numericCaption, color = Tc.colors.brand)
+                        Text("${loan.projected} projected", style = Tc.type.numericCaption, color = Tc.colors.brand)
                     }
                 }
             }
@@ -90,8 +97,8 @@ fun LoanDetailScreen(
                 TcCardHeader("Loan summary")
                 TcGap(11.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                    TcKeyValueRow("Principal", "$2,400 USDC")
-                    TcKeyValueRow("Outstanding", "$2,423.04 USDC", valueColor = Tc.colors.brand)
+                    TcKeyValueRow("Principal", loan.principal)
+                    TcKeyValueRow("Outstanding", loan.outstanding, valueColor = Tc.colors.brand)
                     TcKeyValueRow(
                         "Interest rate", "",
                         trailing = {
@@ -101,31 +108,51 @@ fun LoanDetailScreen(
                             }
                         },
                     )
-                    TcKeyValueRow("Deadline", PreviewData.Accrual.DEADLINE)
+                    TcKeyValueRow("Deadline", loan.deadline)
                     TcKeyValueRow("Grace period", "7d after deadline")
-                    TcKeyValueRow("Credit used", "$2,400 / $5,000 · 48%")
+                    TcKeyValueRow("Credit used", loan.creditUsed)
                     TcKeyValueRow("Network", "Base")
-                    TcKeyValueRow("Open tx", "0x8d41…b2e7", valueColor = Tc.colors.brand)
+                    TcKeyValueRow("Open tx", loan.openTx, valueColor = Tc.colors.brand)
                 }
             }
 
             TcCard {
-                TcCardHeader("Score impact", note = "on full repayment")
+                val positive = loan.scoreDelta >= 0
+                TcCardHeader(
+                    "Score impact",
+                    note = if (positive) "on full repayment" else "if it defaults",
+                )
                 TcGap(14.dp)
-                TcInsetPanel(background = Tc.colors.successSubtle) {
+                TcInsetPanel(
+                    background = if (positive) Tc.colors.successSubtle else Tc.colors.dangerSubtle,
+                ) {
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                         Box(
                             Modifier.size(32.dp).clip(CircleShape).background(Tc.colors.card),
                             contentAlignment = Alignment.Center,
-                        ) { Text("✓", style = Tc.type.caption, color = Tc.colors.success) }
+                        ) {
+                            Text(
+                                if (positive) "✓" else "!",
+                                style = Tc.type.caption,
+                                color = if (positive) Tc.colors.success else Tc.colors.danger,
+                            )
+                        }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("On-time repayment", style = Tc.type.emphasis, color = Tc.colors.ink)
-                                TcStateChip("projection", TcTone.SUCCESS)
+                                Text(
+                                    if (positive) "On-time repayment" else "Default penalty",
+                                    style = Tc.type.emphasis,
+                                    color = Tc.colors.ink,
+                                )
+                                TcStateChip("projection", if (positive) TcTone.SUCCESS else TcTone.DANGER)
                             }
-                            Text("Log-scaled · 9th repayment", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
+                            Text(loan.scoreNote, style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
                         }
-                        Text("+22 pts", style = Tc.type.statValue, color = Tc.colors.success)
+                        Text(
+                            (if (positive) "+" else "−") + kotlin.math.abs(loan.scoreDelta) + " pts",
+                            style = Tc.type.statValue,
+                            color = if (positive) Tc.colors.success else Tc.colors.danger,
+                        )
                     }
                 }
                 TcGap(12.dp)
@@ -143,12 +170,25 @@ fun LoanDetailScreen(
             }
 
             TcCard {
-                TcCardHeader("Repayment history", note = "0 payments")
-                TcEmptyState(
-                    icon = "⧗",
-                    title = "No repayments yet",
-                    body = "This loan was opened recently. Repayments — partial or full — will appear here once they post on-chain.",
-                )
+                if (loan.state == PreviewData.LoanState.REPAID) {
+                    TcCardHeader("Repayment history", note = "1 payment")
+                    TcGap(14.dp)
+                    TcIconRow(
+                        title = "Full repayment",
+                        subtitle = "May 21 · block 19,512,004",
+                        icon = "✓",
+                        tone = TcTone.SUCCESS,
+                        trailingPrimary = loan.principal,
+                        trailingPrimaryTone = TcTone.SUCCESS,
+                    )
+                } else {
+                    TcCardHeader("Repayment history", note = "0 payments")
+                    TcEmptyState(
+                        icon = "⧗",
+                        title = "No repayments yet",
+                        body = "This loan was opened recently. Repayments — partial or full — will appear here once they post on-chain.",
+                    )
+                }
             }
         }
     }
