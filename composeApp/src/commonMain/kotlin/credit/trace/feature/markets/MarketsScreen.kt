@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
 import credit.trace.ui.TcDetailBar
+import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatStrip
 
@@ -27,7 +28,7 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
         TcDetailBar(
             title = "Markets",
             onBack = onBack,
-            actions = { TcStateChip("USDC · Base", TcTone.SUCCESS) },
+            actions = { TcBarChip("USDC · Base") },
         )
         TcStatStrip(PreviewDetail.marketStats)
         TcGap(12.dp)

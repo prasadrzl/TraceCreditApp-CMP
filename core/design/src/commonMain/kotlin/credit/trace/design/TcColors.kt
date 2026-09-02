@@ -43,6 +43,19 @@ data class TcColors(
     val dangerPressed: Color,
     val dangerSubtle: Color,
 
+    // App bars — the top band is dark, the navigation band is a violet tint, so both need
+    // their own on-colours rather than borrowing ink/inkTertiary from the page ground.
+    val barBackground: Color,
+    val onBar: Color,
+    val onBarMuted: Color,
+    val onBarIcon: Color,
+    val barStatus: Color,
+    val navBackground: Color,
+    val navLine: Color,
+    val navActive: Color,
+    val navInactive: Color,
+    val navHandle: Color,
+
     // Tiers
     val bronze: TierColors,
     val silver: TierColors,
@@ -121,6 +134,18 @@ val TcLightColors = TcColors(
     dangerPressed = Color(0xFFA32D2D),
     dangerSubtle = Color(0xFFFCEBEB),
 
+    barBackground = Color(0xFF3C3489),
+    onBar = Color(0xFFFFFFFF),
+    onBarMuted = Color(0x8CFFFFFF),        // 55% white
+    onBarIcon = Color(0xBFFFFFFF),         // 75% white
+    // Mint, not #1D9E75 — the success green is tuned for a light ground and goes muddy on violet.
+    barStatus = Color(0xFF5FD9AE),
+    navBackground = Color(0xFFEEEDFE),
+    navLine = Color(0x2E534AB7),           // rgba(83,74,183,0.18)
+    navActive = Color(0xFF534AB7),
+    navInactive = Color(0xFF8C8B87),
+    navHandle = Color(0x2E000000),
+
     bronze = TierColors(Color(0xFFD85A30), Color(0xFFD85A30), Color(0xFFFBEDE7)),
     silver = TierColors(Color(0xFFB4B2A9), Color(0xFF5F5E5A), Color(0xFFF1EFF9)),
     gold = TierColors(Color(0xFFEF9F27), Color(0xFFBA7517), Color(0xFFFEF3E2)),
@@ -159,6 +184,19 @@ val TcDarkColors = TcColors(
     danger = Color(0xFFF0706F),
     dangerPressed = Color(0xFFC94F4E),
     dangerSubtle = Color(0x26E24B4A),
+
+    // The top band is already dark, so it carries over unchanged; the navigation band cannot —
+    // #EEEDFE would glare against a #111110 page.
+    barBackground = Color(0xFF3C3489),
+    onBar = Color(0xFFFFFFFF),
+    onBarMuted = Color(0x8CFFFFFF),
+    onBarIcon = Color(0xBFFFFFFF),
+    barStatus = Color(0xFF5FD9AE),
+    navBackground = Color(0xFF232043),
+    navLine = Color(0x388C84E8),
+    navActive = Color(0xFF8C84E8),
+    navInactive = Color(0xFF888780),
+    navHandle = Color(0x38FFFFFF),
 
     bronze = TierColors(Color(0xFFE0714B), Color(0xFFE0714B), Color(0x26D85A30)),
     silver = TierColors(Color(0xFFB4B2A9), Color(0xFFC2C0B6), Color(0x1FFFFFFF)),

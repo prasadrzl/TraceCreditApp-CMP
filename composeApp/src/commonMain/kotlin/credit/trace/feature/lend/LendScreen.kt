@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import credit.trace.design.*
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -49,14 +50,8 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
         TcTopBar(
             title = "Lend",
             subtitle = "Deposit USDC and earn yield from borrower interest",
-            actions = {
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(Tc.colors.successSubtle)
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
-                ) {
-                    Text("ERC-4626 · Base", style = Tc.type.chip, color = Tc.colors.success)
-                }
-            },
+            // Tinted for the dark band — successSubtle is a light-ground colour and vanishes here.
+            actions = { TcBarChip("ERC-4626 · Base") },
         )
 
         TcScreenBody {

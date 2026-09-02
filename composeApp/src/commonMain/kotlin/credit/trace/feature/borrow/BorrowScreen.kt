@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import credit.trace.design.*
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -55,7 +56,7 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
         TcTopBar(
             title = "Borrow",
             subtitle = "Your on-chain reputation unlocks your credit line",
-            actions = { Text("⋯", style = Tc.type.sectionTitle, color = Tc.colors.inkSecondary) },
+            actions = { TcOverflowAction {} },
         )
 
         TcScreenBody {

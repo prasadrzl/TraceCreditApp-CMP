@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import credit.trace.design.*
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
+import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatusLine
 import credit.trace.ui.TcTopBar
@@ -74,14 +75,10 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
             statusLine = {
                 TcStatusLine(
                     status = "All systems operational",
-                    detail = "· Last block #${PreviewData.Protocol.LAST_BLOCK} · 4s ago",
+                    detail = "· #${PreviewData.Protocol.LAST_BLOCK} · 4s ago",
                 )
             },
-            actions = {
-                TcTapTarget(onClick = { nav.openMore() }, minWidth = 44.dp, minHeight = 44.dp) {
-                    Text("⋯", style = Tc.type.sectionTitle, color = Tc.colors.inkSecondary)
-                }
-            },
+            actions = { TcOverflowAction { nav.openMore() } },
         )
 
         TcScreenBody {

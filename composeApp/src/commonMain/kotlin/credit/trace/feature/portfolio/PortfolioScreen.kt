@@ -29,6 +29,7 @@ import credit.trace.feature.tx.TxSheetState
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.ui.TcBarButton
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 
@@ -48,8 +49,8 @@ fun PortfolioScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav())
             subtitle = "Your position across borrowing, lending, and reputation",
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    PillButton("Borrow", TcTone.BRAND, filled = false) { nav.toTab(TopLevelTab.BORROW) }
-                    PillButton("Deposit", TcTone.SUCCESS, filled = true) { nav.toTab(TopLevelTab.LEND) }
+                    TcBarButton("Borrow", filled = false) { nav.toTab(TopLevelTab.BORROW) }
+                    TcBarButton("Deposit", filled = true) { nav.toTab(TopLevelTab.LEND) }
                 }
             },
         )
