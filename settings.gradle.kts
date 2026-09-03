@@ -36,6 +36,7 @@ dependencyResolutionManagement {
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":composeApp")
+include(":core:domain")
 include(":core:design")
 include(":core:data")
 include(":core:chain")
