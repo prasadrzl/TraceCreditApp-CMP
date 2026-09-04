@@ -1,0 +1,64 @@
+package credit.trace.feature
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Wraps a content flow in [UiState], adding the Loading head and the Error tail every screen needs.
+ *
+ * Written once here rather than repeated in each ViewModel — the `catch` in particular is easy to
+ * forget, and forgetting it turns a dropped connection into a crash instead of a retry button.
+ */
+fun <T> Flow<T>.asUiState(errorMessage: String = "Can't reach TraceCredit"): Flow<UiState<T>> =
+    map<T, UiState<T>> { UiState.Content(it) }
+        .onStart { emit(UiState.Loading) }
+        .catch { emit(UiState.Error(it.message ?: errorMessage)) }
+
+/**
+ * The load / refresh / error cycle, shared by every screen-level ViewModel.
+ *
+ * Subclasses supply [source] — one `combine` of the repositories they need — and get [uiState],
+ * [refreshing] and [refresh] for free. Pull-to-refresh works by re-collecting through
+ * `flatMapLatest`, so a refresh cancels the in-flight load rather than racing it; the previous
+ * version restarted a second collector on every pull and leaked one per gesture.
+ *
+ * `WhileSubscribed(5_000)` keeps the data alive across a rotation but stops polling when the
+ * screen genuinely goes away.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class TcViewModel<S> : ViewModel() {
+
+    private val refreshes = MutableStateFlow(0)
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /** The screen's data, as one flow. Re-collected on every refresh. */
+    protected abstract fun source(): Flow<S>
+
+    val uiState: StateFlow<UiState<S>> by lazy {
+        refreshes
+            .flatMapLatest { source().asUiState() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            _refreshing.value = true
+            refreshes.value += 1
+            _refreshing.value = false
+        }
+    }
+}
