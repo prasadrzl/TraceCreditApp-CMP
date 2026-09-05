@@ -1,5 +1,7 @@
 package credit.trace.feature.borrow
 
+import credit.trace.domain.model.Tier
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +28,21 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.domain.model.SignalKind
+import credit.trace.feature.UiState
+import credit.trace.feature.bpsPercent
+import credit.trace.feature.money
+import credit.trace.feature.signedPoints
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Borrow — the primary money flow, so it gets the strongest hierarchy.
@@ -40,17 +52,45 @@ import credit.trace.ui.TcTopBar
  * loans are *not* duplicated — Portfolio owns that list and this links to it.
  */
 @Composable
-fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
-    val available = 2120.0
-    val presetAmounts = listOf("250", "500", "1000", available.toInt().toString())
+fun BorrowScreen(
+    modifier: Modifier = Modifier,
+    nav: ScreenNav = ScreenNav(),
+    viewModel: BorrowViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val amount by viewModel.amount.collectAsStateWithLifecycle()
+    val whyExpanded by viewModel.termsExpanded.collectAsStateWithLifecycle()
 
-    var amount by remember { mutableStateOf("500") }
-    var whyExpanded by remember { mutableStateOf(true) }
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(BorrowEvent.Refresh) }
+        is UiState.Content<BorrowUiState> -> BorrowContent(
+            state = s.data,
+            amount = amount,
+            error = viewModel.validate(s.data),
+            whyExpanded = whyExpanded,
+            onEvent = viewModel::onEvent,
+            nav = nav,
+            modifier = modifier,
+        )
+    }
+}
 
-    val preset = presetAmounts.indexOf(amount)
+@Composable
+fun BorrowContent(
+    state: BorrowUiState,
+    amount: String,
+    error: String?,
+    whyExpanded: Boolean,
+    onEvent: (BorrowEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    nav: ScreenNav = ScreenNav(),
+) {
     val amountValue = amount.toDoubleOrNull() ?: 0.0
-    val overLimit = amountValue > available
-    val interest = amountValue * 0.14 * 30 / 365
+    // Simple interest over the 30-day term at the tier's APR — the same formula the contract
+    // applies, kept here only to preview the figure before the transaction is built.
+    val interest = amountValue * (state.credit.interestRateBps / 10_000.0) * 30 / 365
+    val preset = borrowPresets.indexOfFirst { it.amount == amount }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
@@ -65,37 +105,37 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
                     Column {
                         Text(
-                            PreviewData.User.CREDIT_AVAILABLE,
+                            state.credit.available.whole(),
                             style = Tc.type.heroPrimary,
                             color = Tc.colors.ink,
                         )
                         Text("available to borrow", style = Tc.type.caption, color = Tc.colors.inkSecondary)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("14.0% APR", style = Tc.type.tileValue, color = Tc.colors.brand)
-                        Text("Gold tier rate", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                        Text(state.credit.interestRateBps.bpsPercent() + " APR", style = Tc.type.tileValue, color = Tc.colors.brand)
+                        Text("${state.credit.tier.label} tier rate", style = Tc.type.micro, color = Tc.colors.inkTertiary)
                     }
                 }
                 TcGap(14.dp)
-                TcProgressRail(PreviewData.User.CREDIT_USED_BPS / 10_000f, height = 8.dp)
+                TcProgressRail(state.credit.usedFraction, height = 8.dp)
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("${PreviewData.User.CREDIT_USED} used", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
-                    Text("${PreviewData.User.CREDIT_LIMIT} limit", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    Text("${state.credit.used.whole()} used", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
+                    Text("${state.credit.limit.whole()} limit", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
                 }
                 TcGap(14.dp)
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                         Text("24H RATE LIMIT", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
                         Text(
-                            "${PreviewData.User.RATE_LIMIT_USED} / ${PreviewData.User.RATE_LIMIT_TOTAL}",
+                            "${state.rateLimit.used.whole()} / ${state.rateLimit.dailyLimit.whole()}",
                             style = Tc.type.numericBody,
                             color = Tc.colors.ink,
                         )
                     }
-                    TcProgressRail(0.20f, height = 5.dp)
+                    TcProgressRail(state.rateLimit.usedFraction, height = 5.dp)
                     Text(
-                        "resets in ${PreviewData.User.RATE_LIMIT_RESET}",
+                        "resets in ${state.rateLimit.resetsInLabel}",
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                         modifier = Modifier.fillMaxWidth(),
@@ -112,19 +152,19 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcGap(6.dp)
                 TcAmountField(
                     value = amount,
-                    onValueChange = { amount = it },
-                    error = if (overLimit) "Exceeds available credit of ${PreviewData.User.CREDIT_AVAILABLE}" else null,
+                    onValueChange = { onEvent(BorrowEvent.AmountChanged(it)) },
+                    error = error,
                 )
                 TcGap(12.dp)
                 TcPresetChips(
-                    PreviewScreens.borrowPresets,
+                    borrowPresets.map { it.label },
                     selectedIndex = preset,
-                    onSelect = { amount = presetAmounts[it] },
+                    onSelect = { onEvent(BorrowEvent.PresetSelected(it)) },
                 )
                 TcGap(12.dp)
-                if (amountValue > 0 && !overLimit) TcInsetPanel {
+                if (amountValue > 0 && error == null) TcInsetPanel {
                     TcKeyValueRow("Principal", money(amountValue))
-                    TcKeyValueRow("Interest (30 days · 14%)", money(interest))
+                    TcKeyValueRow("Interest (30 days · ${state.credit.interestRateBps.bpsPercent()})", money(interest))
                     Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                         Box(
                             Modifier.fillMaxWidth().size(Tc.dimens.hairline)
@@ -132,39 +172,38 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                         )
                     }
                     TcKeyValueRow("Total due", money(amountValue + interest))
-                    TcKeyValueRow("Deadline", PreviewData.Accrual.DEADLINE)
+                    TcKeyValueRow("Deadline", state.deadlineLabel)
                     TcKeyValueRow("Grace period", "+7 days after deadline")
                 }
             }
 
             // ── Why this limit? ──────────────────────────────────────────────
             TcCard {
-                TcDisclosureHeader("Why this limit?", whyExpanded, onToggle = { whyExpanded = !whyExpanded })
+                TcDisclosureHeader("Why this limit?", whyExpanded, onToggle = { onEvent(BorrowEvent.ToggleTerms) })
                 if (whyExpanded) {
                     TcGap(14.dp)
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        TcArcGauge(score = PreviewData.User.SCORE, size = 240.dp) {
+                        TcArcGauge(score = state.reputation.score, size = 240.dp) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(
-                                    PreviewData.User.SCORE.toString(),
+                                    state.reputation.score.toString(),
                                     style = Tc.type.heroPrimary,
                                     color = Tc.colors.ink,
                                 )
                                 Text("out of 1,000", style = Tc.type.caption, color = Tc.colors.inkTertiary)
                                 TcGap(8.dp)
-                                TcTierChip(PreviewData.User.TIER)
+                                TcTierChip(state.reputation.tier)
                             }
                         }
                     }
                     TcGap(14.dp)
-                    Tier.entries.forEach { tier -> TierRow(tier) }
+                    Tier.entries.forEach { tier -> TierRow(tier, state.reputation.tier) }
                     TcGap(12.dp)
                     TcInsetPanel {
                         Text(
-                            "Next tier unlocks $25,000 at 10% APR. " +
-                                "Need +${PreviewData.User.POINTS_TO_NEXT} pts for Platinum.",
+                            state.nextTierNote,
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
@@ -173,13 +212,13 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                     TcCardHeader("Recent score signals", note = "last 30 days")
                     TcGap(12.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PreviewScreens.recentSignals.forEach { signal ->
+                        state.reputation.signals.take(4).forEach { signal ->
                             TcIconRow(
                                 title = signal.label,
-                                subtitle = signal.sub,
-                                icon = signal.icon,
-                                tone = signal.tone,
-                                trailingPrimary = points(signal.points),
+                                subtitle = signal.detail,
+                                icon = signal.kind.glyph(),
+                                tone = signal.kind.tone(),
+                                trailingPrimary = signal.points.signedPoints(),
                                 trailingPrimaryTone = if (signal.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
                             )
                         }
@@ -192,7 +231,7 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
             TcCard(onClick = { nav.toTab(TopLevelTab.PORTFOLIO) }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(
-                        "View your 2 active loans",
+                        "View your active loans",
                         style = Tc.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                         color = Tc.colors.brand,
                     )
@@ -204,9 +243,9 @@ fun BorrowScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
 }
 
 @Composable
-private fun TierRow(tier: Tier) {
-    val current = tier == PreviewData.User.TIER
-    val locked = tier.ordinal > PreviewData.User.TIER.ordinal
+private fun TierRow(tier: Tier, currentTier: Tier) {
+    val current = tier == currentTier
+    val locked = tier.ordinal > currentTier.ordinal
     Row(
         Modifier
             .fillMaxWidth()
@@ -236,12 +275,35 @@ private fun TierRow(tier: Tier) {
     }
 }
 
-private fun money(value: Double): String {
-    val whole = value.toLong()
-    val cents = ((value - whole) * 100).toLong().let { if (it < 0) -it else it }
-    val grouped = whole.toString().reversed().chunked(3).joinToString(",").reversed()
-    return "$$grouped.${cents.toString().padStart(2, '0')}"
+/**
+ * The quick-amount chips.
+ *
+ * UI copy, so it lives beside the screen rather than in the domain — the protocol has no opinion
+ * about whether $250 is a convenient shortcut. `Max` carries no amount; the ViewModel resolves it
+ * against the live credit line.
+ */
+private data class BorrowPreset(val label: String, val amount: String)
+
+private val borrowPresets = listOf(
+    BorrowPreset("$250", "250"),
+    BorrowPreset("$500", "500"),
+    BorrowPreset("$1,000", "1000"),
+    BorrowPreset("Max", "max"),
+)
+
+private fun SignalKind.glyph(): String = when (this) {
+    SignalKind.REPAYMENT -> "\u2713"
+    SignalKind.ATTESTATION -> "\u21c4"
+    SignalKind.GOVERNANCE -> "\u25ae"
+    SignalKind.HOLDINGS, SignalKind.STAKE -> "\u25c8"
+    SignalKind.WALLET_AGE -> "\u25f7"
+    SignalKind.PENALTY -> "!"
+    SignalKind.DECAY -> "\u2193"
 }
 
-internal fun points(value: Int): String =
-    (if (value >= 0) "+" else "−") + kotlin.math.abs(value) + " pts"
+private fun SignalKind.tone(): TcTone = when (this) {
+    SignalKind.REPAYMENT -> TcTone.SUCCESS
+    SignalKind.PENALTY -> TcTone.DANGER
+    SignalKind.DECAY -> TcTone.WARNING
+    else -> TcTone.BRAND
+}

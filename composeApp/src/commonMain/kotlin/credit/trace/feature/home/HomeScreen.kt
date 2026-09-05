@@ -30,7 +30,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import credit.trace.chain.Usdc
 import credit.trace.design.*
+import credit.trace.domain.model.ActivityKind
+import credit.trace.domain.model.AtRiskPosition
+import credit.trace.domain.model.PoolStats
+import credit.trace.feature.UiState
+import credit.trace.feature.compact
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
+import org.koin.compose.viewmodel.koinViewModel
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.ui.TcOverflowAction
@@ -45,28 +56,58 @@ import credit.trace.ui.TcTopBar
  * becomes two-line rows, and the Refresh button becomes pull-to-refresh (the gesture is wired when
  * the repositories land; the button is deliberately absent rather than ported).
  */
+/**
+ * Route entry: the only place that knows a ViewModel exists.
+ *
+ * Splitting this from [HomeContent] is what makes the screen previewable and testable — the
+ * content takes a plain [HomeUiState] and emits [HomeEvent]s, so it can be rendered from sample
+ * data with no DI graph, no coroutines and no repositories.
+ */
+@Composable
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    nav: ScreenNav = ScreenNav(),
+    viewModel: HomeViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val volumeRange by viewModel.volumeRange.collectAsStateWithLifecycle()
+    val atRiskTab by viewModel.atRiskTab.collectAsStateWithLifecycle()
+    val healthExpanded by viewModel.healthExpanded.collectAsStateWithLifecycle()
+
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(HomeEvent.Refresh) }
+        is UiState.Content<HomeUiState> -> HomeContent(
+            state = s.data,
+            stale = s.stale,
+            refreshing = refreshing,
+            volumeRange = volumeRange,
+            atRiskTab = atRiskTab,
+            healthExpanded = healthExpanded,
+            onEvent = viewModel::onEvent,
+            nav = nav,
+            modifier = modifier,
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
-    // The web dashboard's Refresh button has no place on a phone — pull-to-refresh is the
-    // platform gesture, so the button is deliberately absent rather than ported.
-    val scope = rememberCoroutineScope()
-    var refreshing by remember { mutableStateOf(false) }
-    var volumeRange by remember { mutableIntStateOf(1) }
-    var atRiskTab by remember { mutableIntStateOf(0) }
-    var healthExpanded by remember { mutableStateOf(false) }
-
+fun HomeContent(
+    state: HomeUiState,
+    stale: Boolean,
+    refreshing: Boolean,
+    volumeRange: Int,
+    atRiskTab: Int,
+    healthExpanded: Boolean,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    nav: ScreenNav = ScreenNav(),
+) {
     PullToRefreshBox(
         isRefreshing = refreshing,
-        onRefresh = {
-            refreshing = true
-            scope.launch {
-                // Stands in for invalidating the polling repositories, as the web app's
-                // queryClient.invalidateQueries(['dash']) does.
-                delay(1_200)
-                refreshing = false
-            }
-        },
+        onRefresh = { onEvent(HomeEvent.Refresh) },
         modifier = modifier,
     ) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -75,7 +116,7 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
             statusLine = {
                 TcStatusLine(
                     status = "All systems operational",
-                    detail = "· #${PreviewData.Protocol.LAST_BLOCK} · 4s ago",
+                    detail = "· #${state.stats.lastBlock} · 4s ago",
                 )
             },
             actions = { TcOverflowAction { nav.openMore() } },
@@ -85,21 +126,21 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
             // ── Stat tiles, 2×2 ──────────────────────────────────────────────
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TcStatTile(
-                    "Total value locked", PreviewData.Protocol.TVL,
-                    Modifier.weight(1f), PreviewData.Protocol.TVL_DELTA,
+                    "Total value locked", state.stats.tvl.compact(),
+                    Modifier.weight(1f), "+2.4% last 24h",
                 )
                 TcStatTile(
-                    "Total borrowed", PreviewData.Protocol.BORROWED,
-                    Modifier.weight(1f), PreviewData.Protocol.BORROWED_DELTA,
+                    "Total borrowed", state.stats.borrowed.compact(),
+                    Modifier.weight(1f), "+4.1% last 24h",
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TcStatTile(
-                    "Active borrowers", PreviewData.Protocol.ACTIVE_BORROWERS.toString(),
+                    "Active borrowers", state.stats.activeBorrowers.toString(),
                     Modifier.weight(1f), "+18 vs last week",
                 )
                 TcStatTile(
-                    "Average score", PreviewData.Protocol.AVERAGE_SCORE.toString(),
+                    "Average score", state.stats.averageScore.toString(),
                     Modifier.weight(1f), "−3 across all tiers", TcTone.DANGER,
                 )
             }
@@ -113,24 +154,28 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 ) {
                     Column {
                         Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                        Text("66.0%", style = Tc.type.hero, color = Tc.colors.ink)
+                        Text(state.stats.utilisationLabel(), style = Tc.type.hero, color = Tc.colors.ink)
                     }
-                    Text("Below kink — healthy", style = Tc.type.caption, color = Tc.colors.success)
+                    Text(
+                        if (state.stats.belowKink) "Below kink — healthy" else "Above kink",
+                        style = Tc.type.caption,
+                        color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
+                    )
                 }
                 TcGap(14.dp)
                 TcUtilisationRail(
-                    fraction = 0.66f,
+                    fraction = state.stats.utilisation,
                     markers = listOf(
-                        RailMarker(0.70f, "KINK · 70%", Tc.colors.warning),
-                        RailMarker(0.90f, "CAP · 90%", Tc.colors.danger),
+                        RailMarker(state.stats.kinkBps / 10_000f, "KINK · 70%", Tc.colors.warning),
+                        RailMarker(state.stats.capBps / 10_000f, "CAP · 90%", Tc.colors.danger),
                     ),
                 )
                 TcGap(10.dp)
                 TcTripleStat(
                     listOf(
-                        "Supplied" to PreviewData.Protocol.TVL,
-                        "Borrowed" to PreviewData.Protocol.BORROWED,
-                        "Available" to PreviewData.Protocol.AVAILABLE,
+                        "Supplied" to state.stats.tvl.compact(),
+                        "Borrowed" to state.stats.borrowed.compact(),
+                        "Available" to state.stats.available.compact(),
                     ),
                 )
             }
@@ -141,15 +186,15 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                     TcSegmentedControl(
                         options = listOf("7D", "30D", "90D"),
                         selectedIndex = volumeRange,
-                        onSelect = { volumeRange = it },
+                        onSelect = { onEvent(HomeEvent.SelectVolumeRange(it)) },
                         modifier = Modifier.width(150.dp),
                         compact = true,
                     )
                 }
                 TcGap(14.dp)
-                TcGroupedBars(PreviewScreens.volume, height = 120.dp)
+                TcGroupedBars(state.volume, height = 120.dp)
                 TcGap(8.dp)
-                TcAxisLabels(PreviewScreens.volumeAxis)
+                TcAxisLabels(volumeAxisLabels)
                 TcGap(12.dp)
                 TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
             }
@@ -160,7 +205,7 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                     TcSegmentedControl(
                         options = listOf("At-risk", "Recent"),
                         selectedIndex = atRiskTab,
-                        onSelect = { atRiskTab = it },
+                        onSelect = { onEvent(HomeEvent.SelectAtRiskTab(it)) },
                         modifier = Modifier.width(140.dp),
                         compact = true,
                     )
@@ -172,7 +217,7 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 )
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PreviewScreens.atRisk.forEach { position ->
+                    state.atRisk.forEach { position ->
                         AtRiskRow(position)
                     }
                 }
@@ -183,13 +228,13 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcCardHeader("Live activity") { TcLiveBadge() }
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    PreviewScreens.liveActivity.forEach { item ->
+                    state.activity.forEach { item ->
                         TcIconRow(
-                            title = "${item.action} ${item.amount}",
-                            subtitle = "${item.tier.label} · ${item.address}",
-                            icon = item.icon,
-                            tone = item.tone,
-                            trailingTertiary = item.ago,
+                            title = item.title,
+                            subtitle = "${item.tier?.label.orEmpty()} · ${item.detail}",
+                            icon = item.kind.glyph(),
+                            tone = item.kind.tone(),
+                            trailingTertiary = item.agoLabel,
                         )
                     }
                 }
@@ -200,16 +245,16 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
 
             // ── Borrowers by tier ────────────────────────────────────────────
             TcCard {
-                TcCardHeader("Borrowers by tier", note = "${PreviewData.Protocol.ACTIVE_BORROWERS} active")
+                TcCardHeader("Borrowers by tier", note = "${state.stats.activeBorrowers} active")
                 TcGap(14.dp)
                 TcStackedBar(
-                    PreviewData.Protocol.byTier.map { (tier, count) ->
+                    state.stats.borrowersByTier.map { (tier, count) ->
                         count.toFloat() to Tc.colors.tier(tier).dot
                     },
                 )
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PreviewData.Protocol.byTier.entries.chunked(2).forEach { pair ->
+                    state.stats.borrowersByTier.entries.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             pair.forEach { (tier, count) ->
                                 Row(
@@ -233,12 +278,12 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcDisclosureHeader(
                     title = "All systems operational",
                     expanded = healthExpanded,
-                    onToggle = { healthExpanded = !healthExpanded },
+                    onToggle = { onEvent(HomeEvent.ToggleHealth) },
                 )
                 if (healthExpanded) {
                     TcGap(14.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        PreviewScreens.protocolHealth.forEach { (service, ok) ->
+                        protocolServices.forEach { (service, ok) ->
                             Row(
                                 Modifier.fillMaxWidth(),
                                 Arrangement.spacedBy(9.dp),
@@ -273,22 +318,58 @@ fun HomeScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
  * that decides whether anyone needs to act.
  */
 @Composable
-private fun AtRiskRow(position: PreviewScreens.AtRisk) {
+private fun AtRiskRow(position: AtRiskPosition) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(position.address, style = Tc.type.numericBody, color = Tc.colors.ink)
+            Text(position.address.short(), style = Tc.type.numericBody, color = Tc.colors.ink)
             TcTierChip(position.tier, compact = true)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(position.debt, style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
+            Text(position.debt.compact(), style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
             Spacer(Modifier.width(8.dp))
-            Text(position.ltv, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+            Text(position.ltvLabel, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
             Spacer(Modifier.weight(1f))
             Text(
-                position.health,
+                position.healthFactor.toString(),
                 style = Tc.type.numericBody,
                 color = if (position.critical) Tc.colors.danger else Tc.colors.warning,
             )
         }
     }
+}
+
+
+// ── Display helpers ───────────────────────────────────────────────────────────
+// Formatting lives at the UI edge, not in the domain: `Usdc` stays an exact 6-decimal integer all
+// the way through, and only the last step turns it into "$12.42M".
+
+private val volumeAxisLabels = listOf("Apr 24", "Apr 29", "May 4", "May 9", "May 14", "May 19")
+
+private val protocolServices = listOf(
+    "Oracle (Pyth)" to true,
+    "Liquidation engine" to true,
+    "Score updates" to true,
+    "WebSocket feed" to true,
+)
+
+private fun PoolStats.utilisationLabel(): String {
+    val whole = utilisationBps / 100
+    val frac = (utilisationBps % 100) / 10
+    return "$whole.$frac%"
+}
+
+private fun ActivityKind.glyph(): String = when (this) {
+    ActivityKind.REPAID -> "\u2713"
+    ActivityKind.BORROWED -> "\u2193"
+    ActivityKind.DEPOSITED -> "\u2191"
+    ActivityKind.WITHDRAWN -> "\u2193"
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
+    ActivityKind.ATTESTATION -> "\u21c4"
+}
+
+private fun ActivityKind.tone(): TcTone = when (this) {
+    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
+    ActivityKind.BORROWED -> TcTone.BRAND
+    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
 }

@@ -24,12 +24,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.feature.UiState
+import credit.trace.feature.bpsPercent
+import credit.trace.feature.compact
+import credit.trace.feature.money
+import credit.trace.feature.toDollars
+import credit.trace.feature.whole
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Lend — money in, so every action colour is green.
@@ -39,12 +49,35 @@ import credit.trace.ui.TcTopBar
  * which is why [TcTone] is passed explicitly at every call site here rather than defaulted.
  */
 @Composable
-fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
-    var mode by remember { mutableIntStateOf(0) }        // 0 deposit, 1 withdraw
-    val presetAmounts = listOf("500", "1000", "5000", "10000")
-    var amount by remember { mutableStateOf("1000") }
-    val preset = presetAmounts.indexOf(amount)
+fun LendScreen(
+    modifier: Modifier = Modifier,
+    nav: ScreenNav = ScreenNav(),
+    viewModel: LendViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val amount by viewModel.amount.collectAsStateWithLifecycle()
+    val mode by viewModel.mode.collectAsStateWithLifecycle()
+
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(LendEvent.Refresh) }
+        is UiState.Content<LendUiState> ->
+            LendContent(s.data, amount, mode, viewModel::onEvent, nav, modifier)
+    }
+}
+
+@Composable
+fun LendContent(
+    state: LendUiState,
+    amount: String,
+    mode: Int,
+    onEvent: (LendEvent) -> Unit,
+    nav: ScreenNav = ScreenNav(),
+    modifier: Modifier = Modifier,
+) {
+    val preset = lendPresets.indexOf(amount)
     val depositing = mode == 0
+    val amountValue = amount.toDoubleOrNull() ?: 0.0
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
@@ -60,9 +93,9 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
                     Column {
                         Text("YOUR LP POSITION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                        Text(PreviewData.User.LP_VALUE, style = Tc.type.heroPrimary, color = Tc.colors.ink)
+                        Text(state.position.value.money(), style = Tc.type.heroPrimary, color = Tc.colors.ink)
                         Text(
-                            "${PreviewData.User.LP_SHARES} LP shares",
+                            "${state.position.shares} LP shares",
                             style = Tc.type.numericMicro,
                             color = Tc.colors.inkTertiary,
                         )
@@ -71,25 +104,25 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                         Modifier.clip(RoundedCornerShape(50)).background(Tc.colors.successSubtle)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text("4.76% net APY", style = Tc.type.numericCaption, color = Tc.colors.success)
+                        Text(state.terms.netApyBps.bpsPercent(2) + " net APY", style = Tc.type.numericCaption, color = Tc.colors.success)
                     }
                 }
                 TcGap(14.dp)
-                TcProgressRail(0.34f, height = 6.dp, fill = Tc.colors.success)
+                TcProgressRail(state.position.deposited.toDollars().toFloat() / state.position.value.toDollars().toFloat().coerceAtLeast(1f), height = 6.dp, fill = Tc.colors.success)
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text("Your shares", style = Tc.type.micro, color = Tc.colors.inkSecondary)
                     Text(
-                        "${PreviewData.User.LP_POOL_SHARE} of pool",
+                        "${state.position.poolSharePercent}% of pool",
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
                 }
                 TcGap(14.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniTile("Est. daily", PreviewData.User.LP_DAILY, Modifier.weight(1f))
-                    MiniTile("Est. annual", PreviewData.User.LP_ANNUAL, Modifier.weight(1f))
-                    MiniTile("Pending", PreviewData.User.LP_PENDING, Modifier.weight(1f), TcTone.SUCCESS)
+                    MiniTile("Est. daily", state.position.dailyYield.money(), Modifier.weight(1f))
+                    MiniTile("Est. annual", state.position.annualYield.money(), Modifier.weight(1f))
+                    MiniTile("Pending", state.position.pendingYield.money(), Modifier.weight(1f), TcTone.SUCCESS)
                 }
             }
 
@@ -98,7 +131,7 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcSegmentedControl(
                     options = listOf("Deposit", "Withdraw"),
                     selectedIndex = mode,
-                    onSelect = { mode = it },
+                    onSelect = { onEvent(LendEvent.SelectMode(it)) },
                     tone = TcTone.SUCCESS,
                 )
                 TcGap(12.dp)
@@ -107,27 +140,27 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 if (depositing) {
                     TcAmountField(
                         value = amount,
-                        onValueChange = { amount = it },
+                        onValueChange = { onEvent(LendEvent.AmountChanged(it)) },
                         tone = TcTone.SUCCESS,
                     )
                     TcGap(12.dp)
                     TcPresetChips(
-                        PreviewScreens.lendPresets,
+                        lendPresets.map { "$" + it },
                         selectedIndex = preset,
-                        onSelect = { amount = presetAmounts[it] },
+                        onSelect = { onEvent(LendEvent.PresetSelected(it)) },
                         tone = TcTone.SUCCESS,
                     )
                     TcGap(12.dp)
                     TcInsetPanel {
-                        TcKeyValueRow("USDC deposited", "$1,000.00")
+                        TcKeyValueRow("USDC deposited", money(amountValue))
                         TcKeyValueRow("LP shares received", "959,969,281")
-                        TcKeyValueRow("Share price", PreviewData.Protocol.SHARE_PRICE)
+                        TcKeyValueRow("Share price", state.terms.sharePrice)
                         TcKeyValueRow("New pool share", "0.09%")
-                        TcKeyValueRow("Est. annual yield", "$47.60", valueColor = Tc.colors.success)
+                        TcKeyValueRow("Est. annual yield", money(amountValue * state.terms.netApyBps / 10_000.0), valueColor = Tc.colors.success)
                     }
                 } else {
                     TcAmountField(
-                        value = PreviewData.User.LP_SHARES,
+                        value = state.position.shares,
                         onValueChange = {},
                         unit = "shares",
                         tone = TcTone.SUCCESS,
@@ -135,16 +168,16 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                     )
                     TcGap(12.dp)
                     TcInsetPanel {
-                        TcKeyValueRow("Shares redeemed", PreviewData.User.LP_SHARES)
-                        TcKeyValueRow("USDC received", PreviewData.User.LP_VALUE)
+                        TcKeyValueRow("Shares redeemed", state.position.shares)
+                        TcKeyValueRow("USDC received", state.position.value.money())
                         TcKeyValueRow("Pool share after", "0.00%")
-                        TcKeyValueRow("Available liquidity", PreviewData.Protocol.AVAILABLE)
+                        TcKeyValueRow("Available liquidity", state.stats.available.compact())
                     }
                     TcGap(12.dp)
                     TcInsetPanel {
                         Text(
                             "Withdrawing everything ends your yield. " +
-                                "Pending ${PreviewData.User.LP_PENDING} is paid out with this redemption.",
+                                "Pending ${state.position.pendingYield.money()} is paid out with this redemption.",
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
@@ -156,14 +189,18 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
             TcCard {
                 TcCardHeader("APY breakdown")
                 TcGap(11.dp)
-                TcKeyValueRow("Gross APY", "5.60%")
-                TcKeyValueRow("Reserve cut (15%)", "−0.84%", valueColor = Tc.colors.danger)
+                TcKeyValueRow("Gross APY", state.terms.grossApyBps.bpsPercent(2))
+                TcKeyValueRow(
+                    "Reserve cut (${state.terms.reserveFactorBps.bpsPercent(0)})",
+                    "−" + (state.terms.grossApyBps - state.terms.netApyBps).bpsPercent(2),
+                    valueColor = Tc.colors.danger,
+                )
                 TcGap(11.dp)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
                 TcGap(11.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text("Net LP APY", style = Tc.type.emphasis, color = Tc.colors.ink)
-                    Text("4.76%", style = Tc.type.tileValue, color = Tc.colors.success)
+                    Text(state.terms.netApyBps.bpsPercent(2), style = Tc.type.tileValue, color = Tc.colors.success)
                 }
             }
 
@@ -172,16 +209,20 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                     Column {
                         Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                        Text("66.0%", style = Tc.type.hero, color = Tc.colors.ink)
+                        Text(state.stats.utilisationBps.bpsPercent(), style = Tc.type.hero, color = Tc.colors.ink)
                     }
-                    Text("below kink · healthy", style = Tc.type.caption, color = Tc.colors.success)
+                    Text(
+                        if (state.stats.belowKink) "below kink · healthy" else "above kink",
+                        style = Tc.type.caption,
+                        color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
+                    )
                 }
                 TcGap(14.dp)
                 TcUtilisationRail(
-                    fraction = 0.66f,
+                    fraction = state.stats.utilisation,
                     markers = listOf(
-                        RailMarker(0.70f, "70% kink", Tc.colors.warning),
-                        RailMarker(0.90f, "90% cap", Tc.colors.danger),
+                        RailMarker(state.stats.kinkBps / 10_000f, "${state.stats.kinkBps / 100}% kink", Tc.colors.warning),
+                        RailMarker(state.stats.capBps / 10_000f, "${state.stats.capBps / 100}% cap", Tc.colors.danger),
                     ),
                     fill = Tc.colors.success,
                 )
@@ -195,14 +236,14 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 }
                 TcGap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniTile("Gross pool APY", "5.60%", Modifier.weight(1f), sub = "before reserve cut")
-                    MiniTile("Reserve factor", "15%", Modifier.weight(1f), sub = "absorbs bad debt")
+                    MiniTile("Gross pool APY", state.terms.grossApyBps.bpsPercent(2), Modifier.weight(1f), sub = "before reserve cut")
+                    MiniTile("Reserve factor", state.terms.reserveFactorBps.bpsPercent(0), Modifier.weight(1f), sub = "absorbs bad debt")
                 }
                 TcGap(8.dp)
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                         Text(
-                            "Reserve fund balance ${PreviewData.Protocol.RESERVE_FUND}",
+                            "Reserve fund balance ${state.terms.reserveFund.compact()}",
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
@@ -216,13 +257,13 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcCardHeader("7-day yield & volume")
                 TcGap(14.dp)
                 TcGroupedBars(
-                    PreviewScreens.yieldSeries,
+                    state.yieldSeries,
                     height = 110.dp,
                     firstColor = Tc.colors.success,
                     secondColor = Tc.colors.brand,
                 )
                 TcGap(8.dp)
-                TcAxisLabels(PreviewScreens.yieldAxis)
+                TcAxisLabels(yieldAxisLabels)
                 TcGap(12.dp)
                 TcLegend(listOf("Daily yield" to Tc.colors.success, "Borrow volume" to Tc.colors.brand))
                 TcGap(12.dp)
@@ -239,15 +280,15 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
                 TcCardHeader("Transaction history")
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    PreviewScreens.lpTransactions.forEach { tx ->
+                    state.transactions.forEach { tx ->
                         TcIconRow(
                             title = tx.kind,
-                            subtitle = tx.hash,
+                            subtitle = tx.txHash,
                             icon = if (tx.inbound) "↑" else "↓",
                             tone = if (tx.inbound) TcTone.SUCCESS else TcTone.NEUTRAL,
-                            trailingPrimary = tx.amount,
+                            trailingPrimary = (if (tx.inbound) "+" else "−") + tx.amount.whole(),
                             trailingPrimaryTone = if (tx.inbound) TcTone.SUCCESS else TcTone.NEUTRAL,
-                            trailingTertiary = tx.date,
+                            trailingTertiary = tx.dateLabel,
                         )
                     }
                 }
@@ -257,6 +298,10 @@ fun LendScreen(modifier: Modifier = Modifier, nav: ScreenNav = ScreenNav()) {
         }
     }
 }
+
+/** Quick-amount chips and axis ticks: UI copy, so they sit with the screen, not in the domain. */
+private val lendPresets = listOf("500", "1000", "5000", "10000")
+private val yieldAxisLabels = listOf("May 17", "18", "19", "20", "21", "22", "23")
 
 @Composable
 private fun MiniTile(
