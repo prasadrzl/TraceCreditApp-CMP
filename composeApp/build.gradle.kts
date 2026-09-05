@@ -23,6 +23,7 @@ kotlin {
             baseName = "TraceCreditKit"
             isStatic = true
             export(projects.core.design)
+            export(projects.core.domain)
             export(projects.core.data)
             export(projects.core.chain)
             export(projects.core.wallet)
@@ -32,6 +33,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.core.design)
+            api(projects.core.domain)
             api(projects.core.data)
             api(projects.core.chain)
             api(projects.core.wallet)

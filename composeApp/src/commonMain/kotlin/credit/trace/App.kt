@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
-import credit.trace.design.LoanDetails
 import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
 import credit.trace.design.TcTone
@@ -38,6 +37,9 @@ import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
 import credit.trace.feature.tx.TxSheetHost
+import credit.trace.feature.BorrowStickyAction
+import credit.trace.feature.LendStickyAction
+import credit.trace.feature.RepayStickyAction
 import credit.trace.feature.tx.TxSheetState
 import credit.trace.feature.tx.rememberTxSheetState
 import credit.trace.nav.OverflowDestination
@@ -55,7 +57,7 @@ import credit.trace.ui.TcStickyAction
  * `nav/Navigation.kt` is written and ready; moving to `NavHost` becomes worthwhile once
  * destinations start taking arguments beyond a loan id.
  *
- * Screens render from `PreviewData`, so this is the design made real and reviewable rather than a
+ * Screens render from their ViewModels, so this is the design made real and reviewable rather than a
  * data-complete app. Swapping in the repository flows is contained to each screen's top.
  */
 @Composable
@@ -98,67 +100,33 @@ fun App() {
                 },
                 stickyAction = {
                     // Only the two money flows carry a sticky CTA, and only when they're on top.
+                    // Each reads the same ViewModel as the screen above it, so the button always
+                    // quotes the amount actually in the field.
                     if (!pushed) {
                         when (selected) {
-                            TopLevelTab.BORROW -> TcStickyAction(
-                                label = "Borrow $500 USDC",
-                                tone = TcTone.BRAND,
-                                caption = "SBT verified · whitelist checked · rate limit checked",
-                                onClick = {
-                                    txSheet.value = TxSheetState.BorrowConfirm(
-                                        amount = "$500.00 USDC",
-                                        interest = "$5.75",
-                                        total = "$505.75",
-                                    )
-                                },
-                            )
-                            TopLevelTab.LEND -> TcStickyAction(
-                                label = "Deposit $1,000 USDC",
-                                tone = TcTone.SUCCESS,
-                                caption = "ERC-4626 vault · no lock-up · withdraw anytime",
-                                onClick = {
-                                    txSheet.value = TxSheetState.DepositConfirm(
-                                        amount = "$1,000.00 USDC",
-                                        shares = "959,969,281",
-                                        annualYield = "$47.60",
-                                    )
-                                },
-                            )
+                            TopLevelTab.BORROW -> BorrowStickyAction(onOpenSheet = { txSheet.value = it })
+                            TopLevelTab.LEND -> LendStickyAction(onOpenSheet = { txSheet.value = it })
                             else -> Unit
                         }
-                    } else if (openLoan != null) {
-                        // A settled loan has nothing to repay, so it gets no action bar.
-                        val loan = LoanDetails.of(openLoan!!)
-                        if (loan.repayable) {
-                            TcStickyAction(
-                                label = "Repay ${loan.outstanding.removeSuffix(" USDC")}",
-                                tone = TcTone.SUCCESS,
-                                onClick = {
-                                    txSheet.value = TxSheetState.RepayConfirm(
-                                        amount = loan.outstanding,
-                                        loanId = loan.id,
-                                        scoreDelta = loan.scoreDelta,
-                                    )
-                                },
-                            )
-                        }
+                    } else {
+                        openLoan?.let { id -> RepayStickyAction(id, onOpenSheet = { txSheet.value = it }) }
                     }
                 },
             ) {
                 val m = Modifier.fillMaxSize()
                 when {
-                    openLoan != null -> LoanDetailScreen(openLoan!!, m) { openLoan = null }
+                    openLoan != null -> LoanDetailScreen(openLoan!!, m, onBack = { openLoan = null })
 
                     overflow != null -> when (overflow) {
-                        OverflowDestination.MARKETS.name -> MarketsScreen(m) { overflow = null }
+                        OverflowDestination.MARKETS.name -> MarketsScreen(m, onBack = { overflow = null })
                         OverflowDestination.HISTORY.name -> HistoryScreen(
                             m,
                             onBack = { overflow = null },
                             onOpenLoan = { openLoan = it },
                         )
-                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(m) { overflow = null }
+                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(m, onBack = { overflow = null })
                         OverflowDestination.GALLERY.name -> GalleryScreen(m) { overflow = null }
-                        else -> ScoreHistoryScreen(m) { overflow = null }
+                        else -> ScoreHistoryScreen(m, onBack = { overflow = null })
                     }
 
                     else -> when (selected) {
