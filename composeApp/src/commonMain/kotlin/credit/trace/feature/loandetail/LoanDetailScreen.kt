@@ -11,9 +11,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.domain.model.Loan
+import credit.trace.domain.model.LoanState
+import credit.trace.feature.UiState
+import credit.trace.feature.bpsPercent
+import credit.trace.feature.label
+import credit.trace.feature.money
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.tone
+import credit.trace.feature.whole
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Loan detail — pushed from History and Portfolio, so a back chevron rather than a tab.
@@ -26,22 +40,39 @@ fun LoanDetailScreen(
     loanId: String = "#42",
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    // Keyed on the id, so navigating to a different loan gets a different ViewModel rather than
+    // a stale one that happens to still be in scope.
+    viewModel: LoanDetailViewModel = koinViewModel(key = loanId) { parametersOf(loanId) },
 ) {
-    // Render the loan we were given, not a hard-coded one.
-    val loan = LoanDetails.of(loanId)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.refresh() }
+        is UiState.Content<LoanDetailUiState> -> LoanDetailContent(s.data, onBack, modifier)
+    }
+}
+
+@Composable
+fun LoanDetailContent(
+    state: LoanDetailUiState,
+    onBack: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val loan = state.loan
+    val accrual = loan.accrual
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
             title = "Loan ${loan.id}",
             onBack = onBack,
-            chip = { TcStateChip(loan.stateLabel, loan.stateTone) },
+            chip = { TcStateChip(loan.state.label(), loan.state.tone()) },
         )
 
         TcScreenBody {
             TcCard {
-                TcKeyValueRow("Borrower", "0x3f2a…9c14")
+                TcKeyValueRow("Borrower", loan.borrower?.short() ?: "—")
                 TcGap(11.dp)
-                TcKeyValueRow("Opened", loan.opened)
+                TcKeyValueRow("Opened", accrual?.openedAtLabel ?: loan.openedLabel)
                 TcGap(11.dp)
                 TcKeyValueRow("Network", "Base")
                 TcGap(11.dp)
@@ -49,11 +80,11 @@ fun LoanDetailScreen(
                     "Deadline", "",
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text(loan.deadline, style = Tc.type.numericBody, color = Tc.colors.ink)
+                            Text(loan.deadlineLabel, style = Tc.type.numericBody, color = Tc.colors.ink)
                             Text(
-                                loan.remaining,
+                                loan.remainingLabel,
                                 style = Tc.type.numericBody,
-                                color = if (loan.repayable) Tc.colors.warning else Tc.colors.inkTertiary,
+                                color = if (loan.isSettled) Tc.colors.inkTertiary else Tc.colors.warning,
                             )
                         }
                     },
@@ -63,20 +94,20 @@ fun LoanDetailScreen(
             TcCard {
                 Text("LIFECYCLE", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
                 TcGap(14.dp)
-                TcLifecycleStepper(loan.lifecycle)
+                TcLifecycleStepper(loan.lifecycleSteps())
             }
 
             TcCard {
-                TcCardHeader("Interest accrual", note = loan.elapsed)
+                TcCardHeader("Interest accrual", note = accrual?.elapsedLabel ?: "—")
                 TcGap(14.dp)
                 TcCellGrid(
                     listOf(
-                        Triple("Principal", loan.principal, null),
-                        Triple("Accrued interest", loan.accruedInterest, Tc.colors.warning),
-                        Triple("Daily rate", loan.dailyRate, null),
-                        Triple("APR", "14.00%", Tc.colors.brand),
-                        Triple("Blocks elapsed", loan.blocks, null),
-                        Triple("At deadline", loan.projected, null),
+                        Triple("Principal", loan.principal.money(), null),
+                        Triple("Accrued interest", loan.accruedInterest.money(), Tc.colors.warning),
+                        Triple("Daily rate", accrual?.dailyRate?.money()?.plus(" / day") ?: "—", null),
+                        Triple("APR", (accrual?.aprBps ?: state.credit.interestRateBps).bpsPercent(2), Tc.colors.brand),
+                        Triple("Blocks elapsed", accrual?.blocksElapsed ?: "—", null),
+                        Triple("At deadline", accrual?.projectedTotal?.money() ?: "—", null),
                     ),
                 )
                 TcGap(12.dp)
@@ -88,7 +119,7 @@ fun LoanDetailScreen(
                             color = Tc.colors.inkSecondary,
                             modifier = Modifier.weight(1f),
                         )
-                        Text("${loan.projected} projected", style = Tc.type.numericCaption, color = Tc.colors.brand)
+                        Text("${accrual?.projectedTotal?.money() ?: "—"} projected", style = Tc.type.numericCaption, color = Tc.colors.brand)
                     }
                 }
             }
@@ -97,27 +128,31 @@ fun LoanDetailScreen(
                 TcCardHeader("Loan summary")
                 TcGap(11.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                    TcKeyValueRow("Principal", loan.principal)
-                    TcKeyValueRow("Outstanding", loan.outstanding, valueColor = Tc.colors.brand)
+                    TcKeyValueRow("Principal", loan.principal.money())
+                    TcKeyValueRow("Outstanding", loan.outstanding.money(), valueColor = Tc.colors.brand)
                     TcKeyValueRow(
                         "Interest rate", "",
                         trailing = {
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("14.00% APR", style = Tc.type.numericBody, color = Tc.colors.ink)
+                                Text((accrual?.aprBps ?: state.credit.interestRateBps).bpsPercent(2) + " APR", style = Tc.type.numericBody, color = Tc.colors.ink)
                                 TcStateChip("fixed", TcTone.NEUTRAL)
                             }
                         },
                     )
-                    TcKeyValueRow("Deadline", loan.deadline)
-                    TcKeyValueRow("Grace period", "7d after deadline")
-                    TcKeyValueRow("Credit used", loan.creditUsed)
+                    TcKeyValueRow("Deadline", loan.deadlineLabel)
+                    TcKeyValueRow("Grace period", "${accrual?.gracePeriodDays ?: 7}d after deadline")
+                    TcKeyValueRow(
+                        "Credit used",
+                        "${state.credit.used.whole()} / ${state.credit.limit.whole()}",
+                    )
                     TcKeyValueRow("Network", "Base")
-                    TcKeyValueRow("Open tx", loan.openTx, valueColor = Tc.colors.brand)
+                    TcKeyValueRow("Open tx", loan.openTxHash ?: "—", valueColor = Tc.colors.brand)
                 }
             }
 
             TcCard {
-                val positive = loan.scoreDelta >= 0
+                val scoreDelta = loan.scoreDelta ?: 0
+                val positive = scoreDelta >= 0
                 TcCardHeader(
                     "Score impact",
                     note = if (positive) "on full repayment" else "if it defaults",
@@ -146,31 +181,29 @@ fun LoanDetailScreen(
                                 )
                                 TcStateChip("projection", if (positive) TcTone.SUCCESS else TcTone.DANGER)
                             }
-                            Text(loan.scoreNote, style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
+                            Text(state.scoreNote, style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
                         }
                         Text(
-                            (if (positive) "+" else "−") + kotlin.math.abs(loan.scoreDelta) + " pts",
+                            (if (positive) "+" else "−") + kotlin.math.abs(scoreDelta) + " pts",
                             style = Tc.type.statValue,
                             color = if (positive) Tc.colors.success else Tc.colors.danger,
                         )
                     }
                 }
                 TcGap(12.dp)
-                TcGradientRail(fraction = 0.945f)
+                TcGradientRail(fraction = state.tierProgress)
                 TcGap(8.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("Gold · 401", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
-                    Text("Platinum · 601", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
-                }
-                TcGap(4.dp)
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("current: 590", style = Tc.type.numericMicro, color = Tc.colors.ink)
-                    Text("−11 pts to Platinum", style = Tc.type.numericMicro, color = Tc.colors.brand)
+                    val tier = state.credit.tier
+                    Text("${tier.label} · ${tier.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    tier.next?.let {
+                        Text("${it.label} · ${it.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    }
                 }
             }
 
             TcCard {
-                if (loan.state == PreviewData.LoanState.REPAID) {
+                if (loan.state == LoanState.REPAID) {
                     TcCardHeader("Repayment history", note = "1 payment")
                     TcGap(14.dp)
                     TcIconRow(
@@ -178,7 +211,7 @@ fun LoanDetailScreen(
                         subtitle = "May 21 · block 19,512,004",
                         icon = "✓",
                         tone = TcTone.SUCCESS,
-                        trailingPrimary = loan.principal,
+                        trailingPrimary = loan.principal.money(),
                         trailingPrimaryTone = TcTone.SUCCESS,
                     )
                 } else {
@@ -192,4 +225,27 @@ fun LoanDetailScreen(
             }
         }
     }
+}
+
+
+/**
+ * Lifecycle steps, derived from the loan's state.
+ *
+ * The stepper used to be a hand-written list per loan, which is how a repaid loan ended up showing
+ * "Active" as its current step. Deriving it means a loan can only ever draw the stepper its own
+ * state implies.
+ */
+private fun Loan.lifecycleSteps(): List<LifecycleStep> {
+    fun state(step: LoanState): StepState = when {
+        step == this.state -> StepState.CURRENT
+        step.ordinal < this.state.ordinal || (isSettled && step == LoanState.ACTIVE) -> StepState.DONE
+        else -> StepState.PENDING
+    }
+    return listOf(
+        LifecycleStep("Requested", accrual?.openedAtLabel?.take(10) ?: "—", StepState.DONE),
+        LifecycleStep("Active", if (state(LoanState.ACTIVE) == StepState.CURRENT) remainingLabel else "—", state(LoanState.ACTIVE)),
+        LifecycleStep("Grace", if (state(LoanState.GRACE) == StepState.CURRENT) remainingLabel else "—", state(LoanState.GRACE)),
+        LifecycleStep("Defaulted", state = state(LoanState.DEFAULTED)),
+        LifecycleStep("Repaid", if (this.state == LoanState.REPAID) deadlineLabel else "—", if (this.state == LoanState.REPAID) StepState.DONE else StepState.PENDING),
+    )
 }
