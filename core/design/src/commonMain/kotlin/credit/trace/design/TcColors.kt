@@ -1,6 +1,7 @@
 package credit.trace.design
 
 import androidx.compose.runtime.Immutable
+import credit.trace.domain.model.Tier
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
@@ -87,27 +88,9 @@ data class TierColors(
     val dot: Color,
     /** Label text sitting on [subtle]. */
     val onSubtle: Color,
-    /** Chip / badge ground. */
+    /** Chip and badge tint. */
     val subtle: Color,
 )
-
-enum class Tier(val label: String, val range: IntRange) {
-    BRONZE("Bronze", 0..200),
-    SILVER("Silver", 201..400),
-    GOLD("Gold", 401..600),
-    PLATINUM("Platinum", 601..800),
-    DIAMOND("Diamond", 801..1000);
-
-    val next: Tier? get() = entries.getOrNull(ordinal + 1)
-
-    companion object {
-        fun of(score: Int): Tier = entries.last { score >= it.range.first }
-
-        /** Points still needed to reach the next tier; 0 at Diamond. */
-        fun pointsToNext(score: Int): Int =
-            of(score).next?.let { it.range.first - score }?.coerceAtLeast(0) ?: 0
-    }
-}
 
 val TcLightColors = TcColors(
     ground = Color(0xFFF5F4F0),

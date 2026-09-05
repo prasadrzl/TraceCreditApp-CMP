@@ -1,5 +1,6 @@
 package credit.trace.design
 
+import credit.trace.domain.model.Tier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

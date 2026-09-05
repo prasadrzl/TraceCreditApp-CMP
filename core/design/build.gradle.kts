@@ -22,6 +22,10 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            // The tier ladder is a protocol rule that happens to have colours, so the enum lives
+            // in :core:domain and this module only maps it. Domain is pure Kotlin — no Compose,
+            // no Ktor — so the dependency stays one-directional.
+            api(projects.core.domain)
             api(compose.runtime)
             api(compose.foundation)
             api(compose.ui)
