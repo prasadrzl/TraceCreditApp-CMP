@@ -1,5 +1,7 @@
 package credit.trace.feature.onboarding
 
+import credit.trace.domain.model.Tier
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
@@ -98,7 +100,7 @@ private fun Landing() {
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        PreviewDetail.landingPoints.forEach { (text, icon, tone) ->
+        landingPoints.forEach { (text, icon, tone) ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tone.toneColors().second),
@@ -121,7 +123,7 @@ private fun ConnectWallet(connecting: Boolean, onSelect: () -> Unit) {
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PreviewDetail.wallets.forEachIndexed { index, (name, tone) ->
+        walletOptions.forEachIndexed { index, (name, tone) ->
             val active = connecting && index == 0
             val dimmed = connecting && index != 0
             TcCard(
@@ -171,7 +173,7 @@ private fun SbtIntro() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PreviewDetail.sbtPoints.forEach { (bold, rest) ->
+        sbtPoints.forEach { (bold, rest) ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Box(
                     Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Tc.colors.brandSubtle),
@@ -199,7 +201,7 @@ private fun StakeAndMint() {
     TcCard {
         TcInsetPanel {
             TcKeyValueRow("Stake amount", "50.00 USDC")
-            TcKeyValueRow("Wallet balance", PreviewData.User.WALLET_BALANCE)
+            TcKeyValueRow("Wallet balance", walletBalance)
             TcKeyValueRow("Unlock delay", "30 days")
             TcKeyValueRow("Starting tier", "", trailing = { TcTierChip(Tier.BRONZE, compact = true) })
             TcKeyValueRow("Starting limit", "$0")
@@ -237,7 +239,7 @@ private fun Success() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        PreviewDetail.successNextSteps.forEach { step ->
+        successNextSteps.forEach { step ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Tc.colors.surface),
@@ -248,3 +250,41 @@ private fun Success() {
         }
     }
 }
+
+
+// ── Onboarding copy ───────────────────────────────────────────────────────────
+// Marketing copy and the wallet list, not protocol data — so it lives with the screen that says
+// it rather than in the domain model or the design system.
+
+private val landingPoints = listOf(
+    Triple("Up to $100,000 credit at Diamond tier", "\u25ae", TcTone.BRAND),
+    Triple("Rates from 7% APR", "%", TcTone.SUCCESS),
+    Triple("Your score is a soulbound token you own", "\u25c8", TcTone.BRAND),
+)
+
+private val walletOptions = listOf(
+    "MetaMask" to TcTone.WARNING,
+    "Rainbow" to TcTone.BRAND,
+    "Coinbase Wallet" to TcTone.BRAND,
+    "All wallets" to TcTone.NEUTRAL,
+)
+
+private val sbtPoints = listOf(
+    "Non-transferable" to "it can't be sold, bought, or borrowed",
+    "ERC-5192" to "permanently bound to your wallet",
+    "Guardian-protected" to "a 3-of-5 multisig can freeze it if your wallet is compromised",
+)
+
+private val successNextSteps = listOf(
+    "Connect an attestation source to earn your first points",
+    "Bronze \u2192 Silver at 201 pts unlocks $500",
+    "Track your score any time from the Reputation tab",
+)
+
+/**
+ * Placeholder until the wallet bridge reports a real balance.
+ *
+ * Onboarding runs before any repository has a wallet to query, so this is the one figure in the
+ * app that legitimately has no source yet.
+ */
+private const val walletBalance = "3,847.21 USDC"

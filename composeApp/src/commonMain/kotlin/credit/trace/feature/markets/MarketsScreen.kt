@@ -1,5 +1,7 @@
 package credit.trace.feature.markets
 
+import credit.trace.domain.model.Tier
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,11 +10,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.domain.model.ActivityKind
+import credit.trace.feature.UiState
+import credit.trace.feature.bpsPercent
+import credit.trace.feature.compact
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.whole
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatStrip
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Markets — reached from the app-bar overflow.
@@ -21,30 +32,62 @@ import credit.trace.ui.TcStatStrip
  * viewport deep. Every chart that carried a Recharts hover tooltip gets a pinned readout instead.
  */
 @Composable
-fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
-    var chart by remember { mutableIntStateOf(0) }
+fun MarketsScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
+    viewModel: MarketsViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val chart by viewModel.tab.collectAsStateWithLifecycle()
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.refresh() }
+        is UiState.Content<MarketsUiState> ->
+            MarketsContent(s.data, chart, viewModel::selectTab, onBack, modifier)
+    }
+}
 
+@Composable
+fun MarketsContent(
+    state: MarketsUiState,
+    chart: Int,
+    onSelectChart: (Int) -> Unit,
+    onBack: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
             title = "Markets",
             onBack = onBack,
             actions = { TcBarChip("USDC · Base") },
         )
-        TcStatStrip(PreviewDetail.marketStats)
+        TcStatStrip(
+            listOf(
+                "TVL" to state.stats.tvl.compact(),
+                "Borrowed" to state.stats.borrowed.compact(),
+                "Utilisation" to state.stats.utilisationBps.bpsPercent(),
+                "Avg score" to state.stats.averageScore.toString(),
+                "Borrowers" to state.stats.activeBorrowers.toString(),
+            ),
+        )
         TcGap(12.dp)
 
         TcScreenBody {
-            TcSegmentedControl(PreviewDetail.marketTabs, chart, { chart = it }, compact = true)
+            TcSegmentedControl(marketTabs, chart, onSelectChart, compact = true)
 
             when (chart) {
                 0 -> TcCard {
                     TcCardHeader("Interest rate curve", note = "APR vs utilisation")
                     TcGap(12.dp)
                     Box {
-                        TcRateCurve(kinkFraction = 0.70f, capFraction = 0.90f, currentFraction = 0.66f)
+                        TcRateCurve(
+                            kinkFraction = state.stats.kinkBps / 10_000f,
+                            capFraction = state.stats.capBps / 10_000f,
+                            currentFraction = state.stats.utilisation,
+                        )
                         TcScrubReadout(
                             caption = "drag to explore the curve",
-                            value = "66.0% util · 14.00% APR",
+                            value = "${state.stats.utilisationBps.bpsPercent()} util · 14.00% APR",
                             modifier = Modifier.padding(start = 40.dp, top = 40.dp),
                         )
                     }
@@ -52,22 +95,22 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                     TcAxisLabels(listOf("0%", "50%", "100%"))
                     TcGap(10.dp)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-                        Text("KINK 70%", style = Tc.type.microLabel, color = Tc.colors.warning)
-                        Text("CAP 90%", style = Tc.type.microLabel, color = Tc.colors.danger)
+                        Text("KINK ${state.stats.kinkBps / 100}%", style = Tc.type.microLabel, color = Tc.colors.warning)
+                        Text("CAP ${state.stats.capBps / 100}%", style = Tc.type.microLabel, color = Tc.colors.danger)
                     }
                 }
 
                 1 -> TcCard {
                     TcCardHeader("Pool depth", note = "30 days")
                     TcGap(12.dp)
-                    TcAreaStack(PreviewDetail.depthSupplied, PreviewDetail.depthBorrowed)
+                    TcAreaStack(state.depth.supplied, state.depth.borrowed)
                     TcGap(8.dp)
                     TcAxisLabels(listOf("D-29", "Today"))
                     TcGap(12.dp)
                     TcLegend(
                         listOf(
-                            "Supplied ${PreviewData.Protocol.TVL}" to Tc.colors.success,
-                            "Borrowed ${PreviewData.Protocol.BORROWED}" to Tc.colors.brand,
+                            "Supplied ${state.stats.tvl.compact()}" to Tc.colors.success,
+                            "Borrowed ${state.stats.borrowed.compact()}" to Tc.colors.brand,
                         ),
                     )
                 }
@@ -75,9 +118,9 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                 2 -> TcCard {
                     TcCardHeader("Borrow & repay volume", note = "30 days")
                     TcGap(14.dp)
-                    TcGroupedBars(PreviewScreens.volume, height = 140.dp)
+                    TcGroupedBars(state.volume, height = 140.dp)
                     TcGap(8.dp)
-                    TcAxisLabels(PreviewScreens.volumeAxis)
+                    TcAxisLabels(volumeAxisLabels)
                     TcGap(12.dp)
                     TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
                 }
@@ -87,14 +130,14 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                     TcGap(12.dp)
                     Box {
                         TcHistogram(
-                            buckets = PreviewDetail.distribution.mapIndexed { i, v ->
+                            buckets = state.depth.distribution.mapIndexed { i, v ->
                                 v to Tc.colors.tier(Tier.entries[(i / 4).coerceAtMost(4)]).dot
                             },
-                            markerFraction = 0.687f,
+                            markerFraction = state.stats.averageScore / 1000f,
                         )
                         TcScrubReadout(
                             caption = "average",
-                            value = "687",
+                            value = state.stats.averageScore.toString(),
                             modifier = Modifier.padding(start = 150.dp),
                         )
                     }
@@ -123,13 +166,13 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                 TcCardHeader("Recent borrows")
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    PreviewScreens.liveActivity.forEach { item ->
+                    state.recentBorrows.forEach { item ->
                         TcIconRow(
-                            title = item.address,
-                            subtitle = "${item.amount} · ${item.action.lowercase()}",
-                            icon = item.icon,
-                            tone = item.tone,
-                            trailingTertiary = item.ago,
+                            title = item.detail,
+                            subtitle = "${item.amountLabel} · ${item.kind.name.lowercase()}",
+                            icon = item.kind.glyph(),
+                            tone = item.kind.tone(),
+                            trailingTertiary = item.agoLabel,
                         )
                     }
                 }
@@ -139,17 +182,37 @@ fun MarketsScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                 TcCardHeader("Recent liquidations")
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    PreviewDetail.liquidations.forEach { l ->
+                    state.recentLiquidations.forEach { l ->
                         TcIconRow(
-                            title = "Loan ${l.loanId} · ${l.borrower}",
-                            subtitle = "recovered ${l.recovered} · written off ${l.writtenOff}",
+                            title = "Loan ${l.loanId} · ${l.borrower.short()}",
+                            subtitle = "recovered ${l.recovered.whole()} · written off ${l.writtenOff.whole()}",
                             icon = "!",
                             tone = TcTone.DANGER,
-                            trailingTertiary = l.ago,
+                            trailingTertiary = l.agoLabel,
                         )
                     }
                 }
             }
         }
     }
+}
+
+
+/** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
+private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
+private val volumeAxisLabels = listOf("Apr 24", "Apr 29", "May 4", "May 9", "May 14", "May 19")
+
+private fun ActivityKind.glyph(): String = when (this) {
+    ActivityKind.REPAID -> "\u2713"
+    ActivityKind.BORROWED, ActivityKind.WITHDRAWN -> "\u2193"
+    ActivityKind.DEPOSITED -> "\u2191"
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
+    ActivityKind.ATTESTATION -> "\u21c4"
+}
+
+private fun ActivityKind.tone(): TcTone = when (this) {
+    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
+    ActivityKind.BORROWED -> TcTone.BRAND
+    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
 }

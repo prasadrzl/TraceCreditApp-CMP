@@ -21,10 +21,43 @@ import credit.trace.design.*
  * transaction type cannot be added without handling its sheet.
  */
 sealed interface TxSheetState {
-    data class BorrowConfirm(val amount: String, val interest: String, val total: String) : TxSheetState
-    data class DepositConfirm(val amount: String, val shares: String, val annualYield: String) : TxSheetState
-    data class RepayConfirm(val amount: String, val loanId: String, val scoreDelta: Int) : TxSheetState
-    data class WithdrawConfirm(val amount: String, val shares: String) : TxSheetState
+    data class BorrowConfirm(
+        val amount: String,
+        val interest: String,
+        val total: String,
+        val aprLabel: String = "—",
+        val deadline: String = "—",
+        val creditBefore: String = "—",
+        val creditAfter: String = "—",
+    ) : TxSheetState
+
+    data class DepositConfirm(
+        val amount: String,
+        val shares: String,
+        val annualYield: String,
+        val sharePrice: String = "—",
+        val poolShareAfter: String = "—",
+        val lpBefore: String = "—",
+        val lpAfter: String = "—",
+    ) : TxSheetState
+
+    data class RepayConfirm(
+        val amount: String,
+        val loanId: String,
+        val scoreDelta: Int,
+        val principal: String = "—",
+        val interest: String = "—",
+        val onTime: Boolean = true,
+        val scoreBefore: Int = 0,
+        val creditRestored: String = "—",
+    ) : TxSheetState
+
+    data class WithdrawConfirm(
+        val amount: String,
+        val shares: String,
+        val poolShareAfter: String = "0.00%",
+        val availableLiquidity: String = "—",
+    ) : TxSheetState
 
     /** Not dismissable — the user is away in their wallet and may return to a killed process. */
     data class Pending(val label: String, val txHash: String, val step: PendingStep) : TxSheetState
@@ -64,15 +97,15 @@ fun TxSheet(
             is TxSheetState.BorrowConfirm -> {
                 Header("Confirm borrow")
                 Text(state.amount, style = Tc.type.hero, color = Tc.colors.ink)
-                TcKeyValueRow("APR", "14.0%")
+                TcKeyValueRow("APR", state.aprLabel)
                 TcKeyValueRow("Term", "30 days")
                 TcKeyValueRow("Interest", state.interest)
                 TcKeyValueRow("Total due", state.total)
-                TcKeyValueRow("Deadline", PreviewData.Accrual.DEADLINE)
+                TcKeyValueRow("Deadline", state.deadline)
                 TcInsetPanel(background = Tc.colors.brandSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text("AVAILABLE CREDIT", style = Tc.type.microLabel, color = Tc.colors.brand)
-                        Text("$2,120 → $1,620", style = Tc.type.numericBody, color = Tc.colors.brand)
+                        Text("${state.creditBefore} → ${state.creditAfter}", style = Tc.type.numericBody, color = Tc.colors.brand)
                     }
                 }
                 Confirm(TcTone.BRAND, onConfirm, onDismiss)
@@ -82,13 +115,13 @@ fun TxSheet(
                 Header("Confirm deposit")
                 Text(state.amount, style = Tc.type.hero, color = Tc.colors.ink)
                 TcKeyValueRow("LP shares received", state.shares)
-                TcKeyValueRow("Share price", PreviewData.Protocol.SHARE_PRICE)
-                TcKeyValueRow("New pool share", "0.09%")
+                TcKeyValueRow("Share price", state.sharePrice)
+                TcKeyValueRow("New pool share", state.poolShareAfter)
                 TcKeyValueRow("Est. annual yield", state.annualYield, valueColor = Tc.colors.success)
                 TcInsetPanel(background = Tc.colors.successSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text("LP POSITION", style = Tc.type.microLabel, color = Tc.colors.success)
-                        Text("$10,417 → $11,417", style = Tc.type.numericBody, color = Tc.colors.success)
+                        Text("${state.lpBefore} → ${state.lpAfter}", style = Tc.type.numericBody, color = Tc.colors.success)
                     }
                 }
                 Confirm(TcTone.SUCCESS, onConfirm, onDismiss)
@@ -98,12 +131,21 @@ fun TxSheet(
                 Header("Confirm repayment")
                 Text(state.amount, style = Tc.type.hero, color = Tc.colors.ink)
                 TcKeyValueRow("Loan", state.loanId)
-                TcKeyValueRow("Principal", "$2,400")
-                TcKeyValueRow("Interest", "$23.04")
-                TcKeyValueRow("Status", "On time", valueColor = Tc.colors.success)
+                TcKeyValueRow("Principal", state.principal)
+                TcKeyValueRow("Interest", state.interest)
+                TcKeyValueRow(
+                    "Status",
+                    if (state.onTime) "On time" else "Late",
+                    valueColor = if (state.onTime) Tc.colors.success else Tc.colors.warning,
+                )
                 TcInsetPanel(background = Tc.colors.successSubtle) {
-                    TcKeyValueRow("Score", "+${state.scoreDelta} pts · 590 → 612", valueColor = Tc.colors.success)
-                    TcKeyValueRow("Credit restored", "$2,400", valueColor = Tc.colors.success)
+                    TcKeyValueRow(
+                        "Score",
+                        "${if (state.scoreDelta >= 0) "+" else "−"}${kotlin.math.abs(state.scoreDelta)} pts · " +
+                            "${state.scoreBefore} → ${state.scoreBefore + state.scoreDelta}",
+                        valueColor = if (state.scoreDelta >= 0) Tc.colors.success else Tc.colors.danger,
+                    )
+                    TcKeyValueRow("Credit restored", state.creditRestored, valueColor = Tc.colors.success)
                 }
                 Confirm(TcTone.SUCCESS, onConfirm, onDismiss)
             }
@@ -112,8 +154,8 @@ fun TxSheet(
                 Header("Confirm withdrawal")
                 Text(state.amount, style = Tc.type.hero, color = Tc.colors.ink)
                 TcKeyValueRow("Shares redeemed", state.shares)
-                TcKeyValueRow("Pool share after", "0.00%")
-                TcKeyValueRow("Available liquidity", PreviewData.Protocol.AVAILABLE)
+                TcKeyValueRow("Pool share after", state.poolShareAfter)
+                TcKeyValueRow("Available liquidity", state.availableLiquidity)
                 TcKeyValueRow("Utilisation impact", "+0.1%", valueColor = Tc.colors.warning)
                 TcOutlineButton("Confirm & sign", onConfirm)
                 Cancel(onDismiss)

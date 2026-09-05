@@ -12,9 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.feature.UiState
+import credit.trace.feature.compact
+import credit.trace.feature.states.NetworkError
+import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.whole
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Liquidations — read-only, so a plain stack.
@@ -28,12 +36,35 @@ fun LiquidationsScreen(
     modifier: Modifier = Modifier,
     keeperActive: Boolean = false,
     onBack: () -> Unit = {},
+    viewModel: LiquidationsViewModel = koinViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    when (val s = state) {
+        is UiState.Loading -> PortfolioSkeleton(modifier)
+        is UiState.Error -> NetworkError(modifier) { viewModel.refresh() }
+        is UiState.Content<LiquidationsUiState> ->
+            LiquidationsContent(s.data, keeperActive, onBack, modifier)
+    }
+}
+
+@Composable
+fun LiquidationsContent(
+    state: LiquidationsUiState,
+    keeperActive: Boolean = false,
+    onBack: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(title = "Liquidations", subtitle = "Keeper-driven default recovery", onBack = onBack)
 
         TcScreenBody {
-            PreviewDetail.liquidationStats.chunked(2).forEach { pair ->
+            val tiles = listOf(
+                Triple("Total liquidations", state.stats.total.toString(), TcTone.NEUTRAL),
+                Triple("Total recovered", state.stats.recovered.compact(), TcTone.SUCCESS),
+                Triple("Written off", state.stats.writtenOff.whole(), TcTone.DANGER),
+                Triple("Last 24h", state.stats.last24h.toString(), TcTone.NEUTRAL),
+            )
+            tiles.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { (label, value, tone) ->
                         TcStatTile(
@@ -72,8 +103,8 @@ fun LiquidationsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     TcKeyValueRow("Last run", if (keeperActive) "42s ago" else "—")
-                    TcKeyValueRow("Positions scanned", if (keeperActive) "1,247" else "—")
-                    TcKeyValueRow("Executed today", if (keeperActive) "3" else "—")
+                    TcKeyValueRow("Positions scanned", if (keeperActive) state.atRisk.size.toString() else "—")
+                    TcKeyValueRow("Executed today", if (keeperActive) state.stats.last24h.toString() else "—")
                 }
                 if (!keeperActive) {
                     TcGap(14.dp)
@@ -89,13 +120,13 @@ fun LiquidationsScreen(
 
             TcCard {
                 Text("RESERVE FUND", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                Text(PreviewData.Protocol.RESERVE_FUND, style = Tc.type.hero, color = Tc.colors.ink)
+                Text(reserveFund.compact(), style = Tc.type.hero, color = Tc.colors.ink)
                 Text("10% of TVL · DAO-governed", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
                 TcGap(13.dp)
                 TcProgressRail(0.83f, fill = Tc.colors.success)
                 TcGap(13.dp)
                 TcInsetPanel {
-                    TcKeyValueRow("Bad debt absorbed", "$214,300", valueColor = Tc.colors.danger)
+                    TcKeyValueRow("Bad debt absorbed", state.stats.writtenOff.whole(), valueColor = Tc.colors.danger)
                     TcKeyValueRow("Coverage ratio", "5.8×", valueColor = Tc.colors.success)
                 }
             }
@@ -104,14 +135,14 @@ fun LiquidationsScreen(
                 TcCardHeader("Liquidations")
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PreviewDetail.liquidations.forEach { l ->
+                    state.recent.forEach { l ->
                         TcLoanCard(
                             id = l.loanId,
                             state = "Liquidated",
                             stateTone = TcTone.DANGER,
-                            meta = "${l.borrower} · ${l.txHash}",
-                            principal = l.recovered,
-                            trailing = l.ago,
+                            meta = "${l.borrower.short()} · ${l.txHash}",
+                            principal = l.recovered.whole(),
+                            trailing = l.agoLabel,
                             repaidFraction = 1f,
                             interest = null,
                         )
@@ -123,13 +154,14 @@ fun LiquidationsScreen(
                 TcCardHeader("Where recovered funds go")
                 TcGap(13.dp)
                 TcStackedBar(
-                    PreviewDetail.recoverySplit.map { (_, pct, tone) ->
-                        pct.toFloat() to tone.toneColors().first
+                    state.stats.recoverySplit.mapIndexed { i, (_, pct) ->
+                        pct.toFloat() to splitTones[i % splitTones.size].toneColors().first
                     },
                 )
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    PreviewDetail.recoverySplit.forEach { (label, pct, tone) ->
+                    state.stats.recoverySplit.forEachIndexed { i, (label, pct) ->
+                        val tone = splitTones[i % splitTones.size]
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(tone.toneColors().first))
                             Text(label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.weight(1f))
@@ -141,3 +173,15 @@ fun LiquidationsScreen(
         }
     }
 }
+
+
+/**
+ * Colours for the recovery split, in order.
+ *
+ * The domain says where recovered value goes and in what proportion; that the pool's share reads
+ * green and the keeper's amber is a design choice, so it stays on this side of the boundary.
+ */
+private val splitTones = listOf(TcTone.SUCCESS, TcTone.BRAND, TcTone.WARNING)
+
+/** Reserve fund — DAO-governed, not part of the liquidation stats the keeper reports. */
+private val reserveFund = credit.trace.chain.Usdc.ofUnits("1240000")
