@@ -194,7 +194,7 @@ fun LoanDetailContent(
                 TcGradientRail(fraction = state.tierProgress)
                 TcGap(8.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    val tier = state.credit.tier
+                    val tier = state.reputation.tier
                     Text("${tier.label} · ${tier.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
                     tier.next?.let {
                         Text("${it.label} · ${it.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)

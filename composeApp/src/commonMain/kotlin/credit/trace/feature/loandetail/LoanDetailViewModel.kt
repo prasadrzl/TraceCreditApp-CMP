@@ -2,7 +2,9 @@ package credit.trace.feature.loandetail
 
 import credit.trace.domain.model.CreditLine
 import credit.trace.domain.model.Loan
+import credit.trace.domain.model.Reputation
 import credit.trace.domain.repository.LoanRepository
+import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,8 +17,16 @@ import kotlinx.coroutines.flow.map
 data class LoanDetailUiState(
     val loan: Loan,
     val credit: CreditLine,
+    val reputation: Reputation,
 ) {
-    val tierProgress: Float get() = credit.usedFraction
+    /**
+     * How far through the current tier the score sits.
+     *
+     * Read from the reputation, not from credit utilisation — the rail this feeds is labelled
+     * "Gold 401 → Platinum 601", so utilisation would draw a plausible-looking bar in the wrong
+     * place and no reader could tell.
+     */
+    val tierProgress: Float get() = reputation.tierProgress
 
     /** Why the projected score change is what it is — stated, not left as a bare number. */
     val scoreNote: String
@@ -38,6 +48,7 @@ data class LoanDetailUiState(
 class LoanDetailViewModel(
     private val loanId: String,
     private val loans: LoanRepository,
+    private val reputation: ReputationRepository,
     private val session: SessionRepository,
 ) : TcViewModel<LoanDetailUiState>() {
 
@@ -46,6 +57,7 @@ class LoanDetailViewModel(
             combine(
                 loans.loan(loanId).map { it ?: error("Loan $loanId not found") },
                 loans.creditLine(address),
+                reputation.reputation(address),
                 ::LoanDetailUiState,
             )
         }

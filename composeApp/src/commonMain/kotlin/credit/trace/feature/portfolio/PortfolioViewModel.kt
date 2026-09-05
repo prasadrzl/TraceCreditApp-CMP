@@ -15,9 +15,6 @@ import credit.trace.domain.repository.SessionRepository
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -43,8 +40,6 @@ data class PortfolioUiState(
 
 sealed interface PortfolioEvent {
     data object Refresh : PortfolioEvent
-    data class SelectRange(val index: Int) : PortfolioEvent
-    data class SelectSeries(val index: Int) : PortfolioEvent
 }
 
 /**
@@ -65,12 +60,6 @@ class PortfolioViewModel(
 ) : TcViewModel<PortfolioUiState>() {
 
     private val wallet = session.currentWallet().filterNotNull()
-
-    private val _range = MutableStateFlow(1)
-    val range: StateFlow<Int> = _range.asStateFlow()
-
-    private val _series = MutableStateFlow(0)
-    val series: StateFlow<Int> = _series.asStateFlow()
 
     override fun source(): Flow<PortfolioUiState> = wallet.flatMapLatest { address ->
         // combine() tops out at five flows, so these group as "what you hold" and "what you did".
@@ -94,8 +83,6 @@ class PortfolioViewModel(
 
     fun onEvent(event: PortfolioEvent) = when (event) {
         PortfolioEvent.Refresh -> refresh()
-        is PortfolioEvent.SelectRange -> _range.value = event.index
-        is PortfolioEvent.SelectSeries -> _series.value = event.index
     }
 
     private data class Holdings(

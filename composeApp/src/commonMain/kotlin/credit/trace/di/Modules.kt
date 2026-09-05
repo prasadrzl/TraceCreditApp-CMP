@@ -124,7 +124,7 @@ val viewModelModule = module {
     viewModelOf(::HistoryViewModel)
     viewModelOf(::LiquidationsViewModel)
     viewModelOf(::ScoreHistoryViewModel)
-    viewModel { (loanId: String) -> LoanDetailViewModel(loanId, get(), get()) }
+    viewModel { (loanId: String) -> LoanDetailViewModel(loanId, get(), get(), get()) }
 }
 
 /**
