@@ -41,7 +41,16 @@ interface WalletBridge {
         chainId: Long,
         onResult: (String?, String?) -> Unit,
     )
-    fun switchChain(chainId: Long, onResult: (Boolean, String?) -> Unit)
+    /**
+     * Null error means the chain was switched.
+     *
+     * Deliberately not `(Boolean, String?)`: a Kotlin `Boolean` sitting in a function-type
+     * parameter cannot be a primitive in an Objective-C block, so it exports as a boxed
+     * `KotlinBoolean` and the Swift side has to spell that out. The flag carried no information
+     * the error did not already carry, so dropping it removes the box and matches the shape the
+     * other two callbacks already use.
+     */
+    fun switchChain(chainId: Long, onResult: (String?) -> Unit)
     fun disconnect()
 }
 
@@ -103,9 +112,9 @@ internal class IosWalletConnector(
 
     override suspend fun switchChain(chainId: Long): Result<Unit> =
         suspendCoroutine { cont ->
-            bridge.switchChain(chainId) { ok, error ->
+            bridge.switchChain(chainId) { error ->
                 cont.resume(
-                    if (ok) Result.success(Unit)
+                    if (error == null) Result.success(Unit)
                     else Result.failure(WalletException(error.toWalletError())),
                 )
             }

@@ -61,8 +61,8 @@ final class ReownWalletBridge: NSObject, WalletBridge {
         pendingTransactionResult = nil
     }
 
-    func switchChain(chainId: Int64, onResult: @escaping (Bool, String?) -> Void) {
-        onResult(false, notWired("switchChain"))
+    func switchChain(chainId: Int64, onResult: @escaping (String?) -> Void) {
+        onResult(notWired("switchChain"))
     }
 
     func disconnect() {
