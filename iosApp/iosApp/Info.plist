@@ -75,6 +75,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Compose Multiplatform asserts this at startup and aborts the app without it: iOS caps
+	     a UIKit app at 60fps on ProMotion displays unless it opts out, and Compose refuses to
+	     run at half the display's refresh rate silently. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Automatic</string>
 </dict>
