@@ -116,7 +116,7 @@ fun HomeContent(
             statusLine = {
                 TcStatusLine(
                     status = "All systems operational",
-                    detail = "· #${state.stats.lastBlock} · 4s ago",
+                    detail = state.stats.lastBlock?.let { "· #$it" }.orEmpty(),
                 )
             },
             actions = { TcOverflowAction { nav.openMore() } },

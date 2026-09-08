@@ -24,7 +24,15 @@ import credit.trace.data.repository.FakeLoanRepository
 import credit.trace.data.repository.FakePoolRepository
 import credit.trace.data.repository.FakePortfolioRepository
 import credit.trace.data.repository.FakeReputationRepository
+import credit.trace.data.repository.ApiLendingRepository
+import credit.trace.data.repository.ApiLiquidationRepository
+import credit.trace.data.repository.ApiLoanRepository
+import credit.trace.data.repository.ApiPoolRepository
+import credit.trace.data.repository.ApiPortfolioRepository
+import credit.trace.data.repository.ApiReputationRepository
 import credit.trace.data.repository.FakeSessionRepository
+import credit.trace.data.repository.PoolConfigCache
+import credit.trace.data.repository.WalletSessionRepository
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
 import credit.trace.domain.repository.LoanRepository
@@ -57,7 +65,17 @@ import org.koin.dsl.module
  */
 expect fun platformModule(): Module
 
-fun appModules(config: ApiConfig, env: ChainEnv, contracts: ContractAddresses) = listOf(
+/** Where the screens get their data. */
+enum class DataSource { SAMPLE, API }
+
+fun appModules(
+    config: ApiConfig,
+    env: ChainEnv,
+    contracts: ContractAddresses,
+    dataSource: DataSource = DataSource.SAMPLE,
+    /** Seeds a wallet in API mode so wallet-scoped screens work before the wallet SDK lands. */
+    devWallet: Address? = null,
+) = listOf(
     module {
         single { config }
         single { env }
@@ -85,7 +103,7 @@ fun appModules(config: ApiConfig, env: ChainEnv, contracts: ContractAddresses) =
         single { JsonRpcClient(get(), config.rpcUrl) }
         single { TxBuilder(get(), get()) }
     },
-    repositoryModule,
+    repositoryModule(dataSource, devWallet),
     viewModelModule,
     platformModule(),
 )
@@ -93,18 +111,32 @@ fun appModules(config: ApiConfig, env: ChainEnv, contracts: ContractAddresses) =
 /**
  * Repository bindings — the one place that decides where data comes from.
  *
- * Every binding is `bind<Interface>()`, never the concrete class, so no ViewModel can accidentally
- * depend on the implementation. Today these are the in-memory fakes; swapping in the Ktor-backed
- * versions once the API is reachable is a change to this file alone and to nothing else in the app.
+ * Always `bind<Interface>()`, never the concrete class, so no ViewModel can depend on an
+ * implementation. Switching [DataSource] is the only change needed to go live.
  */
-val repositoryModule = module {
-    single { FakePoolRepository() } bind PoolRepository::class
-    single { FakeLoanRepository() } bind LoanRepository::class
-    single { FakeReputationRepository() } bind ReputationRepository::class
-    single { FakeLendingRepository() } bind LendingRepository::class
-    single { FakePortfolioRepository() } bind PortfolioRepository::class
-    single { FakeLiquidationRepository() } bind LiquidationRepository::class
-    single { FakeSessionRepository() } bind SessionRepository::class
+fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
+    when (source) {
+        DataSource.SAMPLE -> {
+            single { FakePoolRepository() } bind PoolRepository::class
+            single { FakeLoanRepository() } bind LoanRepository::class
+            single { FakeReputationRepository() } bind ReputationRepository::class
+            single { FakeLendingRepository() } bind LendingRepository::class
+            single { FakePortfolioRepository() } bind PortfolioRepository::class
+            single { FakeLiquidationRepository() } bind LiquidationRepository::class
+            single { FakeSessionRepository() } bind SessionRepository::class
+        }
+
+        DataSource.API -> {
+            single { PoolConfigCache(get()) }
+            single { ApiPoolRepository(get(), get(), get()) } bind PoolRepository::class
+            single { ApiLoanRepository(get(), get(), get()) } bind LoanRepository::class
+            single { ApiReputationRepository(get(), get(), get()) } bind ReputationRepository::class
+            single { ApiLendingRepository(get(), get()) } bind LendingRepository::class
+            single { ApiPortfolioRepository(get(), get(), get()) } bind PortfolioRepository::class
+            single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
+            single { WalletSessionRepository(devWallet) } bind SessionRepository::class
+        }
+    }
 }
 
 /**

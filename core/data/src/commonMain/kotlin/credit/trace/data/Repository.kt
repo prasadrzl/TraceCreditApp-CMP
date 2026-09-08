@@ -72,3 +72,32 @@ fun <T> onceFlow(retries: Int = 2, fetch: suspend () -> T): Flow<Resource<T>> = 
         false
     }
 }
+
+/**
+ * Polls [fetch], emitting values. The first failure propagates so the screen can offer a retry;
+ * later ones keep the last good value rather than blanking the screen.
+ */
+fun <T> poll(
+    interval: Duration = RefetchIntervals.FAST,
+    fetch: suspend () -> T,
+): Flow<T> = flow {
+    var lastGood: T? = null
+    while (true) {
+        try {
+            val value = fetch()
+            lastGood = value
+            emit(value)
+        } catch (t: Throwable) {
+            if (lastGood == null) throw t
+            Logger.w(t) { "Refresh failed; keeping last good value" }
+        }
+        delay(interval)
+    }
+}
+
+/** Sample data standing in for an endpoint the API doesn't have yet. Logs, so it never passes
+ *  silently — `grep pendingEndpoint` lists what's left. */
+internal fun <T> pendingEndpoint(endpoint: String, sample: T): T {
+    Logger.w { "No API endpoint for $endpoint yet — serving sample data" }
+    return sample
+}

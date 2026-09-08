@@ -175,7 +175,13 @@ data class PoolStats(
     val activeBorrowers: Int,
     val averageScore: Int,
     val borrowersByTier: Map<Tier, Int>,
-    val lastBlock: String,
+    /**
+     * Latest indexed block, when it is known.
+     *
+     * Null against the live API: no REST endpoint reports it, and the socket only carries block
+     * numbers on individual events. The dashboard omits the segment rather than printing "#null".
+     */
+    val lastBlock: String? = null,
 ) {
     val utilisation: Float get() = utilisationBps / 10_000f
     val belowKink: Boolean get() = utilisationBps < kinkBps
