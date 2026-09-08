@@ -3,13 +3,14 @@
 package credit.trace.data.repository
 
 import credit.trace.chain.Usdc
+import credit.trace.data.AtRiskDto
 import credit.trace.data.LoanDto
-import credit.trace.data.LoanStateDto
+import credit.trace.data.PortfolioDto
 import credit.trace.data.ScoreBucketDto
-import credit.trace.data.ScoreHistoryItemDto
+import credit.trace.data.ScoreDistributionDto
+import credit.trace.data.ScoreEventDto
 import credit.trace.data.TierDto
 import credit.trace.domain.model.LoanState
-import credit.trace.domain.model.PointEmphasis
 import credit.trace.domain.model.SignalKind
 import credit.trace.domain.model.Tier
 import kotlin.test.Test
@@ -23,22 +24,20 @@ class MappersTest {
     private val now = Instant.parse("2026-06-17T12:00:00Z")
 
     private fun loan(
-        state: LoanStateDto = LoanStateDto.Active,
-        deadline: Instant = now + 5.days,
+        status: String = "active",
+        due: Instant = now + 5.days,
         principal: String = "2400000000",
         interest: String = "23040000",
-        repaid: String = "0",
     ) = LoanDto(
         loanId = "42",
         borrower = "0x3f2a000000000000000000000000000000004e5f",
         principal = principal,
-        interestRateBps = "1400",
-        startBlock = "19500000",
-        deadline = deadline.epochSeconds,
-        repaid = repaid,
         accruedInterest = interest,
-        state = 0,
-        stateLabel = state,
+        totalOwed = "2423040000",
+        rateBps = 1400,
+        startTime = (now - 25.days).epochSeconds,
+        dueTime = due.epochSeconds,
+        status = status,
     )
 
     @Test
@@ -56,95 +55,122 @@ class MappersTest {
     }
 
     @Test
-    fun written_off_maps_to_liquidated() {
-        assertEquals(LoanState.LIQUIDATED, loan(state = LoanStateDto.WrittenOff).toDomain(now).state)
-        assertEquals(LoanState.DEFAULTED, loan(state = LoanStateDto.Defaulted).toDomain(now).state)
-        assertEquals(LoanState.GRACE, loan(state = LoanStateDto.GracePeriod).toDomain(now).state)
+    fun api_status_strings_map_to_loan_states() {
+        assertEquals(LoanState.ACTIVE, "active".toLoanState())
+        assertEquals(LoanState.GRACE, "grace_period".toLoanState())
+        assertEquals(LoanState.REPAID, "repaid".toLoanState())
+        assertEquals(LoanState.DEFAULTED, "defaulted".toLoanState())
+        assertEquals(LoanState.LIQUIDATED, "written_off".toLoanState())
     }
 
     @Test
     fun remaining_label_counts_down_and_never_goes_negative() {
-        assertEquals("5d left", loan(deadline = now + 5.days).toDomain(now).remainingLabel)
-        assertEquals("1d left", loan(deadline = now + 1.days).toDomain(now).remainingLabel)
-        assertEquals("due today", loan(deadline = now).toDomain(now).remainingLabel)
-        // An overdue loan must read as overdue, not as "-3d left".
-        assertEquals("3d overdue", loan(deadline = now - 3.days).toDomain(now).remainingLabel)
+        assertEquals("5d left", loan(due = now + 5.days).toDomain(now).remainingLabel)
+        assertEquals("1d left", loan(due = now + 1.days).toDomain(now).remainingLabel)
+        assertEquals("due today", loan(due = now).toDomain(now).remainingLabel)
+        assertEquals("3d overdue", loan(due = now - 3.days).toDomain(now).remainingLabel)
     }
 
     @Test
     fun a_settled_loan_has_no_countdown() {
-        val repaid = loan(state = LoanStateDto.Repaid, deadline = now - 30.days).toDomain(now)
-        assertEquals("Closed", repaid.remainingLabel)
+        assertEquals("Closed", loan(status = "repaid", due = now - 30.days).toDomain(now).remainingLabel)
     }
 
     @Test
-    fun score_buckets_fold_into_tiers_and_every_tier_is_present() {
-        val counts = listOf(
-            ScoreBucketDto(bucket = 0, count = 10),
-            ScoreBucketDto(bucket = 150, count = 5),    // still Bronze
-            ScoreBucketDto(bucket = 450, count = 20),   // Gold
-            ScoreBucketDto(bucket = 950, count = 2),    // Diamond
+    fun tier_none_is_treated_as_bronze() {
+        assertEquals(Tier.BRONZE, TierDto.None.toDomain())
+        assertEquals(Tier.DIAMOND, TierDto.Diamond.toDomain())
+    }
+
+    @Test
+    fun tier_counts_come_from_the_apis_own_grouping() {
+        val counts = ScoreDistributionDto(
+            buckets = listOf(ScoreBucketDto("0–199", 10)),
+            tiers = mapOf("Bronze" to 10, "Gold" to 20, "Diamond" to 2),
         ).toTierCounts()
 
-        assertEquals(15, counts[Tier.BRONZE])
+        assertEquals(10, counts[Tier.BRONZE])
         assertEquals(20, counts[Tier.GOLD])
-        assertEquals(2, counts[Tier.DIAMOND])
-        assertEquals(0, counts[Tier.SILVER], "an empty tier still renders a row")
+        assertEquals(0, counts[Tier.SILVER], "an absent tier still renders a row")
         assertEquals(5, counts.size)
     }
 
-    private fun history(vararg scores: Pair<Int, Int>, source: String = "ON_TIME_REPAYMENT") =
-        scores.mapIndexed { i, (previous, score) ->
-            ScoreHistoryItemDto(
-                wallet = "0x0", score = score, previousScore = previous,
-                tier = TierDto.Gold, source = source,
-                recordedAt = "2026-06-${(i + 1).toString().padStart(2, '0')}T00:00:00Z",
-            )
-        }
-
     @Test
-    fun the_newest_history_point_is_the_current_one() {
-        val series = history(500 to 520, 520 to 540, 540 to 590).toSeries()
-        assertEquals(3, series.size)
-        assertEquals(590f, series.last().value)
-        assertEquals(PointEmphasis.CURRENT, series.last().emphasis)
+    fun at_risk_health_percent_becomes_a_health_factor() {
+        val position = AtRiskDto(
+            borrower = "0x0000000000000000000000000000000616c10387",
+            tier = TierDto.Silver, score = 384, debt = "4388000000",
+            ltv = 100, threshold = 100, health = 50,
+        ).toDomain()
+
+        assertEquals(0.5, position.healthFactor)
+        assertTrue(position.critical, "a health factor below 1 is critical")
+        assertEquals("100% / 100%", position.ltvLabel)
+        assertEquals(Usdc.ofUnits("4388"), position.debt)
     }
 
-    @Test
-    fun a_drop_in_score_is_marked_as_a_penalty() {
-        val series = history(600 to 550, 550 to 560, 560 to 590).toSeries()
-        assertEquals(PointEmphasis.PENALTY, series.first().emphasis)
-        assertEquals(PointEmphasis.EVENT, series[1].emphasis)
-    }
+    private fun event(type: String, delta: Int, sub: String = "", sourceType: String = "") =
+        ScoreEventDto(
+            wallet = "0x0", signalType = type, signalSub = sub, source = "Loan #1",
+            sourceType = sourceType, delta = delta, scoreAfter = 500 + delta,
+            occurredAt = "2026-06-01T00:00:00Z",
+        )
 
     @Test
-    fun signals_group_by_source_and_sum_their_deltas() {
-        val events = history(500 to 522, 522 to 544, source = "ON_TIME_REPAYMENT") +
-            history(544 to 494, source = "LATE_REPAYMENT_PENALTY")
+    fun signals_group_by_type_and_sum_their_deltas() {
+        val signals = listOf(
+            event("ON_TIME_REPAYMENT", 22, "On-time repayment"),
+            event("ON_TIME_REPAYMENT", 22, "On-time repayment"),
+            event("LATE_REPAYMENT", -50, "Late repayment", "Penalty"),
+        ).toSignals()
 
-        val signals = events.toSignals()
         val repayment = signals.first { it.kind == SignalKind.REPAYMENT }
         val penalty = signals.first { it.kind == SignalKind.PENALTY }
 
-        assertEquals(44, repayment.points, "two +22 repayments")
+        assertEquals(44, repayment.points)
         assertEquals(-50, penalty.points)
-        assertTrue(repayment.label.endsWith("(×2)"), "count shown when a source repeats")
-        // Magnitude is relative to the largest absolute contribution, so the −50 penalty fills
-        // the bar and the +44 of repayments is 44/50 — a penalty still reads at full weight.
+        assertTrue(repayment.label.endsWith("(×2)"))
+        // Magnitude is relative to the largest absolute contribution, so a penalty reads at full weight.
         assertEquals(1f, penalty.magnitude)
         assertEquals(0.88f, repayment.magnitude)
     }
 
     @Test
-    fun a_source_that_nets_to_zero_is_dropped() {
-        val signals = (history(500 to 520) + history(520 to 500)).toSignals()
-        assertTrue(signals.isEmpty(), "a signal worth no points is not a signal")
+    fun late_repayment_is_a_penalty_not_a_repayment() {
+        val signal = listOf(event("LATE_REPAYMENT", -50, "Late repayment", "Penalty")).toSignals().single()
+        assertEquals(SignalKind.PENALTY, signal.kind, "it contains 'repayment' but is a penalty")
     }
 
     @Test
-    fun source_names_are_humanised() {
-        val signals = history(500 to 520, source = "DAO_GOVERNANCE_VOTE").toSignals()
-        assertEquals("Dao governance vote", signals.single().label)
-        assertEquals(SignalKind.GOVERNANCE, signals.single().kind)
+    fun a_type_that_nets_to_zero_is_dropped() {
+        val signals = listOf(event("X", 20), event("X", -20)).toSignals()
+        assertTrue(signals.isEmpty())
+    }
+
+    @Test
+    fun portfolio_credit_uses_decimal_units_not_raw() {
+        val credit = PortfolioDto(
+            creditLimit = "100000.00", creditUsed = "57110.00", creditAvailable = "42890.00",
+            interestRateBps = 700, tier = TierDto.Diamond,
+        ).toCreditLine(null)
+
+        assertEquals(Usdc.ofUnits("100000"), credit.limit)
+        assertEquals(Usdc.ofUnits("57110"), credit.used)
+        assertEquals(Tier.DIAMOND, credit.tier)
+        assertEquals(0.5711f, credit.usedFraction)
+    }
+
+    @Test
+    fun portfolio_lp_figures_are_decimal_units() {
+        val lp = PortfolioDto(
+            lpDeposited = "309992.00", lpCurrentValue = "309992.00",
+            lpShares = "304160.03885247", lpApyBps = 160, lpPoolShareBps = 250,
+            lpInterestEarned = "365.00",
+        ).toLpPosition()
+
+        assertEquals(Usdc.ofUnits("309992"), lp.value)
+        assertEquals("304160", lp.shares, "shares are shown whole")
+        assertEquals(2.5, lp.poolSharePercent)
+        assertEquals(Usdc.ofUnits("1"), lp.dailyYield, "365 earned over a year is 1 a day")
     }
 }

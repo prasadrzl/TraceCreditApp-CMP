@@ -58,4 +58,6 @@ android {
     namespace = "credit.trace.data"
     compileSdk = libs.versions.compileSdk.get().toInt()
     defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
+    // Kermit logs via android.util.Log, which is a stub in plain unit tests.
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
