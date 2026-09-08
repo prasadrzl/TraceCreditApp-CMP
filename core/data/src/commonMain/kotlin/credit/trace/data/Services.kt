@@ -2,21 +2,21 @@ package credit.trace.data
 
 import kotlinx.serialization.builtins.ListSerializer
 
-/**
- * One service per Nest controller, mirroring the `web/lib/api` modules.
- *
- * Paths match the Nest controllers exactly; the `/api/v1` prefix lives in [ApiConfig.baseUrl].
- */
+/** One service per Nest controller. The `/api/v1` prefix lives in [ApiConfig.baseUrl]. */
 
 class ScoreService(private val api: ApiClient) {
     suspend fun score(wallet: String) =
         api.get("/score/$wallet", WalletScoreDto.serializer())
 
+    /** DB-backed, and the only source of the rate limit and SBT token id that has real data. */
+    suspend fun profile(wallet: String) =
+        api.get("/score/$wallet/profile", BorrowerProfileDto.serializer())
+
     suspend fun history(wallet: String, limit: Int = 30) =
         api.get("/score/$wallet/history", ListSerializer(ScoreHistoryItemDto.serializer()), mapOf("limit" to limit))
 
     suspend fun events(wallet: String, limit: Int = 50) =
-        api.get("/score/$wallet/events", ListSerializer(ScoreHistoryItemDto.serializer()), mapOf("limit" to limit))
+        api.get("/score/$wallet/events", ListSerializer(ScoreEventDto.serializer()), mapOf("limit" to limit))
 }
 
 class CreditService(private val api: ApiClient) {
@@ -28,11 +28,20 @@ class CreditService(private val api: ApiClient) {
 }
 
 class PositionsService(private val api: ApiClient) {
+    /** Returns a bare array, not an object. */
     suspend fun forWallet(wallet: String) =
-        api.get("/positions/$wallet", BorrowerPositionsDto.serializer())
+        api.get("/positions/$wallet", ListSerializer(LoanDto.serializer()))
 
     suspend fun loan(loanId: String) =
         api.get("/positions/loan/$loanId", LoanDto.serializer())
+
+    suspend fun snapshots(wallet: String) =
+        api.get("/positions/snapshots/$wallet", ListSerializer(LoanDto.serializer()))
+}
+
+class PortfolioService(private val api: ApiClient) {
+    suspend fun forWallet(wallet: String) =
+        api.get("/portfolio/$wallet", PortfolioDto.serializer())
 }
 
 class VaultService(private val api: ApiClient) {
@@ -42,16 +51,15 @@ class VaultService(private val api: ApiClient) {
 
 class YieldService(private val api: ApiClient) {
     suspend fun apy() = api.get("/yield/apy", ApyStatsDto.serializer())
-    suspend fun pending(wallet: String) = api.get("/yield/pending/$wallet", PendingYieldDto.serializer())
 }
 
 class PoolService(private val api: ApiClient) {
     suspend fun config() = api.get("/pool/config", PoolConfigDto.serializer())
     suspend fun overview() = api.get("/pool/overview", PoolOverviewDto.serializer())
+    suspend fun atRisk() = api.get("/pool/at-risk", ListSerializer(AtRiskDto.serializer()))
+    suspend fun health() = api.get("/pool/health", ListSerializer(ComponentHealthDto.serializer()))
     suspend fun borrows(limit: Int = 20) =
-        api.get("/pool/borrows", ListSerializer(BorrowEventDto.serializer()), mapOf("limit" to limit))
-    suspend fun liquidations(limit: Int = 20) =
-        api.get("/pool/liquidations", ListSerializer(LiquidationRecordDto.serializer()), mapOf("limit" to limit))
+        api.get("/pool/borrows", ListSerializer(BorrowEventDto.serializer()), mapOf("first" to limit))
 }
 
 class AnalyticsService(private val api: ApiClient) {
@@ -59,7 +67,7 @@ class AnalyticsService(private val api: ApiClient) {
     suspend fun volume(days: Int = 30) =
         api.get("/analytics/volume", ListSerializer(DailyVolumeDto.serializer()), mapOf("days" to days))
     suspend fun scoreDistribution() =
-        api.get("/analytics/score-distribution", ListSerializer(ScoreBucketDto.serializer()))
+        api.get("/analytics/score-distribution", ScoreDistributionDto.serializer())
 }
 
 class LiquidationService(private val api: ApiClient) {
@@ -68,9 +76,12 @@ class LiquidationService(private val api: ApiClient) {
     suspend fun stats() = api.get("/liquidation/stats", LiquidationStatsDto.serializer())
 }
 
+class AttestationService(private val api: ApiClient) {
+    suspend fun config() = api.get("/attestation/config", AttestationConfigDto.serializer())
+    suspend fun history(wallet: String) =
+        api.get("/attestation/$wallet/history", AttestationHistoryDto.serializer())
+}
+
 class PriceService(private val api: ApiClient) {
     suspend fun usdc() = api.get("/price/usdc", PriceDataDto.serializer())
 }
-
-@kotlinx.serialization.Serializable
-data class ScoreBucketDto(val bucket: Int, val count: Int)
