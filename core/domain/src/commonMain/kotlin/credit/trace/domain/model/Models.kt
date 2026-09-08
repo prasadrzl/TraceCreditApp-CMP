@@ -173,6 +173,7 @@ data class PoolStats(
     val kinkBps: Int,
     val capBps: Int,
     val activeBorrowers: Int,
+    val totalBorrowers: Int = 0,
     val averageScore: Int,
     val borrowersByTier: Map<Tier, Int>,
     /**

@@ -129,7 +129,9 @@ class ModelsTest {
     @Test
     fun pool_is_below_kink_until_it_is_not() {
         fun stats(util: Int) = PoolStats(
-            Usdc.ZERO, Usdc.ZERO, Usdc.ZERO, util, 7000, 9000, 0, 0, emptyMap(), "",
+            tvl = Usdc.ZERO, borrowed = Usdc.ZERO, available = Usdc.ZERO,
+            utilisationBps = util, kinkBps = 7000, capBps = 9000,
+            activeBorrowers = 0, averageScore = 0, borrowersByTier = emptyMap(),
         )
         assertTrue(stats(6600).belowKink)
         assertFalse(stats(7000).belowKink, "at the kink is not below it")
