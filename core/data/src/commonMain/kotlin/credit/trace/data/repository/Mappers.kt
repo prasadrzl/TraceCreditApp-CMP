@@ -4,86 +4,87 @@ package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
-import credit.trace.data.BorrowEventDto
-import credit.trace.data.CreditLineDto
-import credit.trace.data.LiquidationRecordDto
-import credit.trace.data.LiquidationStatsDto
-import credit.trace.data.LoanDto
-import credit.trace.data.LoanStateDto
-import credit.trace.data.PoolConfigDto
-import credit.trace.data.ProtocolStatsDto
-import credit.trace.data.RateLimitStatusDto
-import credit.trace.data.ScoreBucketDto
-import credit.trace.data.ScoreHistoryItemDto
-import credit.trace.data.TierDto
-import credit.trace.domain.model.ActivityItem
-import credit.trace.domain.model.ActivityKind
-import credit.trace.domain.model.Liquidation
-import credit.trace.domain.model.LiquidationStats
-import credit.trace.domain.model.Loan
-import credit.trace.domain.model.LoanState
-import credit.trace.domain.model.PointEmphasis
-import credit.trace.domain.model.PoolStats
-import credit.trace.domain.model.RateLimit
-import credit.trace.domain.model.ScoreEvent
-import credit.trace.domain.model.ScoreSignal
-import credit.trace.domain.model.SeriesPoint
-import credit.trace.domain.model.SignalKind
-import credit.trace.domain.model.Tier
+import credit.trace.data.*
+import credit.trace.domain.model.*
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-/** DTO to domain. Raw 6-decimal amount strings become [Usdc] here and nowhere else. */
-
-// ── Enums ─────────────────────────────────────────────────────────────────────
+/** DTO to domain. Raw 6-decimal strings become [Usdc] here and nowhere else. */
 
 fun TierDto.toDomain(): Tier = when (this) {
-    TierDto.Bronze -> Tier.BRONZE
+    TierDto.None, TierDto.Bronze -> Tier.BRONZE
     TierDto.Silver -> Tier.SILVER
     TierDto.Gold -> Tier.GOLD
     TierDto.Platinum -> Tier.PLATINUM
     TierDto.Diamond -> Tier.DIAMOND
 }
 
-/** WrittenOff maps to LIQUIDATED: one outcome to a borrower, and the UI treats them alike. */
-fun LoanStateDto.toDomain(): LoanState = when (this) {
-    LoanStateDto.Active -> LoanState.ACTIVE
-    LoanStateDto.GracePeriod -> LoanState.GRACE
-    LoanStateDto.Repaid -> LoanState.REPAID
-    LoanStateDto.Defaulted -> LoanState.DEFAULTED
-    LoanStateDto.WrittenOff -> LoanState.LIQUIDATED
+/** written_off maps to LIQUIDATED: one outcome to a borrower, and the UI treats them alike. */
+fun String.toLoanState(): LoanState = when (lowercase().replace('-', '_')) {
+    "active" -> LoanState.ACTIVE
+    "grace_period", "grace" -> LoanState.GRACE
+    "repaid" -> LoanState.REPAID
+    "defaulted" -> LoanState.DEFAULTED
+    "written_off", "liquidated" -> LoanState.LIQUIDATED
+    else -> LoanState.ACTIVE
 }
 
 // ── Loans ─────────────────────────────────────────────────────────────────────
 
 fun LoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
-    val state = stateLabel.toDomain()
-    val deadlineAt = Instant.fromEpochSeconds(deadline)
-    val rateBps = interestRateBps.toIntOrNull() ?: 0
-
+    val state = status.toLoanState()
+    val due = Instant.fromEpochSeconds(dueTime)
     return Loan(
-        id = if (loanId.startsWith("#")) loanId else "#$loanId",
+        id = loanId.withHash(),
         state = state,
         principal = Usdc.ofRaw(principal),
         accruedInterest = Usdc.ofRaw(accruedInterest),
-        repaid = Usdc.ofRaw(repaid),
-        // Only the rate is recorded on-chain per loan, not the tier.
+        repaid = if (state == LoanState.REPAID) Usdc.ofRaw(principal) else Usdc.ZERO,
         tier = Tier.GOLD,
-        openedLabel = buildString {
-            append(percent(rateBps))
-            append(" APR · due ")
-            append(deadlineAt.asDate())
-        },
-        deadlineLabel = deadlineAt.asDate(),
-        remainingLabel = remainingLabel(state, deadlineAt, now),
-        openTxHash = null,
+        openedLabel = "${percent(rateBps)} APR · due ${due.asDate()}",
+        deadlineLabel = due.asDate(),
+        remainingLabel = remainingLabel(state, due, now),
         borrower = Address.parseOrNull(borrower),
-        accrual = null,
+        accrual = LoanAccrual(
+            dailyRate = Usdc.ZERO,
+            projectedTotal = Usdc.ofRaw(totalOwed),
+            blocksElapsed = "—",
+            elapsedLabel = if (isOverdue) "past deadline" else "within term",
+            openedAtLabel = if (startTime > 0) Instant.fromEpochSeconds(startTime).asDate() else "—",
+            aprBps = rateBps,
+        ),
     )
 }
+
+fun PortfolioLoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
+    val state = status.toLoanState()
+    val due = Instant.fromEpochSeconds(dueAt.toLongOrNull() ?: 0)
+    return Loan(
+        id = loanId.withHash(),
+        state = state,
+        principal = Usdc.ofRaw(principal),
+        accruedInterest = Usdc.ofRaw(accruedInterest),
+        repaid = if (state == LoanState.REPAID) Usdc.ofRaw(principal) else Usdc.ZERO,
+        tier = Tier.GOLD,
+        openedLabel = "${percent(rateBps)} APR · due ${due.asDate()}",
+        deadlineLabel = due.asDate(),
+        remainingLabel = remainingLabel(state, due, now),
+        accrual = LoanAccrual(
+            dailyRate = Usdc.ZERO,
+            projectedTotal = Usdc.ofRaw(principal) + Usdc.ofRaw(accruedInterest),
+            blocksElapsed = "—",
+            elapsedLabel = "—",
+            openedAtLabel = createdAt.parseIso()?.asDate() ?: "—",
+            aprBps = rateBps,
+        ),
+    )
+}
+
+private fun String.withHash() = if (startsWith("#")) this else "#$this"
 
 /** "5d left", "Closed", "3d overdue" — never negative days. */
 private fun remainingLabel(state: LoanState, deadline: Instant, now: Instant): String {
@@ -99,29 +100,27 @@ private fun remainingLabel(state: LoanState, deadline: Instant, now: Instant): S
 
 // ── Credit ────────────────────────────────────────────────────────────────────
 
-fun CreditLineDto.toDomain(config: PoolConfigDto?, nextDeadline: Instant? = null) =
-    credit.trace.domain.model.CreditLine(
-        limit = Usdc.ofRaw(limit),
-        used = Usdc.ofRaw(used),
-        available = Usdc.ofRaw(available),
-        interestRateBps = interestRateBps.toIntOrNull() ?: 0,
-        tier = tier.toDomain(),
-        frozen = frozen,
-        limitIncreaseDays = config?.limitIncreaseDays ?: 0,
-        nextDeadlineLabel = nextDeadline?.asDate() ?: "",
-    )
+/** From the DB profile: decimal units, and it carries the tier and rate the chain endpoint lacks. */
+fun PortfolioDto.toCreditLine(config: PoolConfigDto?) = CreditLine(
+    limit = Usdc.ofUnits(creditLimit),
+    used = Usdc.ofUnits(creditUsed),
+    available = Usdc.ofUnits(creditAvailable),
+    interestRateBps = interestRateBps,
+    tier = tier.toDomain(),
+    limitIncreaseDays = config?.limitIncreaseDays ?: 0,
+)
 
-fun RateLimitStatusDto.toDomain(now: Instant = Clock.System.now()) = RateLimit(
-    used = Usdc.ofRaw(windowUsed),
-    dailyLimit = Usdc.ofRaw(dailyLimit),
-    resetsInLabel = durationLabel(Instant.fromEpochSeconds(windowResetsAt) - now),
+fun BorrowerProfileDto.toRateLimit() = RateLimit(
+    used = Usdc.ofUnits(rateLimitUsed),
+    dailyLimit = Usdc.ofUnits(rateLimit24h),
+    resetsInLabel = "24h window",
 )
 
 // ── Pool and analytics ────────────────────────────────────────────────────────
 
 fun ProtocolStatsDto.toDomain(
     config: PoolConfigDto?,
-    distribution: List<ScoreBucketDto>,
+    distribution: ScoreDistributionDto?,
     lastBlock: String?,
 ) = PoolStats(
     tvl = Usdc.ofRaw(tvl),
@@ -131,38 +130,55 @@ fun ProtocolStatsDto.toDomain(
     kinkBps = config?.kinkBps ?: 7_000,
     capBps = config?.capBps ?: 9_000,
     activeBorrowers = activeBorrowers,
+    totalBorrowers = totalBorrowers,
     averageScore = averageScore,
     borrowersByTier = distribution.toTierCounts(),
     lastBlock = lastBlock,
 )
 
-/** Folds the API's 50-point score buckets into tier counts. */
-fun List<ScoreBucketDto>.toTierCounts(): Map<Tier, Int> {
-    val counts = groupBy { Tier.of(it.bucket) }.mapValues { (_, buckets) -> buckets.sumOf { it.count } }
-    // Every tier present, so the dashboard still renders five rows when one is empty.
-    return Tier.entries.associateWith { counts[it] ?: 0 }
+/** /analytics/score-distribution already groups by tier name. */
+fun ScoreDistributionDto?.toTierCounts(): Map<Tier, Int> {
+    val byName = this?.tiers.orEmpty()
+    return Tier.entries.associateWith { byName[it.label] ?: byName[it.name] ?: 0 }
 }
 
+fun AtRiskDto.toDomain() = AtRiskPosition(
+    address = Address.parseOrNull(borrower) ?: Address.ZERO,
+    tier = tier.toDomain(),
+    debt = Usdc.ofRaw(debt),
+    ltvLabel = "$ltv% / $threshold%",
+    // The API sends health as a percent; the UI works in health factors.
+    healthFactor = health / 100.0,
+)
+
 fun BorrowEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
-    kind = when (state) {
-        LoanStateDto.Repaid -> ActivityKind.REPAID
-        LoanStateDto.WrittenOff, LoanStateDto.Defaulted -> ActivityKind.LIQUIDATED
-        else -> ActivityKind.BORROWED
-    },
-    title = "${state.verb()} ${Usdc.ofRaw(amount).compactLabel()}",
+    kind = ActivityKind.BORROWED,
+    title = "Borrowed ${Usdc.ofRaw(amount).compactLabel()}",
     detail = Address.parseOrNull(borrower)?.short() ?: borrower,
     amountLabel = Usdc.ofRaw(amount).compactLabel(),
     agoLabel = agoLabel(now - Instant.fromEpochSeconds(timestamp)),
     tier = tier.toDomain(),
 )
 
-private fun LoanStateDto.verb(): String = when (this) {
-    LoanStateDto.Repaid -> "Repaid"
-    LoanStateDto.WrittenOff, LoanStateDto.Defaulted -> "Liquidated"
-    else -> "Borrowed"
+fun List<DailyVolumeDto>.normalised(): List<Pair<Float, Float>> {
+    val peak = flatMap { listOf(it.borrowVolume, it.repayVolume) }
+        .mapNotNull { it.toDoubleOrNull() }
+        .maxOrNull()?.takeIf { it > 0.0 } ?: return map { 0f to 0f }
+    return map {
+        ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat() to
+            ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat()
+    }
 }
 
 // ── Score ─────────────────────────────────────────────────────────────────────
+
+fun List<PortfolioScorePointDto>.trendToSeries(): List<SeriesPoint> =
+    sortedBy { it.date }.mapIndexed { index, point ->
+        SeriesPoint(
+            value = point.score.toFloat(),
+            emphasis = if (index == lastIndex) PointEmphasis.CURRENT else PointEmphasis.NONE,
+        )
+    }
 
 fun List<ScoreHistoryItemDto>.toSeries(): List<SeriesPoint> {
     val ordered = sortedBy { it.recordedAt }
@@ -180,66 +196,103 @@ fun List<ScoreHistoryItemDto>.toSeries(): List<SeriesPoint> {
     }
 }
 
-fun ScoreHistoryItemDto.toScoreEvent(now: Instant = Clock.System.now()): ScoreEvent {
-    val kind = source.toSignalKind()
-    return ScoreEvent(
-        title = source.humanise(),
-        detail = listOfNotNull(
-            blockNumber?.let { "block $it" },
-            txHash?.take(10),
-        ).joinToString(" · ").ifEmpty { source },
-        points = score - previousScore,
-        resultingScore = score,
-        agoLabel = recordedAt.parseIso()?.let { agoLabel(now - it) } ?: recordedAt,
-        kind = kind,
-    )
-}
+fun ScoreEventDto.toScoreEvent(now: Instant = Clock.System.now()) = ScoreEvent(
+    title = signalSub.ifBlank { signalType.humanise() },
+    detail = listOfNotNull(source.ifBlank { null }, blockNumber?.let { "block $it" })
+        .joinToString(" · ").ifBlank { sourceType },
+    points = delta,
+    resultingScore = scoreAfter,
+    agoLabel = occurredAt.parseIso()?.let { agoLabel(now - it) } ?: occurredAt,
+    kind = signalType.toSignalKind(sourceType),
+)
 
-/** No /signals endpoint exists, so the breakdown is the event log grouped by source.
- *  Magnitude is each group's share of the largest contribution. */
-fun List<ScoreHistoryItemDto>.toSignals(): List<ScoreSignal> {
-    val grouped = groupBy { it.source }
-        .map { (source, items) ->
-            source to items.sumOf { it.score - it.previousScore }
-        }
-        .filter { (_, points) -> points != 0 }
-        .sortedByDescending { (_, points) -> abs(points) }
+/**
+ * No /signals endpoint exists, so the breakdown is the event log grouped by signal type.
+ * Magnitude is each group's share of the largest contribution.
+ */
+fun List<ScoreEventDto>.toSignals(): List<ScoreSignal> {
+    val grouped = groupBy { it.signalType }
+        .map { (type, events) -> Triple(type, events.sumOf { it.delta }, events) }
+        .filter { (_, points, _) -> points != 0 }
+        .sortedByDescending { (_, points, _) -> abs(points) }
 
-    val largest = grouped.maxOfOrNull { (_, points) -> abs(points) }?.toFloat() ?: 1f
-    return grouped.map { (source, points) ->
-        val count = this.count { it.source == source }
+    val largest = grouped.maxOfOrNull { (_, points, _) -> abs(points) }?.toFloat() ?: 1f
+    return grouped.map { (type, points, events) ->
+        val count = events.size
         ScoreSignal(
-            label = source.humanise() + if (count > 1) " (×$count)" else "",
+            label = events.first().signalSub.ifBlank { type.humanise() } +
+                if (count > 1) " (×$count)" else "",
             detail = "$count signal${if (count == 1) "" else "s"}",
             points = points,
             magnitude = if (largest == 0f) 0f else abs(points) / largest,
-            kind = source.toSignalKind(),
+            kind = type.toSignalKind(events.first().sourceType),
         )
     }
 }
 
-// Penalties first: LATE_REPAYMENT_PENALTY contains "repayment" and would otherwise read as one.
-private fun String.toSignalKind(): SignalKind = when {
-    contains("penalt", true) || contains("late", true) || contains("default", true) -> SignalKind.PENALTY
-    contains("decay", true) || contains("inactiv", true) -> SignalKind.DECAY
-    contains("repay", true) || contains("loan", true) -> SignalKind.REPAYMENT
-    contains("attest", true) || contains("eas", true) -> SignalKind.ATTESTATION
-    contains("dao", true) || contains("govern", true) || contains("vote", true) -> SignalKind.GOVERNANCE
-    contains("hold", true) || contains("balance", true) -> SignalKind.HOLDINGS
-    contains("stake", true) || contains("sbt", true) -> SignalKind.STAKE
-    contains("age", true) -> SignalKind.WALLET_AGE
-    else -> SignalKind.ATTESTATION
+// Penalties first: LATE_REPAYMENT contains "repayment" and would otherwise read as one.
+private fun String.toSignalKind(sourceType: String = ""): SignalKind {
+    val s = "$this $sourceType"
+    return when {
+        s.contains("penalt", true) || s.contains("late", true) || s.contains("default", true) -> SignalKind.PENALTY
+        s.contains("decay", true) || s.contains("inactiv", true) -> SignalKind.DECAY
+        s.contains("repay", true) || s.contains("loan", true) -> SignalKind.REPAYMENT
+        s.contains("attest", true) || s.contains("eas", true) -> SignalKind.ATTESTATION
+        s.contains("dao", true) || s.contains("govern", true) || s.contains("vote", true) -> SignalKind.GOVERNANCE
+        s.contains("hold", true) || s.contains("balance", true) -> SignalKind.HOLDINGS
+        s.contains("stake", true) || s.contains("sbt", true) -> SignalKind.STAKE
+        s.contains("age", true) -> SignalKind.WALLET_AGE
+        else -> SignalKind.ATTESTATION
+    }
 }
 
-/** `SCORE_UPDATE_ON_TIME_REPAYMENT` → `On time repayment`. */
+/** `LATE_REPAYMENT` → `Late repayment`. */
 private fun String.humanise(): String =
     replace('_', ' ').replace('-', ' ').trim().lowercase()
         .replaceFirstChar { it.uppercase() }
 
+fun PortfolioEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
+    kind = signalType.toSignalKind(sourceType).toActivityKind(),
+    title = signalSub.ifBlank { signalType.humanise() },
+    detail = listOfNotNull(source.ifBlank { null }, "${if (delta >= 0) "+" else ""}$delta pts")
+        .joinToString(" · "),
+    amountLabel = "${if (delta >= 0) "+" else "−"}${abs(delta)} pts",
+    agoLabel = occurredAt.parseIso()?.let { agoLabel(now - it) } ?: occurredAt,
+)
+
+private fun SignalKind.toActivityKind(): ActivityKind = when (this) {
+    SignalKind.REPAYMENT -> ActivityKind.REPAID
+    SignalKind.PENALTY -> ActivityKind.PENALTY
+    else -> ActivityKind.ATTESTATION
+}
+
+// ── Attestations ──────────────────────────────────────────────────────────────
+
+fun AttestationHistoryDto.toDomain(
+    config: AttestationConfigDto?,
+    now: Instant = Clock.System.now(),
+): List<Attestation> {
+    val quorum = config?.requiredQuorum ?: 3
+    if (scoreUpdates.isEmpty()) {
+        return listOf(Attestation("Protocol internal", "No signals yet", AttestationStatus.ABSENT, 0, quorum))
+    }
+    val last = scoreUpdates.mapNotNull { it.timestamp.toLongOrNull() }.maxOrNull()
+        ?.let { Instant.fromEpochMilliseconds(it) }
+    return listOf(
+        Attestation(
+            source = "Protocol internal",
+            detail = last?.let { "Last signal: ${agoLabel(now - it)}" } ?: "No signals yet",
+            status = AttestationStatus.ACTIVE,
+            attested = scoreUpdates.size.coerceAtMost(quorum),
+            quorum = quorum,
+        ),
+    )
+}
+
 // ── Liquidations ──────────────────────────────────────────────────────────────
 
 fun LiquidationRecordDto.toDomain(now: Instant = Clock.System.now()) = Liquidation(
-    loanId = if (loanId.startsWith("#")) loanId else "#$loanId",
+    loanId = loanId.withHash(),
     borrower = Address.parseOrNull(borrower) ?: Address.ZERO,
     recovered = Usdc.ofRaw(recoveredAmount),
     writtenOff = Usdc.ofRaw(writtenOffAmount),
@@ -248,7 +301,7 @@ fun LiquidationRecordDto.toDomain(now: Instant = Clock.System.now()) = Liquidati
 )
 
 fun LiquidationStatsDto.toDomain() = LiquidationStats(
-    total = totalLiquidations,
+    total = total,
     recovered = Usdc.ofRaw(totalRecovered),
     writtenOff = Usdc.ofRaw(totalWrittenOff),
     last24h = last24hCount,
@@ -260,8 +313,30 @@ fun LiquidationStatsDto.toDomain() = LiquidationStats(
     ),
 )
 
+// ── Vault ─────────────────────────────────────────────────────────────────────
+
+fun PortfolioDto.toLpPosition() = LpPosition(
+    value = Usdc.ofUnits(lpCurrentValue),
+    shares = lpShares.substringBefore('.'),
+    poolSharePercent = lpPoolShareBps / 100.0,
+    netApyBps = lpApyBps,
+    dailyYield = Usdc(Usdc.ofUnits(lpInterestEarned).raw / BigInteger.fromInt(365)),
+    annualYield = Usdc.ofUnits(lpInterestEarned),
+    pendingYield = Usdc.ofUnits(lpInterestEarned),
+    deposited = Usdc.ofUnits(lpDeposited),
+)
+
+fun VaultStatsDto.toVaultTerms(apy: ApyStatsDto) = VaultTerms(
+    // sharePrice is raw 6-decimal: "1000000" is $1.00.
+    sharePrice = "$" + (Usdc.ofRaw(sharePrice).raw.doubleValue(false) / 1_000_000.0),
+    grossApyBps = apy.grossApyBps.toIntOrNull() ?: 0,
+    reserveFactorBps = apy.reserveShareBps,
+    netApyBps = ((apy.netLpApyPercent.toDoubleOrNull() ?: 0.0) * 100).toInt(),
+    reserveFund = Usdc.ofRaw(reserveBalance),
+)
+
 // ── Dates and formatting ──────────────────────────────────────────────────────
-// The domain models carry label strings rather than instants, so formatting has to happen here.
+// The domain models carry label strings rather than instants, so formatting happens here.
 
 private val MONTHS = listOf(
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -284,17 +359,10 @@ internal fun agoLabel(elapsed: kotlin.time.Duration): String {
     }
 }
 
-private fun durationLabel(remaining: kotlin.time.Duration): String {
-    if (remaining.isNegative()) return "now"
-    val hours = remaining.inWholeHours
-    val minutes = remaining.inWholeMinutes % 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
-}
-
 private fun percent(bps: Int): String = "${bps / 100}.${(bps % 100) / 10}%"
 
 /** "$12.42M", for activity titles. */
-private fun Usdc.compactLabel(): String {
+internal fun Usdc.compactLabel(): String {
     val units = raw.doubleValue(false) / 1_000_000.0
     return when {
         units >= 1_000_000 -> "$" + ((units / 1_000_000 * 100).toLong() / 100.0) + "M"
