@@ -59,8 +59,16 @@ sealed interface TxSheetState {
         val availableLiquidity: String = "—",
     ) : TxSheetState
 
-    /** Not dismissable — the user is away in their wallet and may return to a killed process. */
-    data class Pending(val label: String, val txHash: String, val step: PendingStep) : TxSheetState
+    /**
+     * Not dismissable — the user is away in their wallet and may return to a killed process.
+     * Carries the success it resolves to, so the outcome describes the transaction that ran.
+     */
+    data class Pending(
+        val label: String,
+        val txHash: String,
+        val step: PendingStep,
+        val success: Success,
+    ) : TxSheetState
     data class Success(val title: String, val detail: String, val scoreDelta: Int?, val txHash: String) : TxSheetState
     data class Failed(val reason: String) : TxSheetState
 }

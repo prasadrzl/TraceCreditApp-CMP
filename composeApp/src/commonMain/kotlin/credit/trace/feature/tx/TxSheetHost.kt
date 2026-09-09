@@ -50,12 +50,7 @@ fun TxSheetHost(state: MutableState<TxSheetState?>) {
             state.value = when (current.step) {
                 PendingStep.SIGNING -> current.copy(step = PendingStep.SUBMITTED)
                 PendingStep.SUBMITTED -> current.copy(step = PendingStep.CONFIRMING)
-                PendingStep.CONFIRMING -> TxSheetState.Success(
-                    title = "Borrow complete",
-                    detail = "$500.00 USDC sent to your wallet",
-                    scoreDelta = 22,
-                    txHash = current.txHash,
-                )
+                PendingStep.CONFIRMING -> current.success
             }
         }
     }
@@ -63,14 +58,42 @@ fun TxSheetHost(state: MutableState<TxSheetState?>) {
 
 /** Confirm sheets move to pending; terminal sheets close. */
 private fun advance(state: TxSheetState): TxSheetState? = when (state) {
-    is TxSheetState.BorrowConfirm ->
-        TxSheetState.Pending("Borrowing ${state.amount}", DEMO_HASH, PendingStep.SIGNING)
-    is TxSheetState.DepositConfirm ->
-        TxSheetState.Pending("Depositing ${state.amount}", DEMO_HASH, PendingStep.SIGNING)
-    is TxSheetState.RepayConfirm ->
-        TxSheetState.Pending("Repaying ${state.amount}", DEMO_HASH, PendingStep.SIGNING)
-    is TxSheetState.WithdrawConfirm ->
-        TxSheetState.Pending("Withdrawing ${state.amount}", DEMO_HASH, PendingStep.SIGNING)
+    is TxSheetState.BorrowConfirm -> TxSheetState.Pending(
+        "Borrowing ${state.amount}", DEMO_HASH, PendingStep.SIGNING,
+        TxSheetState.Success(
+            title = "Borrow complete",
+            detail = "${state.amount} sent to your wallet",
+            scoreDelta = null,
+            txHash = DEMO_HASH,
+        ),
+    )
+    is TxSheetState.DepositConfirm -> TxSheetState.Pending(
+        "Depositing ${state.amount}", DEMO_HASH, PendingStep.SIGNING,
+        TxSheetState.Success(
+            title = "Deposit complete",
+            detail = "${state.shares} LP shares received",
+            scoreDelta = null,
+            txHash = DEMO_HASH,
+        ),
+    )
+    is TxSheetState.RepayConfirm -> TxSheetState.Pending(
+        "Repaying ${state.amount}", DEMO_HASH, PendingStep.SIGNING,
+        TxSheetState.Success(
+            title = "Repayment complete",
+            detail = "Loan ${state.loanId} closed",
+            scoreDelta = state.scoreDelta,
+            txHash = DEMO_HASH,
+        ),
+    )
+    is TxSheetState.WithdrawConfirm -> TxSheetState.Pending(
+        "Withdrawing ${state.amount}", DEMO_HASH, PendingStep.SIGNING,
+        TxSheetState.Success(
+            title = "Withdrawal complete",
+            detail = "${state.amount} returned to your wallet",
+            scoreDelta = null,
+            txHash = DEMO_HASH,
+        ),
+    )
     is TxSheetState.Failed -> null
     else -> null
 }

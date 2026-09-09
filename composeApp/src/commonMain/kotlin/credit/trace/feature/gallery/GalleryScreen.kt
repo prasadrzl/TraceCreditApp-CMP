@@ -134,7 +134,10 @@ private fun GalleryDetail(entry: GalleryEntry) {
             TxSheetState.WithdrawConfirm("$10,417.00 USDC", "10,000,000,000"),
         )
         GalleryEntry.TX_PENDING -> Sheet(
-            TxSheetState.Pending("Borrowing $500.00 USDC", "0x8d41…b2e7", PendingStep.SUBMITTED),
+            TxSheetState.Pending(
+                "Borrowing $500.00 USDC", "0x8d41…b2e7", PendingStep.SUBMITTED,
+                TxSheetState.Success("Borrow complete", "$500.00 USDC sent to your wallet", null, "0x8d41…b2e7"),
+            ),
         )
         GalleryEntry.TX_SUCCESS -> Sheet(
             TxSheetState.Success("Borrow complete", "$500.00 USDC sent to your wallet", 22, "0x8d41…b2e7"),
