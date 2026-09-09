@@ -1,0 +1,112 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
+package credit.trace.data.repository
+
+import credit.trace.chain.Address
+import credit.trace.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.test.Ignore
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Contract check: runs every repository against a Nest API on localhost:3001.
+ */
+@Ignore
+class LiveApiTest {
+
+    private val config = ApiConfig(
+        baseUrl = "http://127.0.0.1:3001/api/v1",
+        wsUrl = "ws://127.0.0.1:3001/ws",
+        rpcUrl = "",
+    )
+    private val api = ApiClient(createHttpClient(config), config)
+    private val wallet = Address("0x0000000000000000000000000000001d931426bc")
+
+    private suspend fun apiReachable(): Boolean =
+        withTimeoutOrNull(8_000) {
+            runCatching { PoolService(api).config() }.isSuccess
+        } ?: false
+
+    // Dispatchers.Default, not runTest's scheduler: virtual time would trip every network timeout.
+    private fun live(name: String, body: suspend () -> Unit) = runTest {
+        withContext(Dispatchers.Default) {
+            if (!apiReachable()) {
+                println("skipping $name — no API on 127.0.0.1:3001")
+                return@withContext
+            }
+            body()
+        }
+    }
+
+    @Test
+    fun pool_stats_decode_and_carry_tier_counts() = live("pool stats") {
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        val stats = repo.stats().first()
+        assertTrue(stats.averageScore > 0, "seeded profiles give a non-zero average score")
+        assertTrue(stats.borrowersByTier.size == 5, "every tier present")
+        assertTrue(stats.kinkBps > 0, "kink comes from /pool/config")
+    }
+
+    @Test
+    fun at_risk_positions_decode() = live("at-risk") {
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        val atRisk = repo.atRisk().first()
+        assertTrue(atRisk.isNotEmpty(), "the seed has loans in grace")
+        assertTrue(atRisk.all { it.healthFactor > 0.0 })
+    }
+
+    @Test
+    fun live_activity_and_volume_decode() = live("activity and volume") {
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        assertTrue(repo.liveActivity().first().isNotEmpty())
+        assertTrue(repo.volume(30).first().isNotEmpty())
+    }
+
+    @Test
+    fun portfolio_backed_loans_and_credit_decode() = live("loans and credit") {
+        val cache = PortfolioCache(PortfolioService(api))
+        val repo = ApiLoanRepository(PositionsService(api), cache, ScoreService(api), PoolConfigCache(PoolService(api)))
+
+        val credit = repo.creditLine(wallet).first()
+        assertTrue(credit.limit.raw.signum() > 0, "the seeded profile has a credit limit")
+        assertTrue(credit.interestRateBps > 0)
+        assertTrue(repo.loanHistory(wallet).first().isNotEmpty())
+    }
+
+    @Test
+    fun reputation_decodes_with_signals_and_history() = live("reputation") {
+        val cache = PortfolioCache(PortfolioService(api))
+        val repo = ApiReputationRepository(
+            ScoreService(api), cache, AttestationService(api), PoolConfigCache(PoolService(api)),
+        )
+        val reputation = repo.reputation(wallet).first()
+        assertTrue(reputation.score > 0)
+        assertTrue(reputation.signals.isNotEmpty(), "signals are folded from the event log")
+        assertTrue(repo.scoreHistory(wallet, 30).first().isNotEmpty())
+        assertTrue(repo.attestations(wallet).first().isNotEmpty())
+    }
+
+    @Test
+    fun lending_and_portfolio_decode() = live("lending and portfolio") {
+        val cache = PortfolioCache(PortfolioService(api))
+        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache)
+        assertTrue(lending.position(wallet).first().value.raw.signum() >= 0)
+        lending.vaultTerms().first()
+
+        val portfolio = ApiPortfolioRepository(cache)
+        portfolio.netPosition(wallet).first()
+        assertTrue(portfolio.recentActivity(wallet).first().isNotEmpty())
+    }
+
+    @Test
+    fun liquidations_decode() = live("liquidations") {
+        val repo = ApiLiquidationRepository(LiquidationService(api))
+        assertTrue(repo.stats().first().total > 0)
+        assertTrue(repo.recent().first().isNotEmpty())
+    }
+}

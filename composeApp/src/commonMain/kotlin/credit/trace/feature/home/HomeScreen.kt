@@ -1,16 +1,14 @@
 package credit.trace.feature.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -19,35 +17,45 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import credit.trace.chain.Usdc
-import credit.trace.design.*
+import credit.trace.design.RailMarker
+import credit.trace.design.Tc
+import credit.trace.design.TcAxisLabels
+import credit.trace.design.TcCard
+import credit.trace.design.TcCardHeader
+import credit.trace.design.TcDisclosureHeader
+import credit.trace.design.TcGap
+import credit.trace.design.TcGroupedBars
+import credit.trace.design.TcIconRow
+import credit.trace.design.TcLegend
+import credit.trace.design.TcLiveBadge
+import credit.trace.design.TcSectionLink
+import credit.trace.design.TcSegmentedControl
+import credit.trace.design.TcStackedBar
+import credit.trace.design.TcStatTile
+import credit.trace.design.TcTierChip
+import credit.trace.design.TcTone
+import credit.trace.design.TcTripleStat
+import credit.trace.design.TcUtilisationRail
 import credit.trace.domain.model.ActivityKind
 import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
+import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
 import credit.trace.feature.compact
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
-import org.koin.compose.viewmodel.koinViewModel
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatusLine
 import credit.trace.ui.TcTopBar
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Home — protocol overview, no wallet required.
@@ -127,21 +135,25 @@ fun HomeContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TcStatTile(
                     "Total value locked", state.stats.tvl.compact(),
-                    Modifier.weight(1f), "+2.4% last 24h",
+                    Modifier.weight(1f), state.stats.available.compact() + " available",
+                    deltaTone = TcTone.NEUTRAL,
                 )
                 TcStatTile(
                     "Total borrowed", state.stats.borrowed.compact(),
-                    Modifier.weight(1f), "+4.1% last 24h",
+                    Modifier.weight(1f), state.stats.utilisationLabel() + " utilised",
+                    deltaTone = TcTone.NEUTRAL,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TcStatTile(
                     "Active borrowers", state.stats.activeBorrowers.toString(),
-                    Modifier.weight(1f), "+18 vs last week",
+                    Modifier.weight(1f), "of ${state.stats.totalBorrowers} total",
+                    deltaTone = TcTone.NEUTRAL,
                 )
                 TcStatTile(
                     "Average score", state.stats.averageScore.toString(),
-                    Modifier.weight(1f), "−3 across all tiers", TcTone.DANGER,
+                    Modifier.weight(1f), Tier.of(state.stats.averageScore).label + " tier",
+                    deltaTone = TcTone.NEUTRAL,
                 )
             }
 
