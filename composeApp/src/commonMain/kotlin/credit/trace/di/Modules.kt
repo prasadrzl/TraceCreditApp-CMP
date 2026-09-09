@@ -12,6 +12,8 @@ import credit.trace.data.CreditService
 import credit.trace.data.LiquidationService
 import credit.trace.data.PoolService
 import credit.trace.data.PositionsService
+import credit.trace.data.AttestationService
+import credit.trace.data.PortfolioService
 import credit.trace.data.PriceService
 import credit.trace.data.ProtocolSocket
 import credit.trace.data.ScoreService
@@ -32,6 +34,7 @@ import credit.trace.data.repository.ApiPortfolioRepository
 import credit.trace.data.repository.ApiReputationRepository
 import credit.trace.data.repository.FakeSessionRepository
 import credit.trace.data.repository.PoolConfigCache
+import credit.trace.data.repository.PortfolioCache
 import credit.trace.data.repository.WalletSessionRepository
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
@@ -95,6 +98,8 @@ fun appModules(
         single { AnalyticsService(get()) }
         single { LiquidationService(get()) }
         single { PriceService(get()) }
+        single { PortfolioService(get()) }
+        single { AttestationService(get()) }
 
         // Real-time
         single { ProtocolSocket(get(), get(), get()) }
@@ -128,11 +133,12 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
 
         DataSource.API -> {
             single { PoolConfigCache(get()) }
+            single { PortfolioCache(get()) }
             single { ApiPoolRepository(get(), get(), get()) } bind PoolRepository::class
-            single { ApiLoanRepository(get(), get(), get()) } bind LoanRepository::class
-            single { ApiReputationRepository(get(), get(), get()) } bind ReputationRepository::class
-            single { ApiLendingRepository(get(), get()) } bind LendingRepository::class
-            single { ApiPortfolioRepository(get(), get(), get()) } bind PortfolioRepository::class
+            single { ApiLoanRepository(get(), get(), get(), get()) } bind LoanRepository::class
+            single { ApiReputationRepository(get(), get(), get(), get()) } bind ReputationRepository::class
+            single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
+            single { ApiPortfolioRepository(get()) } bind PortfolioRepository::class
             single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
             single { WalletSessionRepository(devWallet) } bind SessionRepository::class
         }
@@ -159,21 +165,15 @@ val viewModelModule = module {
     viewModel { (loanId: String) -> LoanDetailViewModel(loanId, get(), get(), get()) }
 }
 
-/**
- * Base Sepolia placeholders.
- *
- * Real addresses land here once the contracts deploy — the same gap that currently keeps
- * `KEEPER_ENABLED=false` on the API side. The zero address makes an accidental early write fail
- * immediately and visibly rather than sending funds somewhere unintended.
- */
-val PlaceholderContracts = ContractAddresses(
-    lendingPool = Address.ZERO,
-    usdc = Address("0x036cbd53842c5426634e7929541ec2318f3dcf7e"), // USDC on Base Sepolia
-    reputationSbt = Address.ZERO,
-    scoreEngine = Address.ZERO,
-    creditLineManager = Address.ZERO,
-    rateLimiter = Address.ZERO,
-    liquidationManager = Address.ZERO,
-    feeCollector = Address.ZERO,
-    reserveModule = Address.ZERO,
+/** Deployed on Optimism Sepolia, matching the API's .env.development. */
+val OptimismSepoliaContracts = ContractAddresses(
+    lendingPool = Address("0xccd89dcb2f15c669cc9cd582d010e6b092b4469e"),
+    usdc = Address("0x378ac5c6c694fff2cb7a7d8b566391eb8cddcfce"),
+    reputationSbt = Address("0x653e3d2f8d2eb9c3ecc20cdf0bd483027d32bf12"),
+    scoreEngine = Address("0x53f93de20461ab4ad93f6974902d62a0d4cb50ed"),
+    creditLineManager = Address("0x9d375cac2a383cd7237b9a373a243a9885ed06ac"),
+    rateLimiter = Address("0x8a5d065c4b36dd8f847694e90055602e0719b712"),
+    liquidationManager = Address("0xa5e35e136b659da390654a9df4272eb424cfac75"),
+    feeCollector = Address("0x05c89efd3d3d8ec90bf5b03fc2a2b15f6c988377"),
+    reserveModule = Address("0x4f6263ab0992a6e33fec99bf2768aca453d31f8f"),
 )
