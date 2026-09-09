@@ -98,3 +98,5 @@ data class WalletConfig(
     val redirectScheme: String = "tracecredit",
     val chainId: Long,
 )
+
+class WalletException(val error: WalletError) : Exception(error.readable())

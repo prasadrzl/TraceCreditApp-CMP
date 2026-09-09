@@ -126,7 +126,6 @@ internal class IosWalletConnector(
     }
 }
 
-class WalletException(val error: WalletError) : Exception(error.readable())
 
 /** Maps Swift's error strings onto the typed cases the UI knows how to render. */
 private fun String?.toWalletError(): WalletError {

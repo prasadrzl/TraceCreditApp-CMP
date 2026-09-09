@@ -84,3 +84,13 @@ interface PortfolioRepository {
 interface SessionRepository {
     fun currentWallet(): Flow<Address?>
 }
+
+/**
+ * Connecting and disconnecting, kept apart from [SessionRepository] so a screen that reads the
+ * address does not also gain the ability to change it.
+ */
+interface WalletController {
+    val connecting: Flow<Boolean>
+    suspend fun connect(): Result<Address>
+    suspend fun disconnect()
+}
