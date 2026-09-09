@@ -1,6 +1,8 @@
 package credit.trace.wallet
 
+import android.app.Application
 import android.content.Context
+import co.touchlab.kermit.Logger
 import credit.trace.chain.TxHash
 import credit.trace.chain.TxRequest
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,11 +18,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * the meantime, and fails loudly rather than silently if a write path is reached early.
  */
 actual class WalletConnectorFactory(private val context: Context) {
+    /** Falls back to [PendingWalletConnector] with no project id, so read-only screens still run. */
     actual fun create(config: WalletConfig): WalletConnector {
-        // Phase 5:
-        //   AppKit.initialize(Modal.Params.Init(core = CoreClient, ...))
-        //   return ReownWalletConnector(context, config)
-        return PendingWalletConnector(config)
+        val application = context.applicationContext as? Application
+        if (config.projectId.isBlank() || application == null) return PendingWalletConnector(config)
+
+        return ReownWalletConnector(application, config).apply {
+            initialise { Logger.e(it) { "AppKit failed to initialise" } }
+        }
     }
 }
 
@@ -46,6 +51,6 @@ internal class PendingWalletConnector(
 }
 
 internal class NotWiredYet(operation: String) : IllegalStateException(
-    "WalletConnector.$operation is not wired yet — Reown AppKit lands in Phase 5. " +
-        "Read-only screens work without it.",
+    "Cannot $operation: no Reown Cloud project id is configured. " +
+        "Set WALLETCONNECT_PROJECT_ID to enable the wallet.",
 )
