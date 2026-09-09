@@ -24,8 +24,8 @@ class FakePoolRepository : PoolRepository {
     override fun stats(): Flow<PoolStats> = flow { emit(SampleData.poolStats) }
     override fun atRisk(): Flow<List<AtRiskPosition>> = flow { emit(SampleData.atRisk) }
     override fun liveActivity(): Flow<List<ActivityItem>> = flow { emit(SampleData.liveActivity) }
-    override fun volume(days: Int): Flow<List<Pair<Float, Float>>> =
-        flow { emit(SampleData.volume.takeLast(days)) }
+    override fun volume(days: Int): Flow<List<VolumeBar>> = flow { emit(SampleData.volume.takeLast(days)) }
+    override fun tierTerms(): Flow<List<TierTerms>> = flow { emit(SampleData.tierTerms) }
     override fun depth(): Flow<MarketDepth> = flow { emit(SampleData.marketDepth) }
 }
 

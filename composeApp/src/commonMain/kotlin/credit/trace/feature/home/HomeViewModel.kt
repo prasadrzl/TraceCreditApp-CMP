@@ -3,6 +3,7 @@ package credit.trace.feature.home
 import credit.trace.domain.model.ActivityItem
 import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
+import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,7 @@ data class HomeUiState(
     val stats: PoolStats,
     val atRisk: List<AtRiskPosition>,
     val activity: List<ActivityItem>,
-    val volume: List<Pair<Float, Float>>,
+    val volume: List<VolumeBar>,
 )
 
 /** What the dashboard can do. One sealed event beats a constructor of eight callbacks. */

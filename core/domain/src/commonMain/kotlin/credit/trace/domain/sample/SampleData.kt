@@ -208,12 +208,24 @@ object SampleData {
     )
 
     /** 30 days of borrow/repay volume, normalised. */
-    val volume: List<Pair<Float, Float>> = listOf(
+    val volume: List<VolumeBar> = listOf(
         62, 48, 71, 55, 80, 44, 38, 66, 92, 58, 49, 74, 63, 41, 57,
         86, 70, 52, 45, 68, 77, 59, 36, 64, 88, 53, 47, 72, 60, 81,
     ).mapIndexed { i, b ->
-        b / 100f to ((b * (0.55f + ((i * 37) % 60) / 100f)).coerceIn(14f, 96f)) / 100f
+        VolumeBar(
+            dateLabel = "May ${(i % 30) + 1}",
+            borrow = b / 100f,
+            repay = ((b * (0.55f + ((i * 37) % 60) / 100f)).coerceIn(14f, 96f)) / 100f,
+        )
     }
+
+    val tierTerms = listOf(
+        TierTerms(Tier.BRONZE, Usdc.ofUnits("500"), 2400),
+        TierTerms(Tier.SILVER, Usdc.ofUnits("2000"), 1800),
+        TierTerms(Tier.GOLD, Usdc.ofUnits("5000"), 1400),
+        TierTerms(Tier.PLATINUM, Usdc.ofUnits("25000"), 1000),
+        TierTerms(Tier.DIAMOND, Usdc.ofUnits("100000"), 700),
+    )
 
     val yieldSeries: List<Pair<Float, Float>> = listOf(
         0.52f to 0.74f, 0.44f to 0.58f, 0.63f to 0.88f, 0.38f to 0.46f,

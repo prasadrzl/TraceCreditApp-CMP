@@ -71,8 +71,12 @@ class ApiPoolRepository(
         pool.borrows(limit = 20).map { it.toActivity() }
     }
 
-    override fun volume(days: Int): Flow<List<Pair<Float, Float>>> = poll(RefetchIntervals.SLOW) {
-        analytics.volume(days).normalised()
+    override fun volume(days: Int): Flow<List<VolumeBar>> = poll(RefetchIntervals.SLOW) {
+        analytics.volume(days).toBars()
+    }
+
+    override fun tierTerms(): Flow<List<TierTerms>> = poll(RefetchIntervals.STATIC) {
+        config.get()?.toTierTerms().orEmpty()
     }
 
     override fun depth(): Flow<MarketDepth> = poll(RefetchIntervals.SLOW) {

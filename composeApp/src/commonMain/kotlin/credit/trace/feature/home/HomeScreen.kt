@@ -46,6 +46,7 @@ import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
+import credit.trace.feature.axisTicks
 import credit.trace.feature.compact
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -204,9 +205,9 @@ fun HomeContent(
                     )
                 }
                 TcGap(14.dp)
-                TcGroupedBars(state.volume, height = 120.dp)
+                TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 120.dp)
                 TcGap(8.dp)
-                TcAxisLabels(volumeAxisLabels)
+                TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
                 TcGap(12.dp)
                 TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
             }
@@ -354,8 +355,6 @@ private fun AtRiskRow(position: AtRiskPosition) {
 // ── Display helpers ───────────────────────────────────────────────────────────
 // Formatting lives at the UI edge, not in the domain: `Usdc` stays an exact 6-decimal integer all
 // the way through, and only the last step turns it into "$12.42M".
-
-private val volumeAxisLabels = listOf("Apr 24", "Apr 29", "May 4", "May 9", "May 14", "May 19")
 
 private val protocolServices = listOf(
     "Oracle (Pyth)" to true,

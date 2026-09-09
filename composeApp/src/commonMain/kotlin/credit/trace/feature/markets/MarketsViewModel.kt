@@ -4,6 +4,7 @@ import credit.trace.domain.model.ActivityItem
 import credit.trace.domain.model.Liquidation
 import credit.trace.domain.model.MarketDepth
 import credit.trace.domain.model.PoolStats
+import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.model.VaultTerms
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
@@ -19,7 +20,7 @@ data class MarketsUiState(
     val stats: PoolStats,
     val depth: MarketDepth,
     val terms: VaultTerms,
-    val volume: List<Pair<Float, Float>>,
+    val volume: List<VolumeBar>,
     val recentBorrows: List<ActivityItem>,
     val recentLiquidations: List<Liquidation>,
 )

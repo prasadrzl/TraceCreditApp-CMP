@@ -323,3 +323,10 @@ data class LiquidationStats(
     /** Where recovered value goes, in percent — pool, reserve, keeper. */
     val recoverySplit: List<Pair<String, Int>>,
 )
+
+
+/** A day of borrow/repay volume. Values are 0f..1f against the busiest day. */
+data class VolumeBar(val dateLabel: String, val borrow: Float, val repay: Float)
+
+/** What a tier unlocks, from /pool/config. */
+data class TierTerms(val tier: Tier, val creditLimit: Usdc, val interestRateBps: Int)

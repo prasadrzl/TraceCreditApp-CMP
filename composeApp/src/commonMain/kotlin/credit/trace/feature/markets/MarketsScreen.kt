@@ -15,6 +15,7 @@ import credit.trace.design.*
 import credit.trace.domain.model.ActivityKind
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
+import credit.trace.feature.axisTicks
 import credit.trace.feature.compact
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -118,9 +119,9 @@ fun MarketsContent(
                 2 -> TcCard {
                     TcCardHeader("Borrow & repay volume", note = "30 days")
                     TcGap(14.dp)
-                    TcGroupedBars(state.volume, height = 140.dp)
+                    TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 140.dp)
                     TcGap(8.dp)
-                    TcAxisLabels(volumeAxisLabels)
+                    TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
                     TcGap(12.dp)
                     TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
                 }
@@ -200,7 +201,6 @@ fun MarketsContent(
 
 /** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
 private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
-private val volumeAxisLabels = listOf("Apr 24", "Apr 29", "May 4", "May 9", "May 14", "May 19")
 
 private fun ActivityKind.glyph(): String = when (this) {
     ActivityKind.REPAID -> "\u2713"

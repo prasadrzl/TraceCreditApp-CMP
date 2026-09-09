@@ -19,6 +19,8 @@ import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.RateLimit
 import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.SeriesPoint
+import credit.trace.domain.model.TierTerms
+import credit.trace.domain.model.VolumeBar
 import kotlinx.coroutines.flow.Flow
 
 
@@ -26,9 +28,10 @@ interface PoolRepository {
     fun stats(): Flow<PoolStats>
     fun atRisk(): Flow<List<AtRiskPosition>>
     fun liveActivity(): Flow<List<ActivityItem>>
-    /** Borrow/repay volume pairs, normalised 0f..1f. */
-    fun volume(days: Int = 30): Flow<List<Pair<Float, Float>>>
+    fun volume(days: Int = 30): Flow<List<VolumeBar>>
     fun depth(): Flow<MarketDepth>
+    /** Credit limit and rate per tier. */
+    fun tierTerms(): Flow<List<TierTerms>>
 }
 
 /**

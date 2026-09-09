@@ -100,3 +100,11 @@ fun List<SeriesPoint>.toChartPoints(): List<ChartPoint> = map {
         },
     )
 }
+
+
+/** Evenly spaced tick labels for a chart, taken from the data rather than hard-coded. */
+fun List<String>.axisTicks(count: Int = 6): List<String> {
+    if (size <= count) return this
+    val step = (size - 1).toFloat() / (count - 1)
+    return (0 until count).map { this[(it * step).toInt().coerceAtMost(size - 1)] }
+}

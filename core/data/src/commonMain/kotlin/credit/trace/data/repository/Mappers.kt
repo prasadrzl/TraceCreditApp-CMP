@@ -160,13 +160,30 @@ fun BorrowEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
     tier = tier.toDomain(),
 )
 
-fun List<DailyVolumeDto>.normalised(): List<Pair<Float, Float>> {
+fun List<DailyVolumeDto>.toBars(): List<VolumeBar> {
     val peak = flatMap { listOf(it.borrowVolume, it.repayVolume) }
         .mapNotNull { it.toDoubleOrNull() }
-        .maxOrNull()?.takeIf { it > 0.0 } ?: return map { 0f to 0f }
+        .maxOrNull()?.takeIf { it > 0.0 }
     return map {
-        ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat() to
-            ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat()
+        VolumeBar(
+            dateLabel = it.date.asShortDate(),
+            borrow = if (peak == null) 0f else ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
+            repay = if (peak == null) 0f else ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
+        )
+    }
+}
+
+/** "2026-09-09" to "Sep 9". */
+private fun String.asShortDate(): String {
+    val parts = split("-")
+    if (parts.size != 3) return this
+    val month = parts[1].toIntOrNull()?.minus(1)?.takeIf { it in MONTHS.indices } ?: return this
+    return "${MONTHS[month]} ${parts[2].trimStart('0')}"
+}
+
+fun PoolConfigDto.toTierTerms(): List<TierTerms> = Tier.entries.mapNotNull { tier ->
+    tiers[tier.label]?.let {
+        TierTerms(tier, Usdc.ofUnits(it.creditLimitUsdc.toString()), it.interestRateBps)
     }
 }
 
