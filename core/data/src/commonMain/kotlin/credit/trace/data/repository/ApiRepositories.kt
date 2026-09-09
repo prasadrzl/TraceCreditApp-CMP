@@ -4,18 +4,7 @@ package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
-import credit.trace.data.AnalyticsService
-import credit.trace.data.CreditService
-import credit.trace.data.LiquidationService
-import credit.trace.data.PoolConfigDto
-import credit.trace.data.PoolService
-import credit.trace.data.PositionsService
-import credit.trace.data.RefetchIntervals
-import credit.trace.data.ScoreService
-import credit.trace.data.VaultService
-import credit.trace.data.YieldService
-import credit.trace.data.pendingEndpoint
-import credit.trace.data.poll
+import credit.trace.data.*
 import credit.trace.domain.model.*
 import credit.trace.domain.repository.*
 import credit.trace.domain.sample.SampleData
@@ -35,6 +24,31 @@ class PoolConfigCache(private val pool: PoolService) {
     }
 }
 
+/**
+ * Caches /portfolio/:wallet for a few seconds.
+ *
+ * It is the only DB-backed source for credit, LP and loan data, so five screens want it at once;
+ * without this each would issue its own request on every poll.
+ */
+class PortfolioCache(private val portfolio: PortfolioService) {
+    private var wallet: String? = null
+    private var value: PortfolioDto? = null
+    private var fetchedAtMs: Long = 0
+
+    suspend fun get(address: Address): PortfolioDto {
+        val key = address.value.lowercase()
+        val nowMs = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        val cached = value
+        if (cached != null && wallet == key && nowMs - fetchedAtMs < 5_000) return cached
+
+        return portfolio.forWallet(key).also {
+            wallet = key
+            value = it
+            fetchedAtMs = nowMs
+        }
+    }
+}
+
 class ApiPoolRepository(
     private val analytics: AnalyticsService,
     private val pool: PoolService,
@@ -44,13 +58,13 @@ class ApiPoolRepository(
     override fun stats(): Flow<PoolStats> = poll(RefetchIntervals.FAST) {
         coroutineScope {
             val protocol = async { analytics.protocol() }
-            val distribution = async { runCatching { analytics.scoreDistribution() }.getOrDefault(emptyList()) }
+            val distribution = async { runCatching { analytics.scoreDistribution() }.getOrNull() }
             protocol.await().toDomain(config.get(), distribution.await(), lastBlock = null)
         }
     }
 
     override fun atRisk(): Flow<List<AtRiskPosition>> = poll(RefetchIntervals.FAST) {
-        pendingEndpoint("/positions/at-risk", SampleData.atRisk)
+        pool.atRisk().map { it.toDomain() }
     }
 
     override fun liveActivity(): Flow<List<ActivityItem>> = poll(RefetchIntervals.FAST) {
@@ -62,11 +76,10 @@ class ApiPoolRepository(
     }
 
     override fun depth(): Flow<MarketDepth> = poll(RefetchIntervals.SLOW) {
-        val distribution = runCatching { analytics.scoreDistribution() }.getOrDefault(emptyList())
-        val peak = distribution.maxOfOrNull { it.count }?.toFloat()?.takeIf { it > 0f } ?: 1f
+        val buckets = runCatching { analytics.scoreDistribution().buckets }.getOrDefault(emptyList())
+        val peak = buckets.maxOfOrNull { it.count }?.toFloat()?.takeIf { it > 0f } ?: 1f
         MarketDepth(
-            distribution = distribution.map { it.count / peak },
-            // /analytics has no supplied-vs-borrowed time series.
+            distribution = buckets.map { it.count / peak },
             supplied = pendingEndpoint("/analytics/depth", SampleData.marketDepth.supplied),
             borrowed = SampleData.marketDepth.borrowed,
         )
@@ -75,91 +88,96 @@ class ApiPoolRepository(
 
 class ApiLoanRepository(
     private val positions: PositionsService,
-    private val credit: CreditService,
+    private val portfolio: PortfolioCache,
+    private val score: ScoreService,
     private val config: PoolConfigCache,
 ) : LoanRepository {
 
     override fun activeLoans(wallet: Address): Flow<List<Loan>> = poll(RefetchIntervals.FAST) {
-        positions.forWallet(wallet.value).activeLoans.map { it.toDomain() }
+        portfolio.get(wallet).activeLoans.map { it.toDomain() }
     }
 
     override fun loanHistory(wallet: Address): Flow<List<Loan>> = poll(RefetchIntervals.SLOW) {
-        positions.forWallet(wallet.value).let { it.activeLoans + it.historicalLoans }.map { it.toDomain() }
+        portfolio.get(wallet).let { it.activeLoans + it.historicalLoans }.map { it.toDomain() }
     }
 
     override fun loan(id: String): Flow<Loan?> = poll(RefetchIntervals.FAST) {
         positions.loan(id.removePrefix("#")).toDomain()
     }
 
+    /** From /portfolio, not /credit: the chain-backed endpoint carries no tier or rate. */
     override fun creditLine(wallet: Address): Flow<CreditLine> = poll(RefetchIntervals.FAST) {
-        credit.line(wallet.value).toDomain(config.get())
+        portfolio.get(wallet).toCreditLine(config.get())
     }
 
     override fun rateLimit(wallet: Address): Flow<RateLimit> = poll(RefetchIntervals.FAST) {
-        credit.rateLimit(wallet.value).toDomain()
+        score.profile(wallet.value).toRateLimit()
     }
 }
 
 class ApiReputationRepository(
     private val score: ScoreService,
-    private val positions: PositionsService,
+    private val portfolio: PortfolioCache,
+    private val attestation: AttestationService,
     private val config: PoolConfigCache,
 ) : ReputationRepository {
 
     override fun reputation(wallet: Address): Flow<Reputation> = poll(RefetchIntervals.SLOW) {
         coroutineScope {
-            val current = async { score.score(wallet.value) }
-            val history = async { runCatching { score.history(wallet.value, limit = 90) }.getOrDefault(emptyList()) }
-            val events = async { runCatching { score.events(wallet.value, limit = 100) }.getOrDefault(emptyList()) }
-            val loans = async { runCatching { positions.forWallet(wallet.value) }.getOrNull() }
+            val summaryJob = async { portfolio.get(wallet) }
+            val profileJob = async { runCatching { score.profile(wallet.value) }.getOrNull() }
+            val eventsJob = async { runCatching { score.events(wallet.value, limit = 100) }.getOrDefault(emptyList()) }
 
-            val dto = current.await()
-            val past = history.await().sortedBy { it.recordedAt }
+            val summary = summaryJob.await()
+            val profile = profileJob.await()
+            val events = eventsJob.await()
             val cfg = config.get()
-            val positionsDto = loans.await()
+            val trend = summary.scoreTrend.sortedBy { it.date }
 
             Reputation(
                 wallet = wallet,
-                score = dto.score,
-                tier = dto.tier.toDomain(),
-                change30d = dto.score - (past.firstOrNull()?.score ?: dto.score),
-                peakScore = (past.maxOfOrNull { it.score } ?: dto.score).coerceAtLeast(dto.score),
-                signalCount = events.await().size,
-                baseScore = dto.score - events.await().sumOf { it.score - it.previousScore },
-                signals = events.await().toSignals(),
+                score = summary.score,
+                tier = summary.tier.toDomain(),
+                change30d = summary.score - (trend.firstOrNull()?.score ?: summary.score),
+                peakScore = maxOf(trend.maxOfOrNull { it.score } ?: 0, summary.score),
+                signalCount = events.size,
+                baseScore = summary.score - events.sumOf { it.delta },
+                signals = events.toSignals(),
                 sbt = SbtToken(
-                    // The score endpoint reports possession and freeze state, not token id or mint date.
-                    tokenId = if (dto.hasSbt) "—" else "none",
-                    mintedLabel = "—",
+                    tokenId = profile?.sbtTokenId?.let { "#$it" } ?: "—",
+                    mintedLabel = if (summary.sbtMinted) "Minted" else "Not minted",
                     stake = Usdc.ofUnits((cfg?.sbtStakeUsdc ?: 0).toString()),
-                    frozen = dto.isFrozen,
                     unlockDelayDays = cfg?.sbtUnlockDays ?: 30,
                 ),
                 history = CreditHistory(
-                    loansTotal = (positionsDto?.activeLoans?.size ?: 0) + (positionsDto?.historicalLoans?.size ?: 0),
-                    repaidOnTime = positionsDto?.historicalLoans?.count {
-                        it.stateLabel == credit.trace.data.LoanStateDto.Repaid
-                    } ?: 0,
-                    defaults = positionsDto?.historicalLoans?.count {
-                        it.stateLabel == credit.trace.data.LoanStateDto.Defaulted ||
-                            it.stateLabel == credit.trace.data.LoanStateDto.WrittenOff
-                    } ?: 0,
-                    activeLoans = positionsDto?.activeLoans?.size ?: 0,
-                    lastActivityLabel = past.lastOrNull()?.recordedAt?.parseIso()
+                    loansTotal = summary.activeLoans.size + summary.historicalLoans.size,
+                    repaidOnTime = summary.historicalLoans.count { it.status.toLoanState() == LoanState.REPAID },
+                    defaults = summary.historicalLoans.count {
+                        it.status.toLoanState().let { s -> s == LoanState.DEFAULTED || s == LoanState.LIQUIDATED }
+                    },
+                    activeLoans = summary.activeLoans.size,
+                    lastActivityLabel = summary.recentEvents.firstOrNull()?.occurredAt?.parseIso()
                         ?.let { agoLabel(kotlin.time.Clock.System.now() - it) } ?: "—",
                 ),
             )
         }
     }
 
+    /** The portfolio trend is the DB-backed series; /score/:wallet/history is chain-backed and sparse. */
     override fun scoreHistory(wallet: Address, days: Int): Flow<List<SeriesPoint>> =
-        poll(RefetchIntervals.SLOW) { score.history(wallet.value, limit = days).toSeries() }
+        poll(RefetchIntervals.SLOW) {
+            val trend = portfolio.get(wallet).scoreTrend.trendToSeries()
+            trend.ifEmpty { score.history(wallet.value, limit = days).toSeries() }.takeLast(days)
+        }
 
     override fun scoreEvents(wallet: Address): Flow<List<ScoreEvent>> =
         poll(RefetchIntervals.SLOW) { score.events(wallet.value).map { it.toScoreEvent() } }
 
     override fun attestations(wallet: Address): Flow<List<Attestation>> = poll(RefetchIntervals.SLOW) {
-        pendingEndpoint("/attestation/$wallet", SampleData.attestations)
+        coroutineScope {
+            val cfg = async { runCatching { attestation.config() }.getOrNull() }
+            attestation.history(wallet.value).toDomain(cfg.await())
+        }
     }
 
     override fun decaySchedule(wallet: Address): Flow<List<DecayEntry>> = poll(RefetchIntervals.SLOW) {
@@ -170,31 +188,12 @@ class ApiReputationRepository(
 class ApiLendingRepository(
     private val vault: VaultService,
     private val yields: YieldService,
+    private val portfolio: PortfolioCache,
 ) : LendingRepository {
 
+    /** From /portfolio: /vault/shares reads the chain and 404s while the contracts are empty. */
     override fun position(wallet: Address): Flow<LpPosition> = poll(RefetchIntervals.FAST) {
-        coroutineScope {
-            val shares = async { vault.shares(wallet.value) }
-            val pending = async { yields.pending(wallet.value) }
-            val stats = async { runCatching { vault.stats() }.getOrNull() }
-
-            val s = shares.await()
-            val p = pending.await()
-            val totalShares = stats.await()?.totalShares?.toDoubleOrNull()
-            val mine = s.shares.toDoubleOrNull() ?: 0.0
-
-            LpPosition(
-                value = Usdc.ofRaw(s.usdcValue),
-                shares = s.shares,
-                poolSharePercent = if (totalShares == null || totalShares == 0.0) 0.0
-                else ((mine / totalShares) * 10_000).toInt() / 100.0,
-                netApyBps = p.netApyBps,
-                dailyYield = Usdc.ofRaw(p.estimatedDailyUsdc),
-                annualYield = Usdc.ofRaw(p.estimatedAnnualUsdc),
-                pendingYield = Usdc.ofRaw(p.estimatedDailyUsdc),
-                deposited = Usdc.ofRaw(s.usdcValue),
-            )
-        }
+        portfolio.get(wallet).toLpPosition()
     }
 
     override fun yieldSeries(days: Int): Flow<List<Pair<Float, Float>>> = poll(RefetchIntervals.SLOW) {
@@ -209,38 +208,27 @@ class ApiLendingRepository(
         coroutineScope {
             val stats = async { vault.stats() }
             val apy = async { yields.apy() }
-            val s = stats.await()
-            val a = apy.await()
-            VaultTerms(
-                sharePrice = "$" + s.sharePrice,
-                grossApyBps = a.grossApyBps,
-                reserveFactorBps = a.reserveFactorBps,
-                netApyBps = a.netLpApyBps,
-                reserveFund = Usdc.ofRaw(s.reserveBalance),
-            )
+            stats.await().toVaultTerms(apy.await())
         }
     }
 }
 
-/** Net position is derived: LP value minus outstanding debt. There is no portfolio endpoint. */
 class ApiPortfolioRepository(
-    private val vault: VaultService,
-    private val positions: PositionsService,
-    private val pool: PoolService,
+    private val portfolio: PortfolioCache,
 ) : PortfolioRepository {
 
     override fun netPosition(wallet: Address): Flow<NetPosition> = poll(RefetchIntervals.FAST) {
-        coroutineScope {
-            val shares = async { runCatching { vault.shares(wallet.value) }.getOrNull() }
-            val borrower = async { runCatching { positions.forWallet(wallet.value) }.getOrNull() }
-
-            val lp = shares.await()?.usdcValue?.let { Usdc.ofRaw(it) } ?: Usdc.ZERO
-            val debt = borrower.await()?.activeLoans
-                ?.fold(Usdc.ZERO) { acc, l -> acc + Usdc.ofRaw(l.principal) + Usdc.ofRaw(l.accruedInterest) }
-                ?: Usdc.ZERO
-
-            NetPosition(net = lp - debt, lpValue = lp, debt = debt, yieldEarned = Usdc.ZERO)
+        val summary = portfolio.get(wallet)
+        val lp = Usdc.ofUnits(summary.lpCurrentValue)
+        val debt = summary.activeLoans.fold(Usdc.ZERO) { acc, l ->
+            acc + Usdc.ofRaw(l.principal) + Usdc.ofRaw(l.accruedInterest)
         }
+        NetPosition(
+            net = lp - debt,
+            lpValue = lp,
+            debt = debt,
+            yieldEarned = Usdc.ofUnits(summary.lpInterestEarned),
+        )
     }
 
     override fun netPositionSeries(days: Int): Flow<Triple<List<Float>, List<Float>, List<Float>>> =
@@ -252,9 +240,7 @@ class ApiPortfolioRepository(
         }
 
     override fun recentActivity(wallet: Address): Flow<List<ActivityItem>> = poll(RefetchIntervals.FAST) {
-        pool.borrows(limit = 50)
-            .filter { it.borrower.equals(wallet.value, ignoreCase = true) }
-            .map { it.toActivity() }
+        portfolio.get(wallet).recentEvents.map { it.toActivity() }
     }
 }
 
@@ -279,15 +265,4 @@ class WalletSessionRepository(initial: Address? = null) : SessionRepository {
 
     fun connect(address: Address) { wallet.value = address }
     fun disconnect() { wallet.value = null }
-}
-
-/** Borrow and repay volumes scaled against the largest day, which is what the bars are relative to. */
-private fun List<credit.trace.data.DailyVolumeDto>.normalised(): List<Pair<Float, Float>> {
-    val peak = flatMap { listOf(it.borrowVolume, it.repayVolume) }
-        .mapNotNull { it.toDoubleOrNull() }
-        .maxOrNull()?.takeIf { it > 0.0 } ?: return map { 0f to 0f }
-    return map {
-        ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat() to
-            ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat()
-    }
 }
