@@ -3,6 +3,8 @@ package credit.trace.data
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
@@ -94,6 +96,21 @@ fun <T> poll(
         delay(interval)
     }
 }
+
+/**
+ * Polls, and refetches immediately whenever [trigger] fires.
+ *
+ * The socket pushes an event long before the next poll is due, so this is what makes a repayment
+ * appear at once rather than up to 20 seconds later.
+ */
+fun <T> pollOn(
+    trigger: Flow<Unit>,
+    interval: Duration = RefetchIntervals.FAST,
+    fetch: suspend () -> T,
+): Flow<T> = merge(
+    poll(interval, fetch),
+    trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
+)
 
 /** Sample data standing in for an endpoint the API doesn't have yet. Logs, so it never passes
  *  silently — `grep pendingEndpoint` lists what's left. */

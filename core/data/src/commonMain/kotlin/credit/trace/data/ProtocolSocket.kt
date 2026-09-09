@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -51,6 +53,15 @@ class ProtocolSocket(
     private var subscribedWallet: String? = null
 
     inline fun <reified T : ProtocolEvent> eventsOf(): Flow<T> = events.filterIsInstance<T>()
+
+    /** Any event that invalidates protocol-wide reads. */
+    val poolChanged: Flow<Unit> = events.filter {
+        it is ProtocolEvent.LoanCreated || it is ProtocolEvent.LoanRepaid ||
+            it is ProtocolEvent.LoanLiquidated || it is ProtocolEvent.LoanDefaulted
+    }.map { }
+
+    /** Any event that invalidates a wallet's own reads. */
+    val walletChanged: Flow<Unit> = events.map { }
 
     fun connect() {
         scope.launch {
