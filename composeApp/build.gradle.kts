@@ -65,11 +65,21 @@ kotlin {
     }
 }
 
+// Reown Cloud project id, read from local.properties so it stays out of git.
+val walletConnectProjectId: String = providers.fileContents(
+    rootProject.layout.projectDirectory.file("local.properties"),
+).asText.map { text ->
+    text.lineSequence()
+        .firstOrNull { it.startsWith("WALLETCONNECT_PROJECT_ID=") }
+        ?.substringAfter("=")?.trim().orEmpty()
+}.getOrElse("")
+
 android {
     namespace = "credit.trace"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
+        buildConfigField("String", "WALLETCONNECT_PROJECT_ID", "\"$walletConnectProjectId\"")
         applicationId = "credit.trace"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
@@ -77,7 +87,10 @@ android {
         versionName = "0.1.0"
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
 
     buildTypes {
         release {
