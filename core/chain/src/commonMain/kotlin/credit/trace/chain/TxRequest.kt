@@ -31,6 +31,7 @@ data class ContractAddresses(
 
 /** Base mainnet 8453, Base Sepolia 84532. */
 enum class ChainEnv(val chainId: Long, val label: String, val explorer: String) {
+    OPTIMISM_SEPOLIA(11_155_420L, "Optimism Sepolia", "https://sepolia-optimism.etherscan.io"),
     BASE_SEPOLIA(84_532L, "Base Sepolia", "https://sepolia.basescan.org"),
     BASE(8_453L, "Base", "https://basescan.org");
 
