@@ -30,6 +30,15 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Reown's transitive deps (kethereum, Scarlet) are published only on JitPack.
+        maven("https://jitpack.io") {
+            mavenContent {
+                includeGroupAndSubgroups("com.github.komputing")
+                includeGroupAndSubgroups("com.walletconnect")
+                includeGroupAndSubgroups("com.github.multiformats")
+                includeGroupAndSubgroups("com.github.alexzhirkevich")
+            }
+        }
     }
 }
 

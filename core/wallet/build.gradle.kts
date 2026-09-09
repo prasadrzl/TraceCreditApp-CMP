@@ -36,8 +36,9 @@ kotlin {
             implementation(libs.kermit)
         }
         androidMain.dependencies {
-            // TODO Phase 5: implementation("com.reown:android-core:<version>")
-            //               implementation("com.reown:appkit:<version>")
+            implementation(project.dependencies.platform(libs.reown.bom))
+            implementation(libs.reown.core)
+            implementation(libs.reown.appkit)
             implementation(libs.multiplatform.settings.noarg)
         }
         commonTest.dependencies {
