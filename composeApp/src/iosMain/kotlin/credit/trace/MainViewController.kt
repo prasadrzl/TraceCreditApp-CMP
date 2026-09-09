@@ -4,7 +4,9 @@ import androidx.compose.ui.window.ComposeUIViewController
 import credit.trace.chain.ChainEnv
 import credit.trace.data.ApiConfig
 import credit.trace.di.IosBridges
-import credit.trace.di.PlaceholderContracts
+import credit.trace.chain.Address
+import credit.trace.di.DataSource
+import credit.trace.di.OptimismSepoliaContracts
 import credit.trace.di.appModules
 import credit.trace.wallet.WalletBridge
 import org.koin.core.context.startKoin
@@ -35,6 +37,15 @@ private fun startKoinOnce() {
     if (koinStarted) return
     koinStarted = true
     startKoin {
-        modules(appModules(ApiConfig.localDev("127.0.0.1"), ChainEnv.BASE_SEPOLIA, PlaceholderContracts))
+        modules(
+                appModules(
+                    config = ApiConfig.localDev("127.0.0.1"),
+                    env = ChainEnv.OPTIMISM_SEPOLIA,
+                    contracts = OptimismSepoliaContracts,
+                    dataSource = DataSource.API,
+                    // Seeded until the wallet connector lands; wallet-scoped screens need an address.
+                    devWallet = Address("0x0000000000000000000000000000001d931426bc"),
+                ),
+            )
     }
 }
