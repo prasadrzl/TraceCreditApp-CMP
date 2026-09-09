@@ -5,8 +5,10 @@ import credit.trace.domain.model.CreditLine
 import credit.trace.domain.model.DecayEntry
 import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.ScoreEvent
+import credit.trace.domain.model.TierTerms
 import credit.trace.domain.model.SeriesPoint
 import credit.trace.domain.repository.LoanRepository
+import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.feature.TcViewModel
@@ -26,7 +28,11 @@ data class ReputationUiState(
     val events: List<ScoreEvent>,
     val attestations: List<Attestation>,
     val decay: List<DecayEntry>,
-)
+    val tierTerms: List<TierTerms>,
+) {
+    /** What the next tier unlocks, from /pool/config. */
+    val nextTierTerms: TierTerms? get() = reputation.tier.next?.let { next -> tierTerms.firstOrNull { it.tier == next } }
+}
 
 sealed interface ReputationEvent {
     data object Refresh : ReputationEvent
@@ -37,6 +43,7 @@ sealed interface ReputationEvent {
 class ReputationViewModel(
     private val reputation: ReputationRepository,
     private val loans: LoanRepository,
+    private val pool: PoolRepository,
     session: SessionRepository,
 ) : TcViewModel<ReputationUiState>() {
 
@@ -59,8 +66,8 @@ class ReputationViewModel(
             reputation.decaySchedule(address),
             ::Triple,
         )
-        combine(score, evidence) { (rep, credit, history), (events, attestations, decay) ->
-            ReputationUiState(rep, credit, history, events, attestations, decay)
+        combine(score, evidence, pool.tierTerms()) { (rep, credit, history), (events, attestations, decay), tiers ->
+            ReputationUiState(rep, credit, history, events, attestations, decay, tiers)
         }
     }
 

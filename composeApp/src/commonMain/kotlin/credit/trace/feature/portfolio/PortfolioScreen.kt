@@ -231,7 +231,15 @@ fun PortfolioContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TcOutlineButton(
                         "Withdraw",
-                        { nav.openSheet(TxSheetState.WithdrawConfirm(state.position.value.money(), state.position.shares)) },
+                        {
+                            nav.openSheet(
+                                TxSheetState.WithdrawConfirm(
+                                    amount = state.position.value.money(),
+                                    shares = state.position.shares,
+                                    availableLiquidity = state.net.lpValue.money(),
+                                ),
+                            )
+                        },
                         Modifier.weight(1f),
                     )
                     TcButton("Deposit more", { nav.toTab(TopLevelTab.LEND) }, Modifier.weight(1f), tone = TcTone.SUCCESS)

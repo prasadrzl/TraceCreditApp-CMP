@@ -3,6 +3,7 @@ package credit.trace.feature.lend
 import credit.trace.domain.model.LpPosition
 import credit.trace.domain.model.LpTransaction
 import credit.trace.domain.model.PoolStats
+import credit.trace.domain.model.TierTerms
 import credit.trace.domain.model.VaultTerms
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.PoolRepository
@@ -23,7 +24,18 @@ data class LendUiState(
     val stats: PoolStats,
     val transactions: List<LpTransaction>,
     val yieldSeries: List<Pair<Float, Float>>,
-)
+    val tierTerms: List<TierTerms>,
+) {
+    /** Borrow rates run from the top tier's to the bottom tier's. */
+    val borrowAprRange: String
+        get() {
+            val rates = tierTerms.map { it.interestRateBps }
+            if (rates.isEmpty()) return "—"
+            return "${pct(rates.min())}–${pct(rates.max())}"
+        }
+
+    private fun pct(bps: Int) = "${bps / 100}.${(bps % 100) / 10}%"
+}
 
 sealed interface LendEvent {
     data object Refresh : LendEvent
@@ -49,14 +61,15 @@ class LendViewModel(
     val mode: StateFlow<Int> = _mode.asStateFlow()
 
     override fun source(): Flow<LendUiState> = wallet.flatMapLatest { address ->
+        // combine() tops out at five flows.
         combine(
-            lending.position(address),
-            lending.vaultTerms(),
-            pool.stats(),
+            combine(lending.position(address), lending.vaultTerms(), pool.stats(), ::Triple),
             lending.transactions(address),
             lending.yieldSeries(),
-            ::LendUiState,
-        )
+            pool.tierTerms(),
+        ) { (position, terms, stats), transactions, series, tiers ->
+            LendUiState(position, terms, stats, transactions, series, tiers)
+        }
     }
 
     fun onEvent(event: LendEvent) = when (event) {

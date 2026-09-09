@@ -153,9 +153,9 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         TcGap(12.dp)
         TcTripleStat(
             listOf(
-                "Unlocks" to "$25,000",
-                "Rate" to "10% APR",
-                "Lockup" to "30 days",
+                "Unlocks" to (state.nextTierTerms?.creditLimit?.whole() ?: "—"),
+                "Rate" to (state.nextTierTerms?.interestRateBps?.bpsPercent(decimals = 0)?.plus(" APR") ?: "—"),
+                "Lockup" to "${state.reputation.sbt.unlockDelayDays} days",
             ),
         )
     }

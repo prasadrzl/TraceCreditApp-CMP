@@ -153,9 +153,9 @@ fun LendContent(
                     TcGap(12.dp)
                     TcInsetPanel {
                         TcKeyValueRow("USDC deposited", money(amountValue))
-                        TcKeyValueRow("LP shares received", "959,969,281")
+                        TcKeyValueRow("LP shares received", sharesFor(amountValue, state.terms.sharePrice))
                         TcKeyValueRow("Share price", state.terms.sharePrice)
-                        TcKeyValueRow("New pool share", "0.09%")
+                        TcKeyValueRow("New pool share", poolShareAfter(state, amountValue))
                         TcKeyValueRow("Est. annual yield", money(amountValue * state.terms.netApyBps / 10_000.0), valueColor = Tc.colors.success)
                     }
                 } else {
@@ -231,8 +231,14 @@ fun LendContent(
                 TcGap(14.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Violet here on purpose: this is the borrow side of the pool.
-                    MiniTile("Current borrow APR", "14.0%", Modifier.weight(1f), TcTone.BRAND, "Gold tier · below kink")
-                    MiniTile("If util hits 80%", "~60%", Modifier.weight(1f), TcTone.WARNING, "jump multiplier fires")
+                    MiniTile(
+                        "Borrow APR", state.borrowAprRange, Modifier.weight(1f), TcTone.BRAND,
+                        "by tier",
+                    )
+                    MiniTile(
+                        "Max utilisation", "${state.stats.capBps / 100}%", Modifier.weight(1f), TcTone.WARNING,
+                        "borrowing halts above this",
+                    )
                 }
                 TcGap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -297,6 +303,20 @@ fun LendContent(
             }
         }
     }
+}
+
+/** Shares a deposit buys at the current share price. */
+private fun sharesFor(amount: Double, sharePrice: String): String {
+    val price = sharePrice.removePrefix("$").toDoubleOrNull()?.takeIf { it > 0.0 } ?: return "—"
+    return (amount / price).toLong().toString().reversed().chunked(3).joinToString(",").reversed()
+}
+
+/** Pool share once this deposit lands. */
+private fun poolShareAfter(state: LendUiState, amount: Double): String {
+    val tvl = state.stats.tvl.toDollars() + amount
+    if (tvl <= 0.0) return "—"
+    val mine = state.position.value.toDollars() + amount
+    return ((mine / tvl) * 10_000).toInt().let { "${it / 100}.${it % 100}%" }
 }
 
 /** Quick-amount chips and axis ticks: UI copy, so they sit with the screen, not in the domain. */
