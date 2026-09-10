@@ -17,7 +17,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Onboarding — five pages outside the tab graph, so no bottom bar anywhere in the flow.
@@ -28,9 +32,21 @@ import credit.trace.design.*
  * `rememberSaveable` covers the first half; the topic belongs in Keychain / EncryptedSharedPrefs.
  */
 @Composable
-fun OnboardingScreen(modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
+fun OnboardingScreen(
+    modifier: Modifier = Modifier,
+    onDone: () -> Unit = {},
+    viewModel: OnboardingViewModel = koinViewModel(),
+) {
     var page by rememberSaveable { mutableStateOf(0) }
-    var connecting by remember { mutableStateOf(false) }
+    val connecting by viewModel.connecting.collectAsStateWithLifecycle()
+    val connected by viewModel.connected.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+
+    // The wallet handshake ends outside the app, so advance when the address arrives rather than
+    // when the button is pressed.
+    LaunchedEffect(connected) {
+        if (connected != null && page == 1) page = 2
+    }
 
     Column(modifier.fillMaxSize().background(Tc.colors.ground).statusBarsPadding()) {
         Column(
@@ -39,7 +55,7 @@ fun OnboardingScreen(modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
         ) {
             when (page) {
                 0 -> Landing()
-                1 -> ConnectWallet(connecting) { connecting = true }
+                1 -> ConnectWallet(connecting, error) { viewModel.connect() }
                 2 -> SbtIntro()
                 3 -> StakeAndMint()
                 else -> Success()
@@ -113,7 +129,7 @@ private fun Landing() {
 }
 
 @Composable
-private fun ConnectWallet(connecting: Boolean, onSelect: () -> Unit) {
+private fun ConnectWallet(connecting: Boolean, error: String?, onSelect: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Connect your wallet", style = Tc.type.screenTitle, color = Tc.colors.ink)
         Text(
@@ -121,6 +137,11 @@ private fun ConnectWallet(connecting: Boolean, onSelect: () -> Unit) {
             style = Tc.type.emphasis,
             color = Tc.colors.inkSecondary,
         )
+    }
+    error?.let {
+        TcInsetPanel(background = Tc.colors.dangerSubtle) {
+            Text(it, style = Tc.type.caption, color = Tc.colors.danger)
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         walletOptions.forEachIndexed { index, (name, tone) ->
