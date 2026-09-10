@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
 import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
-import credit.trace.design.TcTone
+import credit.trace.feature.BorrowStickyAction
+import credit.trace.feature.LendStickyAction
+import credit.trace.feature.RepayStickyAction
 import credit.trace.feature.borrow.BorrowScreen
 import credit.trace.feature.gallery.GalleryScreen
 import credit.trace.feature.history.HistoryScreen
@@ -37,17 +39,12 @@ import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
 import credit.trace.feature.tx.TxSheetHost
-import credit.trace.feature.BorrowStickyAction
-import credit.trace.feature.LendStickyAction
-import credit.trace.feature.RepayStickyAction
-import credit.trace.feature.tx.TxSheetState
 import credit.trace.feature.tx.rememberTxSheetState
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
-import credit.trace.ui.TcStickyAction
 
 /**
  * Root composable, shared by Android and iOS.
@@ -113,28 +110,28 @@ fun App() {
                     }
                 },
             ) {
-                val m = Modifier.fillMaxSize()
+                val modifier = Modifier.fillMaxSize()
                 when {
-                    openLoan != null -> LoanDetailScreen(openLoan!!, m, onBack = { openLoan = null })
+                    openLoan != null -> LoanDetailScreen(openLoan!!, modifier, onBack = { openLoan = null })
 
                     overflow != null -> when (overflow) {
-                        OverflowDestination.MARKETS.name -> MarketsScreen(m, onBack = { overflow = null })
+                        OverflowDestination.MARKETS.name -> MarketsScreen(modifier, onBack = { overflow = null })
                         OverflowDestination.HISTORY.name -> HistoryScreen(
-                            m,
+                            modifier,
                             onBack = { overflow = null },
                             onOpenLoan = { openLoan = it },
                         )
-                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(m, onBack = { overflow = null })
-                        OverflowDestination.GALLERY.name -> GalleryScreen(m) { overflow = null }
-                        else -> ScoreHistoryScreen(m, onBack = { overflow = null })
+                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(modifier, onBack = { overflow = null })
+                        OverflowDestination.GALLERY.name -> GalleryScreen(modifier) { overflow = null }
+                        else -> ScoreHistoryScreen(modifier, onBack = { overflow = null })
                     }
 
                     else -> when (selected) {
-                        TopLevelTab.HOME -> HomeScreen(m, nav)
-                        TopLevelTab.BORROW -> BorrowScreen(m, nav)
-                        TopLevelTab.LEND -> LendScreen(m, nav)
-                        TopLevelTab.REPUTATION -> ReputationScreen(m, nav)
-                        TopLevelTab.PORTFOLIO -> PortfolioScreen(m, nav)
+                        TopLevelTab.HOME -> HomeScreen(modifier, nav)
+                        TopLevelTab.BORROW -> BorrowScreen(modifier, nav)
+                        TopLevelTab.LEND -> LendScreen(modifier, nav)
+                        TopLevelTab.REPUTATION -> ReputationScreen(modifier, nav)
+                        TopLevelTab.PORTFOLIO -> PortfolioScreen(modifier, nav)
                     }
                 }
             }
