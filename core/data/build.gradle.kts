@@ -23,6 +23,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.chain)
             api(projects.core.domain)
+            api(projects.core.wallet)
 
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)

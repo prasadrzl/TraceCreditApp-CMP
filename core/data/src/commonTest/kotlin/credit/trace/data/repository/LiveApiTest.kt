@@ -4,7 +4,9 @@ package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.data.*
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -25,6 +27,7 @@ class LiveApiTest {
         rpcUrl = "",
     )
     private val api = ApiClient(createHttpClient(config), config)
+    private val socket = ProtocolSocket(createHttpClient(config), config, CoroutineScope(Job()))
     private val wallet = Address("0x0000000000000000000000000000001d931426bc")
 
     private suspend fun apiReachable(): Boolean =
@@ -45,7 +48,7 @@ class LiveApiTest {
 
     @Test
     fun pool_stats_decode_and_carry_tier_counts() = live("pool stats") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
         val stats = repo.stats().first()
         assertTrue(stats.averageScore > 0, "seeded profiles give a non-zero average score")
         assertTrue(stats.borrowersByTier.size == 5, "every tier present")
@@ -54,7 +57,7 @@ class LiveApiTest {
 
     @Test
     fun at_risk_positions_decode() = live("at-risk") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
         val atRisk = repo.atRisk().first()
         assertTrue(atRisk.isNotEmpty(), "the seed has loans in grace")
         assertTrue(atRisk.all { it.healthFactor > 0.0 })
@@ -62,7 +65,7 @@ class LiveApiTest {
 
     @Test
     fun live_activity_and_volume_decode() = live("activity and volume") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)))
+        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
         assertTrue(repo.liveActivity().first().isNotEmpty())
         assertTrue(repo.volume(30).first().isNotEmpty())
     }
@@ -70,7 +73,7 @@ class LiveApiTest {
     @Test
     fun portfolio_backed_loans_and_credit_decode() = live("loans and credit") {
         val cache = PortfolioCache(PortfolioService(api))
-        val repo = ApiLoanRepository(PositionsService(api), cache, ScoreService(api), PoolConfigCache(PoolService(api)))
+        val repo = ApiLoanRepository(PositionsService(api), cache, ScoreService(api), PoolConfigCache(PoolService(api)), socket)
 
         val credit = repo.creditLine(wallet).first()
         assertTrue(credit.limit.raw.signum() > 0, "the seeded profile has a credit limit")

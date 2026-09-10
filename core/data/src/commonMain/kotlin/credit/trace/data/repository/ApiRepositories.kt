@@ -8,7 +8,12 @@ import credit.trace.data.*
 import credit.trace.domain.model.*
 import credit.trace.domain.repository.*
 import credit.trace.domain.sample.SampleData
+import co.touchlab.kermit.Logger
+import credit.trace.wallet.WalletConnector
+import credit.trace.wallet.WalletState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,9 +58,10 @@ class ApiPoolRepository(
     private val analytics: AnalyticsService,
     private val pool: PoolService,
     private val config: PoolConfigCache,
+    private val socket: ProtocolSocket,
 ) : PoolRepository {
 
-    override fun stats(): Flow<PoolStats> = poll(RefetchIntervals.FAST) {
+    override fun stats(): Flow<PoolStats> = pollOn(socket.poolChanged, RefetchIntervals.FAST) {
         coroutineScope {
             val protocol = async { analytics.protocol() }
             val distribution = async { runCatching { analytics.scoreDistribution() }.getOrNull() }
@@ -63,11 +69,11 @@ class ApiPoolRepository(
         }
     }
 
-    override fun atRisk(): Flow<List<AtRiskPosition>> = poll(RefetchIntervals.FAST) {
+    override fun atRisk(): Flow<List<AtRiskPosition>> = pollOn(socket.poolChanged, RefetchIntervals.FAST) {
         pool.atRisk().map { it.toDomain() }
     }
 
-    override fun liveActivity(): Flow<List<ActivityItem>> = poll(RefetchIntervals.FAST) {
+    override fun liveActivity(): Flow<List<ActivityItem>> = pollOn(socket.poolChanged, RefetchIntervals.FAST) {
         pool.borrows(limit = 20).map { it.toActivity() }
     }
 
@@ -95,9 +101,10 @@ class ApiLoanRepository(
     private val portfolio: PortfolioCache,
     private val score: ScoreService,
     private val config: PoolConfigCache,
+    private val socket: ProtocolSocket,
 ) : LoanRepository {
 
-    override fun activeLoans(wallet: Address): Flow<List<Loan>> = poll(RefetchIntervals.FAST) {
+    override fun activeLoans(wallet: Address): Flow<List<Loan>> = pollOn(socket.walletChanged, RefetchIntervals.FAST) {
         portfolio.get(wallet).activeLoans.map { it.toDomain() }
     }
 
@@ -110,7 +117,7 @@ class ApiLoanRepository(
     }
 
     /** From /portfolio, not /credit: the chain-backed endpoint carries no tier or rate. */
-    override fun creditLine(wallet: Address): Flow<CreditLine> = poll(RefetchIntervals.FAST) {
+    override fun creditLine(wallet: Address): Flow<CreditLine> = pollOn(socket.walletChanged, RefetchIntervals.FAST) {
         portfolio.get(wallet).toCreditLine(config.get())
     }
 
@@ -260,13 +267,46 @@ class ApiLiquidationRepository(
 }
 
 /**
- * Wallet address, set by the wallet connector once it lands. Null means disconnected.
- * [initial] seeds an address so live-API screens can be exercised before the wallet SDK is wired.
+ * The connected wallet, driven by [WalletConnector].
+ *
+ * [devWallet] seeds an address when the wallet SDK is not configured, so the live-API screens can
+ * be exercised without a wallet handshake. Connecting for real overwrites it.
  */
-class WalletSessionRepository(initial: Address? = null) : SessionRepository {
-    private val wallet = MutableStateFlow(initial)
-    override fun currentWallet(): Flow<Address?> = wallet.asStateFlow()
+class WalletSessionRepository(
+    private val connector: WalletConnector,
+    scope: CoroutineScope,
+    devWallet: Address? = null,
+) : SessionRepository, WalletController {
 
-    fun connect(address: Address) { wallet.value = address }
-    fun disconnect() { wallet.value = null }
+    private val wallet = MutableStateFlow(devWallet)
+    private val _connecting = MutableStateFlow(false)
+
+    init {
+        scope.launch {
+            connector.state.collect { state ->
+                when (state) {
+                    is WalletState.Connected -> wallet.value = state.session.address
+                    is WalletState.Disconnected -> if (devWallet == null) wallet.value = null
+                    else -> Unit
+                }
+                _connecting.value = state is WalletState.Connecting
+            }
+        }
+    }
+
+    override fun currentWallet(): Flow<Address?> = wallet.asStateFlow()
+    override val connecting: Flow<Boolean> = _connecting.asStateFlow()
+
+    override suspend fun connect(): Result<Address> {
+        _connecting.value = true
+        return connector.connect()
+            .map { it.address }
+            .onFailure { Logger.w(it) { "Wallet connect failed" } }
+            .also { _connecting.value = false }
+    }
+
+    override suspend fun disconnect() {
+        connector.disconnect()
+        wallet.value = null
+    }
 }

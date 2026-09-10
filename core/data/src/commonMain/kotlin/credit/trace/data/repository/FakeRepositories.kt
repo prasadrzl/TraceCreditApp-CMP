@@ -84,3 +84,10 @@ class FakeSessionRepository : SessionRepository {
     fun disconnect() { wallet.value = null }
     fun connect(address: Address) { wallet.value = address }
 }
+
+/** Connects instantly as the sample wallet, so the onboarding flow is walkable without a wallet. */
+class FakeWalletController : WalletController {
+    override val connecting: Flow<Boolean> = MutableStateFlow(false)
+    override suspend fun connect(): Result<Address> = Result.success(SampleData.wallet)
+    override suspend fun disconnect() = Unit
+}
