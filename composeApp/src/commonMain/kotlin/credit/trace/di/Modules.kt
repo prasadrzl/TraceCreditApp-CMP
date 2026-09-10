@@ -5,6 +5,8 @@ import credit.trace.chain.ChainEnv
 import credit.trace.chain.ContractAddresses
 import credit.trace.chain.JsonRpcClient
 import credit.trace.chain.TxBuilder
+import credit.trace.wallet.WalletConfig
+import credit.trace.wallet.WalletConnectorFactory
 import credit.trace.data.AnalyticsService
 import credit.trace.data.ApiClient
 import credit.trace.data.ApiConfig
@@ -33,6 +35,7 @@ import credit.trace.data.repository.ApiPoolRepository
 import credit.trace.data.repository.ApiPortfolioRepository
 import credit.trace.data.repository.ApiReputationRepository
 import credit.trace.data.repository.FakeSessionRepository
+import credit.trace.data.repository.FakeWalletController
 import credit.trace.data.repository.PoolConfigCache
 import credit.trace.data.repository.PortfolioCache
 import credit.trace.data.repository.WalletSessionRepository
@@ -43,7 +46,10 @@ import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.PortfolioRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.domain.repository.WalletController
 import credit.trace.feature.borrow.BorrowViewModel
+import credit.trace.feature.onboarding.OnboardingViewModel
+import credit.trace.feature.tx.TxViewModel
 import credit.trace.feature.history.HistoryViewModel
 import credit.trace.feature.home.HomeViewModel
 import credit.trace.feature.lend.LendViewModel
@@ -60,6 +66,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 
 /**
@@ -76,6 +83,8 @@ fun appModules(
     env: ChainEnv,
     contracts: ContractAddresses,
     dataSource: DataSource = DataSource.SAMPLE,
+    /** Reown Cloud project id. Without it the wallet cannot connect. */
+    walletProjectId: String = "",
     /** Seeds a wallet in API mode so wallet-scoped screens work before the wallet SDK lands. */
     devWallet: Address? = null,
 ) = listOf(
@@ -85,6 +94,8 @@ fun appModules(
         single { contracts }
 
         single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+        single { WalletConfig(projectId = walletProjectId, chainId = env.chainId) }
+        single { get<WalletConnectorFactory>().create(get()) }
         single { createHttpClient(get()) }
         single { ApiClient(get(), get()) }
 
@@ -103,6 +114,7 @@ fun appModules(
 
         // Real-time
         single { ProtocolSocket(get(), get(), get()) }
+        single { credit.trace.AppLifecycle(get(), get(), get()) }
 
         // Chain — RPC is used only for the pre-approve allowance check
         single { JsonRpcClient(get(), config.rpcUrl) }
@@ -129,18 +141,23 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
             single { FakePortfolioRepository() } bind PortfolioRepository::class
             single { FakeLiquidationRepository() } bind LiquidationRepository::class
             single { FakeSessionRepository() } bind SessionRepository::class
+            single { FakeWalletController() } bind WalletController::class
         }
 
         DataSource.API -> {
             single { PoolConfigCache(get()) }
             single { PortfolioCache(get()) }
-            single { ApiPoolRepository(get(), get(), get()) } bind PoolRepository::class
-            single { ApiLoanRepository(get(), get(), get(), get()) } bind LoanRepository::class
+            single { ApiPoolRepository(get(), get(), get(), get()) } bind PoolRepository::class
+            single { ApiLoanRepository(get(), get(), get(), get(), get()) } bind LoanRepository::class
             single { ApiReputationRepository(get(), get(), get(), get()) } bind ReputationRepository::class
             single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
             single { ApiPortfolioRepository(get()) } bind PortfolioRepository::class
             single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
-            single { WalletSessionRepository(devWallet) } bind SessionRepository::class
+            // One instance behind two interfaces: reading the address and changing it.
+            // `binds`, not two `single { get<...>() }` definitions — those resolve into
+            // themselves and blow the stack.
+            single { WalletSessionRepository(get(), get(), devWallet) } binds
+                arrayOf(SessionRepository::class, WalletController::class)
         }
     }
 }
@@ -154,6 +171,8 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
  */
 val viewModelModule = module {
     viewModelOf(::HomeViewModel)
+    viewModelOf(::OnboardingViewModel)
+    viewModel { TxViewModel(get(), get(), get()) }
     viewModelOf(::BorrowViewModel)
     viewModelOf(::LendViewModel)
     viewModelOf(::ReputationViewModel)

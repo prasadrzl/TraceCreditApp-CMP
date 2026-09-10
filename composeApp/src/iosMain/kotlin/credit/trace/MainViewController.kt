@@ -44,8 +44,14 @@ private fun startKoinOnce() {
                     contracts = OptimismSepoliaContracts,
                     dataSource = DataSource.API,
                     // Seeded until the wallet connector lands; wallet-scoped screens need an address.
+                    walletProjectId = reownProjectId(),
                     devWallet = Address("0x0000000000000000000000000000001d931426bc"),
                 ),
             )
-    }
+    }.koin.get<AppLifecycle>().start()
 }
+
+
+/** REOWN_PROJECT_ID from Config.xcconfig, surfaced through Info.plist. */
+private fun reownProjectId(): String =
+    (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("REOWN_PROJECT_ID") as? String).orEmpty()
