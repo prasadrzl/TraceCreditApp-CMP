@@ -45,7 +45,7 @@ class ScoreHistoryViewModel(
     val selectedFilter: StateFlow<ScoreFilter> = filter.asStateFlow()
 
     override fun source(): Flow<ScoreLogUiState> =
-        session.currentWallet().filterNotNull().flatMapLatest { address ->
+        session.scoped { address ->
             combine(
                 reputation.reputation(address),
                 // 90 days — the log's window is deliberately wider than the Reputation tab's 30.

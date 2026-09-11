@@ -48,10 +48,8 @@ sealed interface LendEvent {
 class LendViewModel(
     private val lending: LendingRepository,
     private val pool: PoolRepository,
-    session: SessionRepository,
+    private val session: SessionRepository,
 ) : TcViewModel<LendUiState>() {
-
-    private val wallet = session.currentWallet().filterNotNull()
 
     private val _amount = MutableStateFlow("")
     val amount: StateFlow<String> = _amount.asStateFlow()
@@ -60,7 +58,7 @@ class LendViewModel(
     private val _mode = MutableStateFlow(0)
     val mode: StateFlow<Int> = _mode.asStateFlow()
 
-    override fun source(): Flow<LendUiState> = wallet.flatMapLatest { address ->
+    override fun source(): Flow<LendUiState> = session.scoped { address ->
         // combine() tops out at five flows.
         combine(
             combine(lending.position(address), lending.vaultTerms(), pool.stats(), ::Triple),

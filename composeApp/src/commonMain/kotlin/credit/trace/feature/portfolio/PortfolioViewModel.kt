@@ -56,12 +56,10 @@ class PortfolioViewModel(
     private val lending: LendingRepository,
     private val reputation: ReputationRepository,
     private val loans: LoanRepository,
-    session: SessionRepository,
+    private val session: SessionRepository,
 ) : TcViewModel<PortfolioUiState>() {
 
-    private val wallet = session.currentWallet().filterNotNull()
-
-    override fun source(): Flow<PortfolioUiState> = wallet.flatMapLatest { address ->
+    override fun source(): Flow<PortfolioUiState> = session.scoped { address ->
         // combine() tops out at five flows, so these group as "what you hold" and "what you did".
         val holdings = combine(
             portfolio.netPosition(address),

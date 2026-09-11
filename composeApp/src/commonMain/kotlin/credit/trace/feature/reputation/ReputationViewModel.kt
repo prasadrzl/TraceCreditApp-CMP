@@ -44,15 +44,13 @@ class ReputationViewModel(
     private val reputation: ReputationRepository,
     private val loans: LoanRepository,
     private val pool: PoolRepository,
-    session: SessionRepository,
+    private val session: SessionRepository,
 ) : TcViewModel<ReputationUiState>() {
-
-    private val wallet = session.currentWallet().filterNotNull()
 
     private val _tab = MutableStateFlow(0)
     val tab: StateFlow<Int> = _tab.asStateFlow()
 
-    override fun source(): Flow<ReputationUiState> = wallet.flatMapLatest { address ->
+    override fun source(): Flow<ReputationUiState> = session.scoped { address ->
         // combine() tops out at five flows; the split is "your score" and "what backs it".
         val score = combine(
             reputation.reputation(address),

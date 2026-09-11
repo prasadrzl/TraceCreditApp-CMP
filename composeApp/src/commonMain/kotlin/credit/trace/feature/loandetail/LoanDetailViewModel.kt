@@ -53,7 +53,7 @@ class LoanDetailViewModel(
 ) : TcViewModel<LoanDetailUiState>() {
 
     override fun source(): Flow<LoanDetailUiState> =
-        session.currentWallet().filterNotNull().flatMapLatest { address ->
+        session.scoped { address ->
             combine(
                 loans.loan(loanId).map { it ?: error("Loan $loanId not found") },
                 loans.creditLine(address),

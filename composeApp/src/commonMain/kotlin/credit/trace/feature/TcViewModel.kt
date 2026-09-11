@@ -3,7 +3,11 @@ package credit.trace.feature
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import credit.trace.chain.Address
+import credit.trace.domain.repository.SessionRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +57,10 @@ abstract class TcViewModel<S> : ViewModel() {
             .flatMapLatest { source().asUiState() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
     }
+
+    /** Re-runs [block] whenever the connected wallet changes, and waits while there is none. */
+    protected fun <T> SessionRepository.scoped(block: (Address) -> Flow<T>): Flow<T> =
+        currentWallet().filterNotNull().distinctUntilChanged().flatMapLatest(block)
 
     fun refresh() {
         viewModelScope.launch {

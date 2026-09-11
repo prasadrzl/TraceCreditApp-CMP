@@ -59,7 +59,7 @@ class HistoryViewModel(
     val selectedFilter: StateFlow<HistoryFilter> = filter.asStateFlow()
 
     override fun source(): Flow<HistoryUiState> =
-        session.currentWallet().filterNotNull().flatMapLatest { address ->
+        session.scoped { address ->
             loans.loanHistory(address).map { HistoryUiState(it, filter.value) }
         }
 
