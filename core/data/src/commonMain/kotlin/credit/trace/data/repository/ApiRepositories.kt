@@ -7,6 +7,8 @@ import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
 import credit.trace.domain.repository.*
+import credit.trace.domain.usecase.BuildReputation
+import credit.trace.domain.usecase.FoldSignals
 import credit.trace.domain.sample.SampleData
 import co.touchlab.kermit.Logger
 import credit.trace.wallet.WalletConnector
@@ -131,6 +133,8 @@ class ApiReputationRepository(
     private val portfolio: PortfolioCache,
     private val attestation: AttestationService,
     private val config: PoolConfigCache,
+    private val foldSignals: FoldSignals,
+    private val buildReputation: BuildReputation,
 ) : ReputationRepository {
 
     override fun reputation(wallet: Address): Flow<Reputation> = poll(RefetchIntervals.SLOW) {
@@ -145,15 +149,13 @@ class ApiReputationRepository(
             val cfg = config.get()
             val trend = summary.scoreTrend.sortedBy { it.date }
 
-            Reputation(
+            buildReputation(
                 wallet = wallet,
                 score = summary.score,
                 tier = summary.tier.toDomain(),
-                change30d = summary.score - (trend.firstOrNull()?.score ?: summary.score),
-                peakScore = maxOf(trend.maxOfOrNull { it.score } ?: 0, summary.score),
-                signalCount = events.size,
-                baseScore = summary.score - events.sumOf { it.delta },
-                signals = events.toSignals(),
+                trend = trend.map { it.score },
+                signals = foldSignals(events.toSignalInputs()),
+                deltas = events.map { it.delta },
                 sbt = SbtToken(
                     tokenId = profile?.sbtTokenId?.let { "#$it" } ?: "—",
                     mintedLabel = if (summary.sbtMinted) "Minted" else "Not minted",
@@ -167,9 +169,10 @@ class ApiReputationRepository(
                         it.status.toLoanState().let { s -> s == LoanState.DEFAULTED || s == LoanState.LIQUIDATED }
                     },
                     activeLoans = summary.activeLoans.size,
-                    lastActivityLabel = summary.recentEvents.firstOrNull()?.occurredAt?.parseIso()
-                        ?.let { agoLabel(kotlin.time.Clock.System.now() - it) } ?: "—",
+                    lastActivityLabel = "—",
                 ),
+                lastActivityLabel = summary.recentEvents.firstOrNull()?.occurredAt?.parseIso()
+                    ?.let { agoLabel(kotlin.time.Clock.System.now() - it) } ?: "—",
             )
         }
     }

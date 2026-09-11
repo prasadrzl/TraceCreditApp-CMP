@@ -6,6 +6,9 @@ import credit.trace.chain.Address
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
+import credit.trace.domain.usecase.SignalInput
+import credit.trace.domain.usecase.humanise
+import credit.trace.domain.usecase.signalKind
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -220,56 +223,17 @@ fun ScoreEventDto.toScoreEvent(now: Instant = Clock.System.now()) = ScoreEvent(
     points = delta,
     resultingScore = scoreAfter,
     agoLabel = occurredAt.parseIso()?.let { agoLabel(now - it) } ?: occurredAt,
-    kind = signalType.toSignalKind(sourceType),
+    kind = signalKind(signalType, sourceType),
 )
 
-/**
- * No /signals endpoint exists, so the breakdown is the event log grouped by signal type.
- * Magnitude is each group's share of the largest contribution.
- */
-fun List<ScoreEventDto>.toSignals(): List<ScoreSignal> {
-    val grouped = groupBy { it.signalType }
-        .map { (type, events) -> Triple(type, events.sumOf { it.delta }, events) }
-        .filter { (_, points, _) -> points != 0 }
-        .sortedByDescending { (_, points, _) -> abs(points) }
-
-    val largest = grouped.maxOfOrNull { (_, points, _) -> abs(points) }?.toFloat() ?: 1f
-    return grouped.map { (type, points, events) ->
-        val count = events.size
-        ScoreSignal(
-            label = events.first().signalSub.ifBlank { type.humanise() } +
-                if (count > 1) " (×$count)" else "",
-            detail = "$count signal${if (count == 1) "" else "s"}",
-            points = points,
-            magnitude = if (largest == 0f) 0f else abs(points) / largest,
-            kind = type.toSignalKind(events.first().sourceType),
-        )
-    }
+/** Adapts score events for [FoldSignals]; the fold itself is a domain rule. */
+fun List<ScoreEventDto>.toSignalInputs(): List<SignalInput> = map {
+    SignalInput(type = it.signalType, label = it.signalSub, sourceType = it.sourceType, delta = it.delta)
 }
 
-// Penalties first: LATE_REPAYMENT contains "repayment" and would otherwise read as one.
-private fun String.toSignalKind(sourceType: String = ""): SignalKind {
-    val s = "$this $sourceType"
-    return when {
-        s.contains("penalt", true) || s.contains("late", true) || s.contains("default", true) -> SignalKind.PENALTY
-        s.contains("decay", true) || s.contains("inactiv", true) -> SignalKind.DECAY
-        s.contains("repay", true) || s.contains("loan", true) -> SignalKind.REPAYMENT
-        s.contains("attest", true) || s.contains("eas", true) -> SignalKind.ATTESTATION
-        s.contains("dao", true) || s.contains("govern", true) || s.contains("vote", true) -> SignalKind.GOVERNANCE
-        s.contains("hold", true) || s.contains("balance", true) -> SignalKind.HOLDINGS
-        s.contains("stake", true) || s.contains("sbt", true) -> SignalKind.STAKE
-        s.contains("age", true) -> SignalKind.WALLET_AGE
-        else -> SignalKind.ATTESTATION
-    }
-}
-
-/** `LATE_REPAYMENT` → `Late repayment`. */
-private fun String.humanise(): String =
-    replace('_', ' ').replace('-', ' ').trim().lowercase()
-        .replaceFirstChar { it.uppercase() }
 
 fun PortfolioEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
-    kind = signalType.toSignalKind(sourceType).toActivityKind(),
+    kind = signalKind(signalType, sourceType).toActivityKind(),
     title = signalSub.ifBlank { signalType.humanise() },
     detail = listOfNotNull(source.ifBlank { null }, "${if (delta >= 0) "+" else ""}$delta pts")
         .joinToString(" · "),
