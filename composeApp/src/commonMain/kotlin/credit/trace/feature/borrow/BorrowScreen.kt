@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
 import credit.trace.domain.model.SignalKind
+import credit.trace.domain.usecase.BorrowRejection
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.money
@@ -67,7 +68,7 @@ fun BorrowScreen(
         is UiState.Content<BorrowUiState> -> BorrowContent(
             state = s.data,
             amount = amount,
-            error = viewModel.validate(s.data),
+            error = viewModel.validate(s.data)?.readable(),
             whyExpanded = whyExpanded,
             onEvent = viewModel::onEvent,
             nav = nav,
@@ -306,4 +307,14 @@ private fun SignalKind.tone(): TcTone = when (this) {
     SignalKind.PENALTY -> TcTone.DANGER
     SignalKind.DECAY -> TcTone.WARNING
     else -> TcTone.BRAND
+}
+
+
+/** The rule is domain's; how it reads is the screen's. */
+private fun BorrowRejection.readable(): String = when (this) {
+    BorrowRejection.ZeroOrLess -> "Enter an amount above $0"
+    BorrowRejection.CreditFrozen -> "Your credit line is frozen"
+    is BorrowRejection.AboveCredit -> "Above your available credit of ${available.whole()}"
+    is BorrowRejection.AboveRateLimit ->
+        "Above today's rate limit — ${remaining.whole()} left, resets in $resetsInLabel"
 }

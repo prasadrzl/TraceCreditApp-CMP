@@ -7,6 +7,8 @@ import credit.trace.domain.model.Reputation
 import credit.trace.domain.repository.LoanRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.domain.usecase.BorrowRejection
+import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.feature.TcViewModel
 import credit.trace.feature.UiState
 import credit.trace.feature.toPlainUnits
@@ -50,10 +52,9 @@ sealed interface BorrowEvent {
 class BorrowViewModel(
     private val loans: LoanRepository,
     private val reputation: ReputationRepository,
-    session: SessionRepository,
+    private val session: SessionRepository,
+    private val validateAmount: ValidateBorrowAmount,
 ) : TcViewModel<BorrowUiState>() {
-
-    private val wallet = session.currentWallet().filterNotNull()
 
     private val _amount = MutableStateFlow("")
     val amount: StateFlow<String> = _amount.asStateFlow()
@@ -61,7 +62,7 @@ class BorrowViewModel(
     private val _termsExpanded = MutableStateFlow(false)
     val termsExpanded: StateFlow<Boolean> = _termsExpanded.asStateFlow()
 
-    override fun source(): Flow<BorrowUiState> = wallet.flatMapLatest { address ->
+    override fun source(): Flow<BorrowUiState> = session.scoped { address ->
         combine(
             loans.creditLine(address),
             loans.rateLimit(address),
@@ -77,19 +78,9 @@ class BorrowViewModel(
         BorrowEvent.ToggleTerms -> _termsExpanded.value = !_termsExpanded.value
     }
 
-    /** Null when the amount is fine; the reason it is not, otherwise. */
-    fun validate(state: BorrowUiState): String? {
-        val entered = _amount.value.toDoubleOrNull() ?: return null
-        val requested = Usdc.ofUnits(_amount.value)
-        return when {
-            entered <= 0.0 -> "Enter an amount above $0"
-            state.credit.frozen -> "Your credit line is frozen"
-            requested.raw > state.credit.available.raw -> "Above your available credit"
-            requested.raw > (state.rateLimit.dailyLimit.raw - state.rateLimit.used.raw) ->
-                "Above today's rate limit — resets in ${state.rateLimit.resetsInLabel}"
-            else -> null
-        }
-    }
+    /** Null when the amount is fine. The rule is domain's; the wording is the screen's. */
+    fun validate(state: BorrowUiState): BorrowRejection? =
+        validateAmount(_amount.value, state.credit, state.rateLimit)
 
     /**
      * "Max" resolves against the live credit line, not against a figure typed into the screen —
