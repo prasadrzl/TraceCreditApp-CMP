@@ -4,6 +4,8 @@ package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.data.*
+import credit.trace.domain.usecase.BuildReputation
+import credit.trace.domain.usecase.FoldSignals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -86,6 +88,7 @@ class LiveApiTest {
         val cache = PortfolioCache(PortfolioService(api))
         val repo = ApiReputationRepository(
             ScoreService(api), cache, AttestationService(api), PoolConfigCache(PoolService(api)),
+            FoldSignals(), BuildReputation(),
         )
         val reputation = repo.reputation(wallet).first()
         assertTrue(reputation.score > 0)

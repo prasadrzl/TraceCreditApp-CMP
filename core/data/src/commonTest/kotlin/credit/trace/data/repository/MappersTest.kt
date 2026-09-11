@@ -11,7 +11,6 @@ import credit.trace.data.ScoreDistributionDto
 import credit.trace.data.ScoreEventDto
 import credit.trace.data.TierDto
 import credit.trace.domain.model.LoanState
-import credit.trace.domain.model.SignalKind
 import credit.trace.domain.model.Tier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -117,34 +116,17 @@ class MappersTest {
         )
 
     @Test
-    fun signals_group_by_type_and_sum_their_deltas() {
-        val signals = listOf(
-            event("ON_TIME_REPAYMENT", 22, "On-time repayment"),
+    fun score_events_adapt_to_signal_inputs() {
+        val inputs = listOf(
             event("ON_TIME_REPAYMENT", 22, "On-time repayment"),
             event("LATE_REPAYMENT", -50, "Late repayment", "Penalty"),
-        ).toSignals()
+        ).toSignalInputs()
 
-        val repayment = signals.first { it.kind == SignalKind.REPAYMENT }
-        val penalty = signals.first { it.kind == SignalKind.PENALTY }
-
-        assertEquals(44, repayment.points)
-        assertEquals(-50, penalty.points)
-        assertTrue(repayment.label.endsWith("(×2)"))
-        // Magnitude is relative to the largest absolute contribution, so a penalty reads at full weight.
-        assertEquals(1f, penalty.magnitude)
-        assertEquals(0.88f, repayment.magnitude)
-    }
-
-    @Test
-    fun late_repayment_is_a_penalty_not_a_repayment() {
-        val signal = listOf(event("LATE_REPAYMENT", -50, "Late repayment", "Penalty")).toSignals().single()
-        assertEquals(SignalKind.PENALTY, signal.kind, "it contains 'repayment' but is a penalty")
-    }
-
-    @Test
-    fun a_type_that_nets_to_zero_is_dropped() {
-        val signals = listOf(event("X", 20), event("X", -20)).toSignals()
-        assertTrue(signals.isEmpty())
+        assertEquals(2, inputs.size)
+        assertEquals("ON_TIME_REPAYMENT", inputs[0].type)
+        assertEquals("On-time repayment", inputs[0].label)
+        assertEquals(-50, inputs[1].delta)
+        assertEquals("Penalty", inputs[1].sourceType)
     }
 
     @Test

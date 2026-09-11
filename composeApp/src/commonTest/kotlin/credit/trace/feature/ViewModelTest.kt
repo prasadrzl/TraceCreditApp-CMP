@@ -12,6 +12,8 @@ import credit.trace.domain.repository.LoanRepository
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.domain.usecase.BorrowRejection
+import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.data.repository.FakeLoanRepository
 import credit.trace.data.repository.FakePoolRepository
 import credit.trace.data.repository.FakeReputationRepository
@@ -37,6 +39,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -120,7 +123,7 @@ class ViewModelTest {
             override fun creditLine(wallet: Address) = flow { emit(line) }
             override fun rateLimit(wallet: Address) = flow { emit(limit) }
         }
-        return BorrowViewModel(loans, FakeReputationRepository(), FakeSessionRepository())
+        return BorrowViewModel(loans, FakeReputationRepository(), FakeSessionRepository(), ValidateBorrowAmount())
     }
 
     private suspend fun BorrowViewModel.stateNow(): BorrowUiState {
@@ -133,51 +136,17 @@ class ViewModelTest {
         return assertNotNull(result)
     }
 
+    /** The rule lives in ValidateBorrowAmount; this only checks the ViewModel delegates to it. */
     @Test
-    fun an_amount_within_credit_and_rate_limit_validates() = runTest {
-        val vm = borrowVm()
-        val state = vm.stateNow()
-        vm.onEvent(BorrowEvent.AmountChanged("500"))
-        assertNull(vm.validate(state))
-    }
-
-    @Test
-    fun an_amount_above_available_credit_is_rejected() = runTest {
+    fun validation_is_delegated_to_the_domain_rule() = runTest {
         val vm = borrowVm(available = "2120")
         val state = vm.stateNow()
+
+        vm.onEvent(BorrowEvent.AmountChanged("500"))
+        assertNull(vm.validate(state))
+
         vm.onEvent(BorrowEvent.AmountChanged("3000"))
-        assertEquals("Above your available credit", vm.validate(state))
-    }
-
-    /** The rate limit binds before the credit line does, and must say so. */
-    @Test
-    fun an_amount_within_credit_but_above_todays_rate_limit_is_rejected() = runTest {
-        val vm = borrowVm(available = "5000", dailyLimit = "2500", dailyUsed = "500")
-        val state = vm.stateNow()
-        vm.onEvent(BorrowEvent.AmountChanged("2100"))
-        assertEquals(
-            "Above today's rate limit — resets in 18h 22m",
-            vm.validate(state),
-            "2,100 fits the credit line but not the 2,000 left today",
-        )
-    }
-
-    @Test
-    fun a_frozen_credit_line_rejects_any_amount() = runTest {
-        val vm = borrowVm(frozen = true)
-        val state = vm.stateNow()
-        vm.onEvent(BorrowEvent.AmountChanged("1"))
-        assertEquals("Your credit line is frozen", vm.validate(state))
-    }
-
-    @Test
-    fun zero_and_non_numeric_input_do_not_produce_a_spurious_error() = runTest {
-        val vm = borrowVm()
-        val state = vm.stateNow()
-        vm.onEvent(BorrowEvent.AmountChanged(""))
-        assertNull(vm.validate(state), "an empty field is not yet an error")
-        vm.onEvent(BorrowEvent.AmountChanged("0"))
-        assertEquals("Enter an amount above \$0", vm.validate(state))
+        assertIs<BorrowRejection.AboveCredit>(vm.validate(state))
     }
 
     @Test

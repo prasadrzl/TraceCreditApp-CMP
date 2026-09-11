@@ -47,6 +47,9 @@ import credit.trace.domain.repository.PortfolioRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.domain.repository.WalletController
+import credit.trace.domain.usecase.BuildReputation
+import credit.trace.domain.usecase.FoldSignals
+import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.feature.borrow.BorrowViewModel
 import credit.trace.feature.onboarding.OnboardingViewModel
 import credit.trace.feature.tx.TxViewModel
@@ -120,10 +123,18 @@ fun appModules(
         single { JsonRpcClient(get(), config.rpcUrl) }
         single { TxBuilder(get(), get()) }
     },
+    useCaseModule,
     repositoryModule(dataSource, devWallet),
     viewModelModule,
     platformModule(),
 )
+
+/** Business rules that are not tied to a screen or a transport. */
+val useCaseModule = module {
+    single { ValidateBorrowAmount() }
+    single { FoldSignals() }
+    single { BuildReputation() }
+}
 
 /**
  * Repository bindings — the one place that decides where data comes from.
@@ -149,7 +160,7 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
             single { PortfolioCache(get()) }
             single { ApiPoolRepository(get(), get(), get(), get()) } bind PoolRepository::class
             single { ApiLoanRepository(get(), get(), get(), get(), get()) } bind LoanRepository::class
-            single { ApiReputationRepository(get(), get(), get(), get()) } bind ReputationRepository::class
+            single { ApiReputationRepository(get(), get(), get(), get(), get(), get()) } bind ReputationRepository::class
             single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
             single { ApiPortfolioRepository(get()) } bind PortfolioRepository::class
             single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
