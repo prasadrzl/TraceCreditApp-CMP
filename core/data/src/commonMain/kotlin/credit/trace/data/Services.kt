@@ -17,6 +17,9 @@ class ScoreService(private val api: ApiClient) {
 
     suspend fun events(wallet: String, limit: Int = 50) =
         api.get("/score/$wallet/events", ListSerializer(ScoreEventDto.serializer()), mapOf("limit" to limit))
+
+    suspend fun decay(wallet: String) =
+        api.get("/score/$wallet/decay", ListSerializer(DecayEntryDto.serializer()))
 }
 
 class CreditService(private val api: ApiClient) {
@@ -36,7 +39,7 @@ class PositionsService(private val api: ApiClient) {
         api.get("/positions/loan/$loanId", LoanDto.serializer())
 
     suspend fun snapshots(wallet: String) =
-        api.get("/positions/snapshots/$wallet", ListSerializer(LoanDto.serializer()))
+        api.get("/positions/snapshots/$wallet", ListSerializer(LoanSnapshotDto.serializer()))
 }
 
 class PortfolioService(private val api: ApiClient) {
@@ -47,10 +50,14 @@ class PortfolioService(private val api: ApiClient) {
 class VaultService(private val api: ApiClient) {
     suspend fun stats() = api.get("/vault/stats", VaultStatsDto.serializer())
     suspend fun shares(wallet: String) = api.get("/vault/shares/$wallet", SharesValueDto.serializer())
+    suspend fun transactions(wallet: String) =
+        api.get("/vault/transactions/$wallet", ListSerializer(VaultTransactionDto.serializer()))
 }
 
 class YieldService(private val api: ApiClient) {
     suspend fun apy() = api.get("/yield/apy", ApyStatsDto.serializer())
+    suspend fun history(days: Int = 7) =
+        api.get("/yield/history", ListSerializer(YieldPointDto.serializer()), mapOf("days" to days))
 }
 
 class PoolService(private val api: ApiClient) {
@@ -68,6 +75,8 @@ class AnalyticsService(private val api: ApiClient) {
         api.get("/analytics/volume", ListSerializer(DailyVolumeDto.serializer()), mapOf("days" to days))
     suspend fun scoreDistribution() =
         api.get("/analytics/score-distribution", ScoreDistributionDto.serializer())
+    suspend fun depth(days: Int = 30) =
+        api.get("/analytics/depth", ListSerializer(DepthPointDto.serializer()), mapOf("days" to days))
 }
 
 class LiquidationService(private val api: ApiClient) {
