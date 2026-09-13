@@ -102,6 +102,15 @@ data class ScoreDistributionDto(
     val meta: ScoreDistributionMetaDto = ScoreDistributionMetaDto(),
 )
 
+/** Decimal units, unlike the raw amounts elsewhere under /analytics. */
+@Serializable
+data class DepthPointDto(
+    val at: String = "",
+    val supplied: String = "0",
+    val borrowed: String = "0",
+    val utilisationBps: Int = 0,
+)
+
 @Serializable
 data class DailyVolumeDto(
     val date: String = "",
@@ -122,6 +131,25 @@ data class VaultStatsDto(
     val sharePrice: String = "0",
     val reserveBalance: String = "0",
     val maxUtilisationBps: Int = 0,
+)
+
+@Serializable
+data class YieldPointDto(
+    val date: String = "",
+    val lpApyBps: Int = 0,
+    val borrowed: String = "0",
+    val utilisationBps: Int = 0,
+)
+
+/** Decimal units, from lp_positions. */
+@Serializable
+data class VaultTransactionDto(
+    val kind: String = "deposit",
+    val amount: String = "0",
+    val shares: String = "0",
+    val sharePrice: String = "0",
+    val txHash: String? = null,
+    val occurredAt: String = "",
 )
 
 @Serializable
@@ -177,6 +205,17 @@ data class LoanDto(
     /** "active" | "grace_period" | "repaid" | "defaulted" | "written_off" */
     val status: String = "",
     val isOverdue: Boolean = false,
+)
+
+/** `/positions/snapshots/:wallet` — a loan with when it was opened. Raw amounts. */
+@Serializable
+data class LoanSnapshotDto(
+    val loanId: String,
+    val principal: String = "0",
+    val accruedInterest: String = "0",
+    val dueAt: String = "0",
+    val status: String = "",
+    val createdAt: String = "",
 )
 
 // ── /portfolio ────────────────────────────────────────────────────────────────
@@ -301,6 +340,21 @@ data class ScoreEventDto(
     val txHash: String? = null,
     val blockNumber: String? = null,
     val occurredAt: String = "",
+)
+
+@Serializable
+data class DecayEntryDto(
+    val id: String = "",
+    val signalType: String = "",
+    val signalSub: String = "",
+    val source: String = "",
+    val delta: Int = 0,
+    val startsAt: String = "",
+    val endsAt: String = "",
+    val decayDays: Int = 0,
+    val elapsed: Double = 0.0,
+    val daysLeft: Int = 0,
+    val expiringSoon: Boolean = false,
 )
 
 // ── /attestation ──────────────────────────────────────────────────────────────
