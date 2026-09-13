@@ -21,6 +21,7 @@ import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.SeriesPoint
 import credit.trace.domain.model.TierTerms
 import credit.trace.domain.model.VolumeBar
+import credit.trace.domain.model.YieldBar
 import kotlinx.coroutines.flow.Flow
 
 
@@ -63,8 +64,7 @@ interface ReputationRepository {
 
 interface LendingRepository {
     fun position(wallet: Address): Flow<LpPosition>
-    /** Daily yield vs borrow volume pairs, normalised. */
-    fun yieldSeries(days: Int = 7): Flow<List<Pair<Float, Float>>>
+    fun yieldSeries(days: Int = 7): Flow<List<YieldBar>>
     fun transactions(wallet: Address): Flow<List<LpTransaction>>
     fun vaultTerms(): Flow<VaultTerms>
 }

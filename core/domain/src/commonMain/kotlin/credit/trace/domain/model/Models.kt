@@ -300,9 +300,14 @@ data class VaultTerms(
 data class MarketDepth(
     /** Score distribution in 50-point buckets, normalised against the tallest. */
     val distribution: List<Float>,
+    /** Millions of USDC per snapshot, oldest first. */
     val supplied: List<Float>,
     val borrowed: List<Float>,
-)
+    val dateLabels: List<String> = emptyList(),
+) {
+    val latestSupplied: Float? get() = supplied.lastOrNull()
+    val latestBorrowed: Float? get() = borrowed.lastOrNull()
+}
 
 // ── Liquidations ──────────────────────────────────────────────────────────────
 
@@ -327,6 +332,9 @@ data class LiquidationStats(
 
 /** A day of borrow/repay volume. Values are 0f..1f against the busiest day. */
 data class VolumeBar(val dateLabel: String, val borrow: Float, val repay: Float)
+
+/** A day of LP yield against borrow volume. Values are 0f..1f against each series' own peak. */
+data class YieldBar(val dateLabel: String, val yieldShare: Float, val borrowShare: Float, val apyBps: Int)
 
 /** What a tier unlocks, from /pool/config. */
 data class TierTerms(val tier: Tier, val creditLimit: Usdc, val interestRateBps: Int)

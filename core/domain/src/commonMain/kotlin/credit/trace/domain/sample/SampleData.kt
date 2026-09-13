@@ -227,10 +227,10 @@ object SampleData {
         TierTerms(Tier.DIAMOND, Usdc.ofUnits("100000"), 700),
     )
 
-    val yieldSeries: List<Pair<Float, Float>> = listOf(
+    val yieldSeries: List<YieldBar> = listOf(
         0.52f to 0.74f, 0.44f to 0.58f, 0.63f to 0.88f, 0.38f to 0.46f,
         0.71f to 0.66f, 0.57f to 0.80f, 0.66f to 0.93f,
-    )
+    ).mapIndexed { i, (y, b) -> YieldBar("May ${17 + i}", y, b, (y * 476).toInt()) }
 
     val scoreHistory: List<SeriesPoint> = listOf(
         512f, 516f, 520f, 526f, 532f, 539f, 548f, 568f, 567f, 566f,
