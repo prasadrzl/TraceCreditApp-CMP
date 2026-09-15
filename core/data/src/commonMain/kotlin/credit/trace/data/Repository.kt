@@ -111,10 +111,3 @@ fun <T> pollOn(
     poll(interval, fetch),
     trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
 )
-
-/** Sample data standing in for an endpoint the API doesn't have yet. Logs, so it never passes
- *  silently — `grep pendingEndpoint` lists what's left. */
-internal fun <T> pendingEndpoint(endpoint: String, sample: T): T {
-    Logger.w { "No API endpoint for $endpoint yet — serving sample data" }
-    return sample
-}

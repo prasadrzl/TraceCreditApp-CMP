@@ -52,8 +52,7 @@ class FakeReputationRepository : ReputationRepository {
 
 class FakeLendingRepository : LendingRepository {
     override fun position(wallet: Address): Flow<LpPosition> = flow { emit(SampleData.lpPosition) }
-    override fun yieldSeries(days: Int): Flow<List<Pair<Float, Float>>> =
-        flow { emit(SampleData.yieldSeries.takeLast(days)) }
+    override fun yieldSeries(days: Int): Flow<List<YieldBar>> = flow { emit(SampleData.yieldSeries.takeLast(days)) }
     override fun transactions(wallet: Address): Flow<List<LpTransaction>> =
         flow { emit(SampleData.lpTransactions) }
     override fun vaultTerms(): Flow<VaultTerms> = flow { emit(SampleData.vaultTerms) }
