@@ -4,6 +4,11 @@ package credit.trace.data.repository
 
 import credit.trace.chain.Usdc
 import credit.trace.data.AtRiskDto
+import credit.trace.data.DecayEntryDto
+import credit.trace.data.DepthPointDto
+import credit.trace.data.LoanSnapshotDto
+import credit.trace.data.VaultTransactionDto
+import credit.trace.data.YieldPointDto
 import credit.trace.data.LoanDto
 import credit.trace.data.PortfolioDto
 import credit.trace.data.ScoreBucketDto
@@ -154,5 +159,81 @@ class MappersTest {
         assertEquals("304160", lp.shares, "shares are shown whole")
         assertEquals(2.5, lp.poolSharePercent)
         assertEquals(Usdc.ofUnits("1"), lp.dailyYield, "365 earned over a year is 1 a day")
+    }
+
+    @Test
+    fun depth_points_scale_to_millions_as_parallel_series() {
+        val depth = listOf(
+            DepthPointDto("2026-06-09T00:00:00Z", "50986730.00", "37608241.00", 7376),
+            DepthPointDto("2026-06-10T00:00:00Z", "51000000.00", "38000000.00", 7450),
+        ).toDepth(distribution = listOf(1f))
+
+        assertEquals(2, depth.supplied.size)
+        assertEquals(2, depth.borrowed.size)
+        assertEquals(50.98673f, depth.supplied[0])
+        assertEquals(38f, depth.borrowed[1])
+        assertEquals(listOf(1f), depth.distribution)
+    }
+
+    @Test
+    fun yield_series_normalises_apy_and_volume_independently() {
+        val series = listOf(
+            YieldPointDto("2026-06-11", lpApyBps = 500, borrowed = "1000"),
+            YieldPointDto("2026-06-12", lpApyBps = 1000, borrowed = "4000"),
+        ).toYieldSeries()
+
+        assertEquals(0.5f, series[0].yieldShare)
+        assertEquals(0.25f, series[0].borrowShare)
+        assertEquals(1f, series[1].yieldShare, "each axis peaks at its own maximum")
+        assertEquals(1f, series[1].borrowShare)
+        assertEquals("Jun 12", series[1].dateLabel)
+    }
+
+    @Test
+    fun a_decay_entry_that_is_expiring_carries_a_note_only_when_it_costs_points() {
+        val positive = DecayEntryDto(
+            signalType = "ON_TIME_REPAYMENT", signalSub = "On-time repayment", source = "Loan #12",
+            delta = 22, startsAt = "2026-07-01T00:00:00Z", endsAt = "2026-09-29T00:00:00Z",
+            decayDays = 90, elapsed = 0.85, daysLeft = 10, expiringSoon = true,
+        ).toDomain()
+        assertTrue(positive.atRisk)
+        assertTrue(positive.note!!.contains("22 pts"))
+        assertEquals("On-time repayment (Loan #12)", positive.signal)
+
+        val penalty = DecayEntryDto(delta = -50, daysLeft = 10, expiringSoon = true).toDomain()
+        assertTrue(penalty.atRisk)
+        assertEquals(null, penalty.note, "a penalty lifting is not a loss to warn about")
+    }
+
+    @Test
+    fun a_vault_transaction_is_a_deposit_unless_it_says_otherwise() {
+        val deposit = VaultTransactionDto("deposit", "10000.00", occurredAt = "2026-04-16T09:49:44Z").toDomain()
+        assertTrue(deposit.inbound)
+        assertEquals("Deposit", deposit.kind)
+        assertEquals(Usdc.ofUnits("10000"), deposit.amount)
+        assertEquals("\u2014", deposit.txHash, "no hash recorded is shown as a dash, not empty")
+
+        assertTrue(!VaultTransactionDto("withdraw", "1").toDomain().inbound)
+    }
+
+    @Test
+    fun debt_series_counts_a_loan_from_open_until_settled() {
+        val today = Instant.parse("2026-06-10T12:00:00Z")
+        val series = listOf(
+            // Opened day 2 of a 5-day window, still open.
+            LoanSnapshotDto("1", principal = "1000000000", status = "active", createdAt = "2026-06-07T00:00:00Z"),
+            // Opened before the window, repaid on day 3.
+            LoanSnapshotDto(
+                "2", principal = "500000000", status = "repaid",
+                dueAt = Instant.parse("2026-06-08T23:00:00Z").epochSeconds.toString(),
+                createdAt = "2026-06-01T00:00:00Z",
+            ),
+        ).toDebtSeries(days = 5, now = today)
+
+        assertEquals(5, series.size)
+        assertEquals(500f, series[0], "day 1: only the older loan")
+        assertEquals(1500f, series[1], "day 2: both")
+        assertEquals(1000f, series[3], "day 4: the repaid one has dropped off")
+        assertEquals(1000f, series[4])
     }
 }

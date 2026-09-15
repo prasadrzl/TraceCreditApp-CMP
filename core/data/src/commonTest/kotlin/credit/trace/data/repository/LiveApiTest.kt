@@ -30,7 +30,7 @@ class LiveApiTest {
     )
     private val api = ApiClient(createHttpClient(config), config)
     private val socket = ProtocolSocket(createHttpClient(config), config, CoroutineScope(Job()))
-    private val wallet = Address("0x0000000000000000000000000000001d931426bc")
+    private val wallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c")
 
     private suspend fun apiReachable(): Boolean =
         withTimeoutOrNull(8_000) {
@@ -104,9 +104,27 @@ class LiveApiTest {
         assertTrue(lending.position(wallet).first().value.raw.signum() >= 0)
         lending.vaultTerms().first()
 
-        val portfolio = ApiPortfolioRepository(cache)
+        val portfolio = ApiPortfolioRepository(cache, PositionsService(api))
         portfolio.netPosition(wallet).first()
         assertTrue(portfolio.recentActivity(wallet).first().isNotEmpty())
+    }
+
+    @Test
+    fun the_four_new_endpoints_decode() = live("new endpoints") {
+        val cache = PortfolioCache(PortfolioService(api))
+        val pool = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
+        val depth = pool.depth().first()
+        assertTrue(depth.supplied.isNotEmpty() && depth.supplied.size == depth.borrowed.size)
+
+        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache)
+        assertTrue(lending.yieldSeries(7).first().isNotEmpty())
+        assertTrue(lending.transactions(wallet).first().isNotEmpty())
+
+        val reputation = ApiReputationRepository(
+            ScoreService(api), cache, AttestationService(api), PoolConfigCache(PoolService(api)),
+            FoldSignals(), BuildReputation(),
+        )
+        assertTrue(reputation.decaySchedule(wallet).first().isNotEmpty())
     }
 
     @Test
