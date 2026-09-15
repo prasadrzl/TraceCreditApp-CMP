@@ -11,7 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.chain.ChainEnv
 import credit.trace.design.*
+import org.koin.compose.koinInject
 import credit.trace.domain.model.ActivityKind
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
@@ -56,11 +58,12 @@ fun MarketsContent(
     onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val chain = koinInject<ChainEnv>()
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
             title = "Markets",
             onBack = onBack,
-            actions = { TcBarChip("USDC · Base") },
+            actions = { TcBarChip("USDC · ${chain.label}") },
         )
         TcStatStrip(
             listOf(
@@ -106,12 +109,12 @@ fun MarketsContent(
                     TcGap(12.dp)
                     TcAreaStack(state.depth.supplied, state.depth.borrowed)
                     TcGap(8.dp)
-                    TcAxisLabels(listOf("D-29", "Today"))
+                    TcAxisLabels(state.depth.dateLabels.axisTicks(count = 4).ifEmpty { listOf("D-29", "Today") })
                     TcGap(12.dp)
                     TcLegend(
                         listOf(
-                            "Supplied ${state.stats.tvl.compact()}" to Tc.colors.success,
-                            "Borrowed ${state.stats.borrowed.compact()}" to Tc.colors.brand,
+                            "Supplied ${state.depth.latestSupplied?.millions() ?: state.stats.tvl.compact()}" to Tc.colors.success,
+                            "Borrowed ${state.depth.latestBorrowed?.millions() ?: state.stats.borrowed.compact()}" to Tc.colors.brand,
                         ),
                     )
                 }
@@ -198,6 +201,8 @@ fun MarketsContent(
     }
 }
 
+
+private fun Float.millions(): String = "$" + ((this * 100).toInt() / 100.0) + "M"
 
 /** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
 private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")

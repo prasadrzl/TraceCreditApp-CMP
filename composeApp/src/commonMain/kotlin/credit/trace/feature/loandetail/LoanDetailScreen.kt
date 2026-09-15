@@ -13,7 +13,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.chain.ChainEnv
 import credit.trace.design.*
+import org.koin.compose.koinInject
 import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
 import credit.trace.feature.UiState
@@ -61,6 +63,7 @@ fun LoanDetailContent(
     val loan = state.loan
     val accrual = loan.accrual
 
+    val chain = koinInject<ChainEnv>()
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
             title = "Loan ${loan.id}",
@@ -74,7 +77,7 @@ fun LoanDetailContent(
                 TcGap(11.dp)
                 TcKeyValueRow("Opened", accrual?.openedAtLabel ?: loan.openedLabel)
                 TcGap(11.dp)
-                TcKeyValueRow("Network", "Base")
+                TcKeyValueRow("Network", chain.label)
                 TcGap(11.dp)
                 TcKeyValueRow(
                     "Deadline", "",
@@ -145,7 +148,7 @@ fun LoanDetailContent(
                         "Credit used",
                         "${state.credit.used.whole()} / ${state.credit.limit.whole()}",
                     )
-                    TcKeyValueRow("Network", "Base")
+                    TcKeyValueRow("Network", chain.label)
                     TcKeyValueRow("Open tx", loan.openTxHash ?: "—", valueColor = Tc.colors.brand)
                 }
             }
