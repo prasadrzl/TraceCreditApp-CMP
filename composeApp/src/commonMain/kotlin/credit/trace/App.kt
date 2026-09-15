@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.Tc
 import credit.trace.design.TcCard
 import credit.trace.design.TcTheme
@@ -39,12 +37,15 @@ import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
 import credit.trace.feature.tx.TxSheetHost
-import credit.trace.feature.tx.rememberTxSheetState
+import credit.trace.feature.tx.TxViewModel
+import credit.trace.nav.NavigationViewModel
 import credit.trace.nav.OverflowDestination
+import credit.trace.nav.Route
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Root composable, shared by Android and iOS.
@@ -60,92 +61,67 @@ import credit.trace.ui.TcScreenScaffold
 @Composable
 fun App() {
     TcTheme {
-        var onboarded by rememberSaveable { mutableStateOf(true) }
-        var tab by rememberSaveable { mutableStateOf(TopLevelTab.HOME.ordinal) }
-        var overflow by rememberSaveable { mutableStateOf<String?>(null) }
-        var openLoan by rememberSaveable { mutableStateOf<String?>(null) }
-        var overflowSheet by rememberSaveable { mutableStateOf(false) }
-        val txSheet = rememberTxSheetState()
+        val navigation: NavigationViewModel = koinViewModel()
+        val txViewModel: TxViewModel = koinViewModel()
+        val state by navigation.state.collectAsStateWithLifecycle()
 
+        // Neither screen until the session has been checked, or onboarding would flash.
+        val onboarded = state.onboarded ?: return@TcTheme
         if (!onboarded) {
-            OnboardingScreen(onDone = { onboarded = true })
+            OnboardingScreen(onDone = navigation::completeOnboarding)
             return@TcTheme
         }
-
-        val selected = TopLevelTab.entries[tab]
-        val pushed = openLoan != null || overflow != null
 
         // One navigation contract, handed to every screen. Every destination the design set links
         // to resolves here — a link with nowhere to go would show up as an unused field.
         val nav = ScreenNav(
-            toTab = { openLoan = null; overflow = null; tab = it.ordinal },
-            toOverflow = { openLoan = null; overflow = it.name },
-            toLoan = { openLoan = it },
-            openSheet = { txSheet.value = it },
-            openMore = { overflowSheet = true },
+            toTab = navigation::selectTab,
+            toOverflow = { navigation.push(it.route) },
+            toLoan = navigation::openLoan,
+            openSheet = txViewModel::open,
+            openMore = navigation::openMore,
         )
 
         Box(Modifier.fillMaxSize()) {
             TcScreenScaffold(
-                bottomBar = {
-                    // Pushed screens keep the tab bar so the user is never stranded.
-                    TcBottomBar(selected, onSelect = { newTab ->
-                        openLoan = null
-                        overflow = null
-                        tab = newTab.ordinal
-                    })
-                },
+                // Pushed screens keep the tab bar so the user is never stranded.
+                bottomBar = { TcBottomBar(state.tab, onSelect = navigation::selectTab) },
                 stickyAction = {
                     // Only the two money flows carry a sticky CTA, and only when they're on top.
                     // Each reads the same ViewModel as the screen above it, so the button always
                     // quotes the amount actually in the field.
-                    if (!pushed) {
-                        when (selected) {
-                            TopLevelTab.BORROW -> BorrowStickyAction(onOpenSheet = { txSheet.value = it })
-                            TopLevelTab.LEND -> LendStickyAction(onOpenSheet = { txSheet.value = it })
-                            else -> Unit
-                        }
-                    } else {
-                        openLoan?.let { id -> RepayStickyAction(id, onOpenSheet = { txSheet.value = it }) }
+                    when {
+                        state.openLoanId != null -> RepayStickyAction(state.openLoanId!!, onOpenSheet = txViewModel::open)
+                        state.isPushed -> Unit
+                        state.tab == TopLevelTab.BORROW -> BorrowStickyAction(onOpenSheet = txViewModel::open)
+                        state.tab == TopLevelTab.LEND -> LendStickyAction(onOpenSheet = txViewModel::open)
                     }
                 },
             ) {
                 val modifier = Modifier.fillMaxSize()
-                when {
-                    openLoan != null -> LoanDetailScreen(openLoan!!, modifier, onBack = { openLoan = null })
-
-                    overflow != null -> when (overflow) {
-                        OverflowDestination.MARKETS.name -> MarketsScreen(modifier, onBack = { overflow = null })
-                        OverflowDestination.HISTORY.name -> HistoryScreen(
-                            modifier,
-                            onBack = { overflow = null },
-                            onOpenLoan = { openLoan = it },
-                        )
-                        OverflowDestination.LIQUIDATIONS.name -> LiquidationsScreen(modifier, onBack = { overflow = null })
-                        OverflowDestination.GALLERY.name -> GalleryScreen(modifier) { overflow = null }
-                        else -> ScoreHistoryScreen(modifier, onBack = { overflow = null })
-                    }
-
-                    else -> when (selected) {
-                        TopLevelTab.HOME -> HomeScreen(modifier, nav)
-                        TopLevelTab.BORROW -> BorrowScreen(modifier, nav)
-                        TopLevelTab.LEND -> LendScreen(modifier, nav)
-                        TopLevelTab.REPUTATION -> ReputationScreen(modifier, nav)
-                        TopLevelTab.PORTFOLIO -> PortfolioScreen(modifier, nav)
-                    }
+                when (val route = state.pushed ?: state.tab.route) {
+                    is Route.LoanDetail -> LoanDetailScreen(route.loanId, modifier, onBack = navigation::back)
+                    Route.Markets -> MarketsScreen(modifier, onBack = navigation::back)
+                    Route.History -> HistoryScreen(modifier, onBack = navigation::back, onOpenLoan = navigation::openLoan)
+                    Route.Liquidations -> LiquidationsScreen(modifier, onBack = navigation::back)
+                    Route.ScoreHistory -> ScoreHistoryScreen(modifier, onBack = navigation::back)
+                    Route.Gallery -> GalleryScreen(modifier) { navigation.back() }
+                    Route.Home -> HomeScreen(modifier, nav)
+                    Route.Borrow -> BorrowScreen(modifier, nav)
+                    Route.Lend -> LendScreen(modifier, nav)
+                    Route.Reputation -> ReputationScreen(modifier, nav)
+                    Route.Portfolio -> PortfolioScreen(modifier, nav)
+                    Route.Onboarding -> Unit
                 }
             }
 
             // One host for every transaction sheet, as tx-modal-provider.tsx is on the web.
-            TxSheetHost(txSheet)
+            TxSheetHost(txViewModel)
 
-            if (overflowSheet) {
+            if (state.moreOpen) {
                 OverflowSheet(
-                    onDismiss = { overflowSheet = false },
-                    onSelect = {
-                        overflowSheet = false
-                        overflow = it.name
-                    },
+                    onDismiss = navigation::closeMore,
+                    onSelect = { navigation.push(it.route) },
                 )
             }
         }

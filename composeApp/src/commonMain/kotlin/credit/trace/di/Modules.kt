@@ -53,6 +53,7 @@ import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.feature.borrow.BorrowViewModel
 import credit.trace.feature.onboarding.OnboardingViewModel
 import credit.trace.feature.tx.TxViewModel
+import credit.trace.nav.NavigationViewModel
 import credit.trace.feature.history.HistoryViewModel
 import credit.trace.feature.home.HomeViewModel
 import credit.trace.feature.lend.LendViewModel
@@ -181,6 +182,7 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
  * rather than the graph, so it is passed as a parameter at the call site.
  */
 val viewModelModule = module {
+    viewModelOf(::NavigationViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModel { TxViewModel(get(), get(), get()) }
