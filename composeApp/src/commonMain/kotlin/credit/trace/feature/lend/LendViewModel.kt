@@ -4,6 +4,8 @@ import credit.trace.domain.model.LpPosition
 import credit.trace.domain.model.LpTransaction
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.TierTerms
+import credit.trace.domain.model.YieldBar
+import credit.trace.feature.toDollars
 import credit.trace.domain.model.VaultTerms
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.PoolRepository
@@ -23,9 +25,15 @@ data class LendUiState(
     val terms: VaultTerms,
     val stats: PoolStats,
     val transactions: List<LpTransaction>,
-    val yieldSeries: List<Pair<Float, Float>>,
+    val yieldSeries: List<YieldBar>,
     val tierTerms: List<TierTerms>,
 ) {
+    /** Mean LP APY over the series, as basis points. */
+    val averageApyBps: Int get() = if (yieldSeries.isEmpty()) 0 else yieldSeries.sumOf { it.apyBps } / yieldSeries.size
+
+    /** What the position earns per day at the average APY. */
+    val dailyYieldAtAverage: Double get() = position.value.toDollars() * averageApyBps / 10_000.0 / 365
+
     /** Borrow rates run from the top tier's to the bottom tier's. */
     val borrowAprRange: String
         get() {

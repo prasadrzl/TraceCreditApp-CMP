@@ -25,8 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.chain.ChainEnv
 import credit.trace.design.*
+import org.koin.compose.koinInject
 import credit.trace.feature.UiState
+import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.money
@@ -79,12 +82,13 @@ fun LendContent(
     val depositing = mode == 0
     val amountValue = amount.toDoubleOrNull() ?: 0.0
 
+    val chain = koinInject<ChainEnv>()
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
             title = "Lend",
             subtitle = "Deposit USDC and earn yield from borrower interest",
             // Tinted for the dark band — successSubtle is a light-ground colour and vanishes here.
-            actions = { TcBarChip("ERC-4626 · Base") },
+            actions = { TcBarChip("ERC-4626 · ${chain.label}") },
         )
 
         TcScreenBody {
@@ -260,24 +264,30 @@ fun LendContent(
 
             // ── 7-day yield and volume ───────────────────────────────────────
             TcCard {
-                TcCardHeader("7-day yield & volume")
+                TcCardHeader("${state.yieldSeries.size}-day yield & volume")
                 TcGap(14.dp)
                 TcGroupedBars(
-                    state.yieldSeries,
+                    state.yieldSeries.map { it.yieldShare to it.borrowShare },
                     height = 110.dp,
                     firstColor = Tc.colors.success,
                     secondColor = Tc.colors.brand,
                 )
                 TcGap(8.dp)
-                TcAxisLabels(yieldAxisLabels)
+                TcAxisLabels(state.yieldSeries.map { it.dateLabel }.axisTicks(count = 7))
                 TcGap(12.dp)
                 TcLegend(listOf("Daily yield" to Tc.colors.success, "Borrow volume" to Tc.colors.brand))
                 TcGap(12.dp)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
                 TcGap(12.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("7-day avg yield: $1.18/day", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
-                    Text("Annualised: $431/yr", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
+                    Text(
+                        "${state.yieldSeries.size}-day avg APY: ${state.averageApyBps.bpsPercent(2)}",
+                        style = Tc.type.numericMicro, color = Tc.colors.inkSecondary,
+                    )
+                    Text(
+                        "≈ ${money(state.dailyYieldAtAverage)}/day",
+                        style = Tc.type.numericMicro, color = Tc.colors.inkSecondary,
+                    )
                 }
             }
 
@@ -321,7 +331,6 @@ private fun poolShareAfter(state: LendUiState, amount: Double): String {
 
 /** Quick-amount chips and axis ticks: UI copy, so they sit with the screen, not in the domain. */
 private val lendPresets = listOf("500", "1000", "5000", "10000")
-private val yieldAxisLabels = listOf("May 17", "18", "19", "20", "21", "22", "23")
 
 @Composable
 private fun MiniTile(
