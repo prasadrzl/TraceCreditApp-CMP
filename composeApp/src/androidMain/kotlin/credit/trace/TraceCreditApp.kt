@@ -25,7 +25,7 @@ class TraceCreditApp : Application() {
                     dataSource = DataSource.API,
                     // Seeded until the wallet connector lands; wallet-scoped screens need an address.
                     walletProjectId = BuildConfig.WALLETCONNECT_PROJECT_ID,
-                    devWallet = Address("0x0000000000000000000000000000001d931426bc"),
+                    devWallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c"),
                 ),
             )
         }.koin.get<AppLifecycle>().start()

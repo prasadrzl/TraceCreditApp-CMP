@@ -162,7 +162,7 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
             single { ApiLoanRepository(get(), get(), get(), get(), get()) } bind LoanRepository::class
             single { ApiReputationRepository(get(), get(), get(), get(), get(), get()) } bind ReputationRepository::class
             single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
-            single { ApiPortfolioRepository(get()) } bind PortfolioRepository::class
+            single { ApiPortfolioRepository(get(), get()) } bind PortfolioRepository::class
             single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
             // One instance behind two interfaces: reading the address and changing it.
             // `binds`, not two `single { get<...>() }` definitions — those resolve into
