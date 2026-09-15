@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.feature.glyph
+import credit.trace.feature.tone
 import credit.trace.domain.model.SignalKind
 import credit.trace.domain.usecase.BorrowRejection
 import credit.trace.feature.UiState
@@ -292,22 +294,7 @@ private val borrowPresets = listOf(
     BorrowPreset("Max", "max"),
 )
 
-private fun SignalKind.glyph(): String = when (this) {
-    SignalKind.REPAYMENT -> "\u2713"
-    SignalKind.ATTESTATION -> "\u21c4"
-    SignalKind.GOVERNANCE -> "\u25ae"
-    SignalKind.HOLDINGS, SignalKind.STAKE -> "\u25c8"
-    SignalKind.WALLET_AGE -> "\u25f7"
-    SignalKind.PENALTY -> "!"
-    SignalKind.DECAY -> "\u2193"
-}
 
-private fun SignalKind.tone(): TcTone = when (this) {
-    SignalKind.REPAYMENT -> TcTone.SUCCESS
-    SignalKind.PENALTY -> TcTone.DANGER
-    SignalKind.DECAY -> TcTone.WARNING
-    else -> TcTone.BRAND
-}
 
 
 /** The rule is domain's; how it reads is the screen's. */

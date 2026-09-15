@@ -41,15 +41,16 @@ import credit.trace.design.TcTierChip
 import credit.trace.design.TcTone
 import credit.trace.design.TcTripleStat
 import credit.trace.design.TcUtilisationRail
-import credit.trace.domain.model.ActivityKind
 import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
 import credit.trace.feature.axisTicks
 import credit.trace.feature.compact
+import credit.trace.feature.glyph
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.tone
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.ui.TcOverflowAction
@@ -369,18 +370,4 @@ private fun PoolStats.utilisationLabel(): String {
     return "$whole.$frac%"
 }
 
-private fun ActivityKind.glyph(): String = when (this) {
-    ActivityKind.REPAID -> "\u2713"
-    ActivityKind.BORROWED -> "\u2193"
-    ActivityKind.DEPOSITED -> "\u2191"
-    ActivityKind.WITHDRAWN -> "\u2193"
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
-    ActivityKind.ATTESTATION -> "\u21c4"
-}
 
-private fun ActivityKind.tone(): TcTone = when (this) {
-    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
-    ActivityKind.BORROWED -> TcTone.BRAND
-    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
-}

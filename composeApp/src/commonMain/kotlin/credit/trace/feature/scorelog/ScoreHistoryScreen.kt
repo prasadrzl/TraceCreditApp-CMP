@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.feature.glyph
+import credit.trace.feature.tone
 import credit.trace.feature.UiState
-import credit.trace.feature.reputation.glyph
-import credit.trace.feature.reputation.tone
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton

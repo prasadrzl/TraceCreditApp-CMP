@@ -1,31 +1,50 @@
 package credit.trace.feature.markets
 
-import credit.trace.domain.model.Tier
-
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
-import credit.trace.design.*
-import org.koin.compose.koinInject
-import credit.trace.domain.model.ActivityKind
+import credit.trace.design.Tc
+import credit.trace.design.TcAreaStack
+import credit.trace.design.TcAxisLabels
+import credit.trace.design.TcCard
+import credit.trace.design.TcCardHeader
+import credit.trace.design.TcGap
+import credit.trace.design.TcGroupedBars
+import credit.trace.design.TcHistogram
+import credit.trace.design.TcIconRow
+import credit.trace.design.TcLegend
+import credit.trace.design.TcRateCurve
+import credit.trace.design.TcScrubReadout
+import credit.trace.design.TcSegmentedControl
+import credit.trace.design.TcTone
+import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
-import credit.trace.feature.bpsPercent
 import credit.trace.feature.axisTicks
+import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
+import credit.trace.feature.glyph
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.tone
 import credit.trace.feature.whole
-import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcBarChip
+import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatStrip
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -207,17 +226,4 @@ private fun Float.millions(): String = "$" + ((this * 100).toInt() / 100.0) + "M
 /** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
 private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
 
-private fun ActivityKind.glyph(): String = when (this) {
-    ActivityKind.REPAID -> "\u2713"
-    ActivityKind.BORROWED, ActivityKind.WITHDRAWN -> "\u2193"
-    ActivityKind.DEPOSITED -> "\u2191"
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
-    ActivityKind.ATTESTATION -> "\u21c4"
-}
 
-private fun ActivityKind.tone(): TcTone = when (this) {
-    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
-    ActivityKind.BORROWED -> TcTone.BRAND
-    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
-}

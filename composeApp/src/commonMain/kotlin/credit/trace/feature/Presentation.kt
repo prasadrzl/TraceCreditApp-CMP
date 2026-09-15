@@ -4,8 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import credit.trace.design.TcLoanCard
 import credit.trace.design.TcTone
+import credit.trace.domain.model.ActivityKind
 import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
+import credit.trace.domain.model.SignalKind
 
 /**
  * One loan, rendered the same way everywhere.
@@ -48,4 +50,39 @@ fun LoanState.tone(): TcTone = when (this) {
     LoanState.GRACE -> TcTone.WARNING
     LoanState.REPAID -> TcTone.NEUTRAL
     LoanState.DEFAULTED, LoanState.LIQUIDATED -> TcTone.DANGER
+}
+
+// Domain enums to glyph and tone. Stated once so screens cannot disagree about what a
+// penalty looks like.
+
+fun ActivityKind.glyph(): String = when (this) {
+    ActivityKind.REPAID -> "\u2713"
+    ActivityKind.BORROWED, ActivityKind.WITHDRAWN -> "\u2193"
+    ActivityKind.DEPOSITED -> "\u2191"
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
+    ActivityKind.ATTESTATION -> "\u21c4"
+}
+
+fun ActivityKind.tone(): TcTone = when (this) {
+    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
+    ActivityKind.BORROWED -> TcTone.BRAND
+    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
+    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
+}
+
+fun SignalKind.glyph(): String = when (this) {
+    SignalKind.REPAYMENT -> "\u2713"
+    SignalKind.ATTESTATION -> "\u21c4"
+    SignalKind.GOVERNANCE -> "\u25ae"
+    SignalKind.HOLDINGS, SignalKind.STAKE -> "\u25c8"
+    SignalKind.WALLET_AGE -> "\u25f7"
+    SignalKind.PENALTY -> "!"
+    SignalKind.DECAY -> "\u2193"
+}
+
+fun SignalKind.tone(): TcTone = when (this) {
+    SignalKind.REPAYMENT -> TcTone.SUCCESS
+    SignalKind.PENALTY -> TcTone.DANGER
+    SignalKind.DECAY -> TcTone.WARNING
+    else -> TcTone.BRAND
 }

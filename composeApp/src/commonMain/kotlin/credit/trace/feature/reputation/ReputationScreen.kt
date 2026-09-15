@@ -1,18 +1,14 @@
 package credit.trace.feature.reputation
 
-import credit.trace.domain.model.Tier
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,9 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,19 +24,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import credit.trace.design.*
+import credit.trace.design.Tc
+import credit.trace.design.TcArcGauge
+import credit.trace.design.TcAxisLabels
+import credit.trace.design.TcCard
+import credit.trace.design.TcCardHeader
+import credit.trace.design.TcGap
+import credit.trace.design.TcGradientRail
+import credit.trace.design.TcIconRow
+import credit.trace.design.TcInsetPanel
+import credit.trace.design.TcKeyValueRow
+import credit.trace.design.TcLineChart
+import credit.trace.design.TcProgressRail
+import credit.trace.design.TcSectionLink
+import credit.trace.design.TcSignalBar
+import credit.trace.design.TcStateChip
+import credit.trace.design.TcSubTabBar
+import credit.trace.design.TcTierChip
+import credit.trace.design.TcTone
+import credit.trace.design.TcTripleStat
+import credit.trace.design.toneColors
 import credit.trace.domain.model.Attestation
 import credit.trace.domain.model.AttestationStatus
 import credit.trace.domain.model.DecayEntry
 import credit.trace.domain.model.ScoreEvent
-import credit.trace.domain.model.SignalKind
+import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
-import credit.trace.feature.money
+import credit.trace.feature.glyph
 import credit.trace.feature.signedPoints
-import credit.trace.feature.toChartPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.toChartPoints
+import credit.trace.feature.tone
 import credit.trace.feature.whole
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
@@ -515,19 +528,4 @@ private fun AttestationStatus.tone(): TcTone = when (this) {
     AttestationStatus.ABSENT -> TcTone.NEUTRAL
 }
 
-internal fun SignalKind.glyph(): String = when (this) {
-    SignalKind.REPAYMENT -> "\u2713"
-    SignalKind.ATTESTATION -> "\u21c4"
-    SignalKind.GOVERNANCE -> "\u25ae"
-    SignalKind.HOLDINGS, SignalKind.STAKE -> "\u25c8"
-    SignalKind.WALLET_AGE -> "\u25f7"
-    SignalKind.PENALTY -> "!"
-    SignalKind.DECAY -> "\u2193"
-}
 
-internal fun SignalKind.tone(): TcTone = when (this) {
-    SignalKind.REPAYMENT -> TcTone.SUCCESS
-    SignalKind.PENALTY -> TcTone.DANGER
-    SignalKind.DECAY -> TcTone.WARNING
-    else -> TcTone.BRAND
-}

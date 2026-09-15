@@ -12,31 +12,50 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import credit.trace.design.*
-import credit.trace.domain.model.ActivityKind
-import credit.trace.domain.model.LoanState
+import credit.trace.design.Tc
+import credit.trace.design.TcAlertBanner
+import credit.trace.design.TcArcGauge
+import credit.trace.design.TcAreaChart
+import credit.trace.design.TcAxisLabels
+import credit.trace.design.TcButton
+import credit.trace.design.TcCard
+import credit.trace.design.TcCardHeader
+import credit.trace.design.TcGap
+import credit.trace.design.TcGradientRail
+import credit.trace.design.TcIconRow
+import credit.trace.design.TcLegend
+import credit.trace.design.TcOutlineButton
+import credit.trace.design.TcProgressRail
+import credit.trace.design.TcScrubReadout
+import credit.trace.design.TcSectionLink
+import credit.trace.design.TcStatChip
+import credit.trace.design.TcTapTarget
+import credit.trace.design.TcTierChip
+import credit.trace.design.TcTone
+import credit.trace.design.toneColors
 import credit.trace.feature.TcLoanRow
 import credit.trace.feature.UiState
+import credit.trace.feature.glyph
 import credit.trace.feature.money
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
-import credit.trace.feature.whole
+import credit.trace.feature.tone
 import credit.trace.feature.tx.TxSheetState
+import credit.trace.feature.whole
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
@@ -398,20 +417,3 @@ private fun PillButton(label: String, tone: TcTone, filled: Boolean, onClick: ()
 }
 
 
-// ── Presentation mapping ──────────────────────────────────────────────────────
-
-private fun ActivityKind.glyph(): String = when (this) {
-    ActivityKind.REPAID -> "\u2713"
-    ActivityKind.BORROWED -> "\u2193"
-    ActivityKind.DEPOSITED -> "\u2191"
-    ActivityKind.WITHDRAWN -> "\u2193"
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
-    ActivityKind.ATTESTATION -> "\u21c4"
-}
-
-private fun ActivityKind.tone(): TcTone = when (this) {
-    ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS
-    ActivityKind.BORROWED -> TcTone.BRAND
-    ActivityKind.WITHDRAWN -> TcTone.NEUTRAL
-    ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> TcTone.DANGER
-}
