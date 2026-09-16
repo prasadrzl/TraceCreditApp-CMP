@@ -5,4 +5,28 @@ plugins {
     alias(libs.plugins.kotlin.serialization)  apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler)      apply false
+    // Applied here so :koverHtmlReport aggregates every module; each module applies it too.
+    alias(libs.plugins.kover)
+}
+
+// One report across the whole app: every module that applies Kover feeds this.
+dependencies {
+    kover(projects.composeApp)
+    kover(projects.core.domain)
+    kover(projects.core.data)
+    kover(projects.core.chain)
+    kover(projects.core.wallet)
+    kover(projects.core.design)
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // Generated and framework glue, not logic.
+                classes("*.BuildConfig", "*ComposableSingletons*", "*_Factory", "*.di.*")
+                annotatedBy("androidx.compose.runtime.Composable")
+            }
+        }
+    }
 }
