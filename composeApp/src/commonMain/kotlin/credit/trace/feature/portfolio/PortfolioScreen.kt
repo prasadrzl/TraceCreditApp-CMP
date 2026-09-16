@@ -87,11 +87,7 @@ fun PortfolioScreen(
 }
 
 @Composable
-fun PortfolioContent(
-    state: PortfolioUiState,
-    nav: ScreenNav = ScreenNav(),
-    modifier: Modifier = Modifier,
-) {
+fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
             title = "Portfolio",
@@ -122,10 +118,32 @@ fun PortfolioContent(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PositionTile("LP position", state.position.value.money(), "${state.position.netApyBps / 100.0}% APY", Tc.colors.surface)
-                    PositionTile("Outstanding debt", "−" + state.net.debt.whole(), "${state.activeLoans.size} active loans", Tc.colors.dangerSubtle, Tc.colors.danger)
-                    PositionTile("Pending yield", state.position.pendingYield.money(), "est. ${state.position.dailyYield.money()} / day", Tc.colors.successSubtle, Tc.colors.success)
-                    PositionTile("SBT stake locked", state.reputation.sbt.stake.whole(), "${state.reputation.sbt.unlockDelayDays}-day unlock delay", Tc.colors.surface)
+                    PositionTile(
+                        "LP position",
+                        state.position.value.money(),
+                        "${state.position.netApyBps / 100.0}% APY",
+                        Tc.colors.surface,
+                    )
+                    PositionTile(
+                        "Outstanding debt",
+                        "−" + state.net.debt.whole(),
+                        "${state.activeLoans.size} active loans",
+                        Tc.colors.dangerSubtle,
+                        Tc.colors.danger,
+                    )
+                    PositionTile(
+                        "Pending yield",
+                        state.position.pendingYield.money(),
+                        "est. ${state.position.dailyYield.money()} / day",
+                        Tc.colors.successSubtle,
+                        Tc.colors.success,
+                    )
+                    PositionTile(
+                        "SBT stake locked",
+                        state.reputation.sbt.stake.whole(),
+                        "${state.reputation.sbt.unlockDelayDays}-day unlock delay",
+                        Tc.colors.surface,
+                    )
                 }
             }
 
@@ -144,12 +162,17 @@ fun PortfolioContent(
                     "Health",
                     if (state.reputation.history.defaults == 0) "Good" else "At risk",
                     valueTone = if (state.reputation.history.defaults == 0) TcTone.SUCCESS else TcTone.DANGER,
-                    sub = "${state.reputation.history.defaults} defaults · ${state.reputation.history.repaidOnTime} repaid",
+                    sub = "${state.reputation.history.defaults} defaults · " +
+                        "${state.reputation.history.repaidOnTime} repaid",
                 )
                 state.urgentLoan?.let {
                     TcStatChip("Urgent", "1 loan", sub = "Grace · ${it.remainingLabel}", emphasised = true)
                 }
-                TcStatChip("Next limit up", "${state.credit.limitIncreaseDays}d", sub = "${state.reputation.tier.label} · 60-day lockup")
+                TcStatChip(
+                    "Next limit up",
+                    "${state.credit.limitIncreaseDays}d",
+                    sub = "${state.reputation.tier.label} · 60-day lockup",
+                )
             }
 
             // ── Grace period alert ───────────────────────────────────────────
@@ -181,7 +204,9 @@ fun PortfolioContent(
                     state.closedLoans.take(2).forEach { loan -> TcLoanRow(loan, onClick = { nav.toLoan(loan.id) }) }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all ${state.reputation.history.loansTotal} loans") { nav.toOverflow(OverflowDestination.HISTORY) }
+                TcSectionLink("View all ${state.reputation.history.loansTotal} loans") {
+                    nav.toOverflow(OverflowDestination.HISTORY)
+                }
             }
 
             // ── Net position over time ───────────────────────────────────────
@@ -242,9 +267,28 @@ fun PortfolioContent(
                 )
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PositionTile("Net APY", "${state.position.netApyBps / 100.0}%", null, Tc.colors.surface, Tc.colors.success, Modifier.weight(1f))
-                    PositionTile("Daily yield", state.position.dailyYield.money(), null, Tc.colors.surface, modifier = Modifier.weight(1f))
-                    PositionTile("Pending", state.position.pendingYield.money(), null, Tc.colors.surface, modifier = Modifier.weight(1f))
+                    PositionTile(
+                        "Net APY",
+                        "${state.position.netApyBps / 100.0}%",
+                        null,
+                        Tc.colors.surface,
+                        Tc.colors.success,
+                        Modifier.weight(1f),
+                    )
+                    PositionTile(
+                        "Daily yield",
+                        state.position.dailyYield.money(),
+                        null,
+                        Tc.colors.surface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    PositionTile(
+                        "Pending",
+                        state.position.pendingYield.money(),
+                        null,
+                        Tc.colors.surface,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -261,7 +305,9 @@ fun PortfolioContent(
                         },
                         Modifier.weight(1f),
                     )
-                    TcButton("Deposit more", { nav.toTab(TopLevelTab.LEND) }, Modifier.weight(1f), tone = TcTone.SUCCESS)
+                    TcButton("Deposit more", {
+                        nav.toTab(TopLevelTab.LEND)
+                    }, Modifier.weight(1f), tone = TcTone.SUCCESS)
                 }
             }
 
@@ -269,7 +315,10 @@ fun PortfolioContent(
             TcCard {
                 TcCardHeader("Reputation snapshot")
                 TcGap(14.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TcArcGauge(
                         score = state.reputation.score,
                         size = 104.dp,
@@ -289,7 +338,11 @@ fun PortfolioContent(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                            Text("To ${state.reputation.tier.next?.label ?: "the top"}", style = Tc.type.caption, color = Tc.colors.inkSecondary)
+                            Text(
+                                "To ${state.reputation.tier.next?.label ?: "the top"}",
+                                style = Tc.type.caption,
+                                color = Tc.colors.inkSecondary,
+                            )
                             Text(
                                 "+${state.reputation.pointsToNextTier} pts needed",
                                 style = Tc.type.numericCaption,
@@ -297,7 +350,10 @@ fun PortfolioContent(
                             )
                         }
                         TcGradientRail(fraction = state.reputation.tierProgress, height = 6.dp, showMarker = false)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             TcTierChip(state.reputation.tier, compact = true)
                             Text(
                                 "30d change ${state.reputation.change30d.signedPoints()}",
@@ -321,7 +377,12 @@ fun PortfolioContent(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.width(112.dp))
+                            Text(
+                                label,
+                                style = Tc.type.caption,
+                                color = Tc.colors.ink,
+                                modifier = Modifier.width(112.dp),
+                            )
                             TcProgressRail(
                                 progress = magnitude,
                                 modifier = Modifier.weight(1f),
@@ -398,11 +459,14 @@ private fun PillButton(label: String, tone: TcTone, filled: Boolean, onClick: ()
             .clip(shape)
             .background(if (filled) fg else androidx.compose.ui.graphics.Color.Transparent)
             .then(
-                if (filled) Modifier
-                else Modifier.border(
-                    BorderStroke(1.dp, fg.copy(alpha = 0.4f)),
-                    shape,
-                ),
+                if (filled) {
+                    Modifier
+                } else {
+                    Modifier.border(
+                        BorderStroke(1.dp, fg.copy(alpha = 0.4f)),
+                        shape,
+                    )
+                },
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -415,5 +479,3 @@ private fun PillButton(label: String, tone: TcTone, filled: Boolean, onClick: ()
         )
     }
 }
-
-

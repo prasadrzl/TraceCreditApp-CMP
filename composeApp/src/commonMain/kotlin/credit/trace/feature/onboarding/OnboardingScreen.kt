@@ -1,26 +1,23 @@
 package credit.trace.feature.onboarding
 
-import credit.trace.domain.model.Tier
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.domain.model.Tier
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -222,7 +219,7 @@ private fun StakeAndMint() {
     TcCard {
         TcInsetPanel {
             TcKeyValueRow("Stake amount", "50.00 USDC")
-            TcKeyValueRow("Wallet balance", walletBalance)
+            TcKeyValueRow("Wallet balance", WALLET_BALANCE)
             TcKeyValueRow("Unlock delay", "30 days")
             TcKeyValueRow("Starting tier", "", trailing = { TcTierChip(Tier.BRONZE, compact = true) })
             TcKeyValueRow("Starting limit", "$0")
@@ -246,7 +243,10 @@ private fun Success() {
                 contentAlignment = Alignment.Center,
             ) { Text("✓", style = Tc.type.gaugeValue, color = Tc.colors.success) }
             Text("Your SBT is live", style = Tc.type.screenTitle, color = Tc.colors.ink)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
                 Column(
                     Modifier.size(104.dp).clip(RoundedCornerShape(22.dp)).background(Tc.colors.brandSubtle),
                     verticalArrangement = Arrangement.Center,
@@ -271,7 +271,6 @@ private fun Success() {
         }
     }
 }
-
 
 // ── Onboarding copy ───────────────────────────────────────────────────────────
 // Marketing copy and the wallet list, not protocol data — so it lives with the screen that says
@@ -308,4 +307,4 @@ private val successNextSteps = listOf(
  * Onboarding runs before any repository has a wallet to query, so this is the one figure in the
  * app that legitimately has no source yet.
  */
-private const val walletBalance = "3,847.21 USDC"
+private const val WALLET_BALANCE = "3,847.21 USDC"

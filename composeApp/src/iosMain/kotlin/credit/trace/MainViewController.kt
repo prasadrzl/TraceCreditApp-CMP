@@ -1,11 +1,11 @@
 package credit.trace
 
 import androidx.compose.ui.window.ComposeUIViewController
+import credit.trace.chain.Address
 import credit.trace.chain.ChainEnv
 import credit.trace.data.ApiConfig
-import credit.trace.di.IosBridges
-import credit.trace.chain.Address
 import credit.trace.di.DataSource
+import credit.trace.di.IosBridges
 import credit.trace.di.OptimismSepoliaContracts
 import credit.trace.di.appModules
 import credit.trace.wallet.WalletBridge
@@ -38,19 +38,18 @@ private fun startKoinOnce() {
     koinStarted = true
     startKoin {
         modules(
-                appModules(
-                    config = ApiConfig.localDev("127.0.0.1"),
-                    env = ChainEnv.OPTIMISM_SEPOLIA,
-                    contracts = OptimismSepoliaContracts,
-                    dataSource = DataSource.API,
-                    // Seeded until the wallet connector lands; wallet-scoped screens need an address.
-                    walletProjectId = reownProjectId(),
-                    devWallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c"),
-                ),
-            )
+            appModules(
+                config = ApiConfig.localDev("127.0.0.1"),
+                env = ChainEnv.OPTIMISM_SEPOLIA,
+                contracts = OptimismSepoliaContracts,
+                dataSource = DataSource.API,
+                // Seeded until the wallet connector lands; wallet-scoped screens need an address.
+                walletProjectId = reownProjectId(),
+                devWallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c"),
+            ),
+        )
     }.koin.get<AppLifecycle>().start()
 }
-
 
 /** REOWN_PROJECT_ID from Config.xcconfig, surfaced through Info.plist. */
 private fun reownProjectId(): String =

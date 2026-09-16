@@ -63,12 +63,8 @@ sealed interface TxSheetState {
      * Not dismissable — the user is away in their wallet and may return to a killed process.
      * Carries the success it resolves to, so the outcome describes the transaction that ran.
      */
-    data class Pending(
-        val label: String,
-        val txHash: String,
-        val step: PendingStep,
-        val success: Success,
-    ) : TxSheetState
+    data class Pending(val label: String, val txHash: String, val step: PendingStep, val success: Success) :
+        TxSheetState
     data class Success(val title: String, val detail: String, val scoreDelta: Int?, val txHash: String) : TxSheetState
     data class Failed(val reason: String) : TxSheetState
 }
@@ -113,7 +109,11 @@ fun TxSheet(
                 TcInsetPanel(background = Tc.colors.brandSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text("AVAILABLE CREDIT", style = Tc.type.microLabel, color = Tc.colors.brand)
-                        Text("${state.creditBefore} → ${state.creditAfter}", style = Tc.type.numericBody, color = Tc.colors.brand)
+                        Text(
+                            "${state.creditBefore} → ${state.creditAfter}",
+                            style = Tc.type.numericBody,
+                            color = Tc.colors.brand,
+                        )
                     }
                 }
                 Confirm(TcTone.BRAND, onConfirm, onDismiss)
@@ -129,7 +129,11 @@ fun TxSheet(
                 TcInsetPanel(background = Tc.colors.successSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text("LP POSITION", style = Tc.type.microLabel, color = Tc.colors.success)
-                        Text("${state.lpBefore} → ${state.lpAfter}", style = Tc.type.numericBody, color = Tc.colors.success)
+                        Text(
+                            "${state.lpBefore} → ${state.lpAfter}",
+                            style = Tc.type.numericBody,
+                            color = Tc.colors.success,
+                        )
                     }
                 }
                 Confirm(TcTone.SUCCESS, onConfirm, onDismiss)
@@ -171,7 +175,10 @@ fun TxSheet(
 
             is TxSheetState.Pending -> {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Text("◌", style = Tc.type.gaugeValue, color = Tc.colors.brand)
                         Text(state.label, style = Tc.type.screenTitle, color = Tc.colors.ink)
                         Text(
@@ -183,8 +190,20 @@ fun TxSheet(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    Step("Signing", "approved in wallet", state.step.ordinal > 0, state.step == PendingStep.SIGNING, true)
-                    Step("Submitted", "broadcast to Base", state.step.ordinal > 1, state.step == PendingStep.SUBMITTED, true)
+                    Step(
+                        "Signing",
+                        "approved in wallet",
+                        state.step.ordinal > 0,
+                        state.step == PendingStep.SIGNING,
+                        true,
+                    )
+                    Step(
+                        "Submitted",
+                        "broadcast to Base",
+                        state.step.ordinal > 1,
+                        state.step == PendingStep.SUBMITTED,
+                        true,
+                    )
                     Step("Confirming", "waiting for 1 block", false, state.step == PendingStep.CONFIRMING, false)
                 }
                 TcInsetPanel {
@@ -197,7 +216,10 @@ fun TxSheet(
 
             is TxSheetState.Success -> {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Box(
                             Modifier.size(64.dp).clip(CircleShape).background(Tc.colors.successSubtle),
                             contentAlignment = Alignment.Center,
@@ -211,8 +233,16 @@ fun TxSheet(
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             TcArcGauge(score = 612, size = 56.dp, strokeWidth = 7.dp, showIndicator = false)
                             Column(Modifier.weight(1f)) {
-                                Text("+$delta pts · 590 → 612", style = Tc.type.numericCaption, color = Tc.colors.success)
-                                Text("Gold tier · 11 pts from Platinum", style = Tc.type.micro, color = Tc.colors.inkSecondary)
+                                Text(
+                                    "+$delta pts · 590 → 612",
+                                    style = Tc.type.numericCaption,
+                                    color = Tc.colors.success,
+                                )
+                                Text(
+                                    "Gold tier · 11 pts from Platinum",
+                                    style = Tc.type.micro,
+                                    color = Tc.colors.inkSecondary,
+                                )
                             }
                         }
                     }
@@ -230,7 +260,10 @@ fun TxSheet(
 
             is TxSheetState.Failed -> {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Box(
                             Modifier.size(64.dp).clip(CircleShape).background(Tc.colors.dangerSubtle),
                             contentAlignment = Alignment.Center,

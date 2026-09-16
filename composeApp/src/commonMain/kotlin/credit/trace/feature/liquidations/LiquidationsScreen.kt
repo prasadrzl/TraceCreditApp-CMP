@@ -7,12 +7,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
 import credit.trace.feature.UiState
@@ -68,7 +68,9 @@ fun LiquidationsContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { (label, value, tone) ->
                         TcStatTile(
-                            label, value, Modifier.weight(1f),
+                            label,
+                            value,
+                            Modifier.weight(1f),
                             delta = null,
                             deltaTone = tone,
                         )
@@ -77,7 +79,10 @@ fun LiquidationsContent(
             }
 
             TcCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(
                         Modifier.size(7.dp).clip(CircleShape)
                             .background(if (keeperActive) Tc.colors.success else Tc.colors.inkTertiary),
@@ -90,8 +95,11 @@ fun LiquidationsContent(
                 }
                 TcGap(6.dp)
                 Text(
-                    if (keeperActive) "Scanning every block for positions below threshold."
-                    else "The liquidation keeper is paused until contracts are deployed to Base Sepolia.",
+                    if (keeperActive) {
+                        "Scanning every block for positions below threshold."
+                    } else {
+                        "The liquidation keeper is paused until contracts are deployed to Base Sepolia."
+                    },
                     style = Tc.type.caption,
                     color = Tc.colors.inkSecondary,
                 )
@@ -173,7 +181,6 @@ fun LiquidationsContent(
         }
     }
 }
-
 
 /**
  * Colours for the recovery split, in order.

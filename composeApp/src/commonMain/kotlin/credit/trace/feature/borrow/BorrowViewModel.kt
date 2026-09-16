@@ -1,6 +1,5 @@
 package credit.trace.feature.borrow
 
-import credit.trace.chain.Usdc
 import credit.trace.domain.model.CreditLine
 import credit.trace.domain.model.RateLimit
 import credit.trace.domain.model.Reputation
@@ -18,14 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 
-data class BorrowUiState(
-    val credit: CreditLine,
-    val rateLimit: RateLimit,
-    val reputation: Reputation,
-) {
+data class BorrowUiState(val credit: CreditLine, val rateLimit: RateLimit, val reputation: Reputation) {
     val deadlineLabel: String get() = credit.nextDeadlineLabel
 
     val nextTierNote: String
@@ -79,8 +72,7 @@ class BorrowViewModel(
     }
 
     /** Null when the amount is fine. The rule is domain's; the wording is the screen's. */
-    fun validate(state: BorrowUiState): BorrowRejection? =
-        validateAmount(_amount.value, state.credit, state.rateLimit)
+    fun validate(state: BorrowUiState): BorrowRejection? = validateAmount(_amount.value, state.credit, state.rateLimit)
 
     /**
      * "Max" resolves against the live credit line, not against a figure typed into the screen —

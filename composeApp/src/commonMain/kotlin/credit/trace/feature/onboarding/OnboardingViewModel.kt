@@ -13,10 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Owns the wallet handshake, so the screen only renders what it reports. */
-class OnboardingViewModel(
-    private val wallet: WalletController,
-    session: SessionRepository,
-) : ViewModel() {
+class OnboardingViewModel(private val wallet: WalletController, session: SessionRepository) : ViewModel() {
 
     val connecting: StateFlow<Boolean> =
         wallet.connecting.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -34,5 +31,7 @@ class OnboardingViewModel(
         }
     }
 
-    fun dismissError() { _error.value = null }
+    fun dismissError() {
+        _error.value = null
+    }
 }

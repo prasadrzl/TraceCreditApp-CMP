@@ -91,7 +91,10 @@ fun App() {
                     // Each reads the same ViewModel as the screen above it, so the button always
                     // quotes the amount actually in the field.
                     when {
-                        state.openLoanId != null -> RepayStickyAction(state.openLoanId!!, onOpenSheet = txViewModel::open)
+                        state.openLoanId != null -> RepayStickyAction(
+                            state.openLoanId!!,
+                            onOpenSheet = txViewModel::open,
+                        )
                         state.isPushed -> Unit
                         state.tab == TopLevelTab.BORROW -> BorrowStickyAction(onOpenSheet = txViewModel::open)
                         state.tab == TopLevelTab.LEND -> LendStickyAction(onOpenSheet = txViewModel::open)
@@ -102,7 +105,11 @@ fun App() {
                 when (val route = state.pushed ?: state.tab.route) {
                     is Route.LoanDetail -> LoanDetailScreen(route.loanId, modifier, onBack = navigation::back)
                     Route.Markets -> MarketsScreen(modifier, onBack = navigation::back)
-                    Route.History -> HistoryScreen(modifier, onBack = navigation::back, onOpenLoan = navigation::openLoan)
+                    Route.History -> HistoryScreen(
+                        modifier,
+                        onBack = navigation::back,
+                        onOpenLoan = navigation::openLoan,
+                    )
                     Route.Liquidations -> LiquidationsScreen(modifier, onBack = navigation::back)
                     Route.ScoreHistory -> ScoreHistoryScreen(modifier, onBack = navigation::back)
                     Route.Gallery -> GalleryScreen(modifier) { navigation.back() }

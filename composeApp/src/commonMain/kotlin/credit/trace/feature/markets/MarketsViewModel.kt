@@ -4,8 +4,8 @@ import credit.trace.domain.model.ActivityItem
 import credit.trace.domain.model.Liquidation
 import credit.trace.domain.model.MarketDepth
 import credit.trace.domain.model.PoolStats
-import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.model.VaultTerms
+import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
 import credit.trace.domain.repository.PoolRepository
@@ -43,5 +43,7 @@ class MarketsViewModel(
         MarketsUiState(stats, depth, terms, volume, borrows, liqs)
     }
 
-    fun selectTab(index: Int) { _tab.value = index }
+    fun selectTab(index: Int) {
+        _tab.value = index
+    }
 }

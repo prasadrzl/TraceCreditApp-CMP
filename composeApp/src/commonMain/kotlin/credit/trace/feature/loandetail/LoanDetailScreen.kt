@@ -7,15 +7,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
 import credit.trace.design.*
-import org.koin.compose.koinInject
 import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
 import credit.trace.feature.UiState
@@ -28,6 +27,7 @@ import credit.trace.feature.tone
 import credit.trace.feature.whole
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -55,11 +55,7 @@ fun LoanDetailScreen(
 }
 
 @Composable
-fun LoanDetailContent(
-    state: LoanDetailUiState,
-    onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
+fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifier: Modifier = Modifier) {
     val loan = state.loan
     val accrual = loan.accrual
 
@@ -80,7 +76,8 @@ fun LoanDetailContent(
                 TcKeyValueRow("Network", chain.label)
                 TcGap(11.dp)
                 TcKeyValueRow(
-                    "Deadline", "",
+                    "Deadline",
+                    "",
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(loan.deadlineLabel, style = Tc.type.numericBody, color = Tc.colors.ink)
@@ -122,7 +119,11 @@ fun LoanDetailContent(
                             color = Tc.colors.inkSecondary,
                             modifier = Modifier.weight(1f),
                         )
-                        Text("${accrual?.projectedTotal?.money() ?: "—"} projected", style = Tc.type.numericCaption, color = Tc.colors.brand)
+                        Text(
+                            "${accrual?.projectedTotal?.money() ?: "—"} projected",
+                            style = Tc.type.numericCaption,
+                            color = Tc.colors.brand,
+                        )
                     }
                 }
             }
@@ -134,10 +135,18 @@ fun LoanDetailContent(
                     TcKeyValueRow("Principal", loan.principal.money())
                     TcKeyValueRow("Outstanding", loan.outstanding.money(), valueColor = Tc.colors.brand)
                     TcKeyValueRow(
-                        "Interest rate", "",
+                        "Interest rate",
+                        "",
                         trailing = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text((accrual?.aprBps ?: state.credit.interestRateBps).bpsPercent(2) + " APR", style = Tc.type.numericBody, color = Tc.colors.ink)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    (accrual?.aprBps ?: state.credit.interestRateBps).bpsPercent(2) + " APR",
+                                    style = Tc.type.numericBody,
+                                    color = Tc.colors.ink,
+                                )
                                 TcStateChip("fixed", TcTone.NEUTRAL)
                             }
                         },
@@ -176,7 +185,10 @@ fun LoanDetailContent(
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
                                     if (positive) "On-time repayment" else "Default penalty",
                                     style = Tc.type.emphasis,
@@ -198,9 +210,17 @@ fun LoanDetailContent(
                 TcGap(8.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     val tier = state.reputation.tier
-                    Text("${tier.label} · ${tier.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    Text(
+                        "${tier.label} · ${tier.range.first}",
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkTertiary,
+                    )
                     tier.next?.let {
-                        Text("${it.label} · ${it.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                        Text(
+                            "${it.label} · ${it.range.first}",
+                            style = Tc.type.numericMicro,
+                            color = Tc.colors.inkTertiary,
+                        )
                     }
                 }
             }
@@ -222,14 +242,14 @@ fun LoanDetailContent(
                     TcEmptyState(
                         icon = "⧗",
                         title = "No repayments yet",
-                        body = "This loan was opened recently. Repayments — partial or full — will appear here once they post on-chain.",
+                        body = "This loan was opened recently. Repayments — partial or full — will appear here " +
+                            "once they post on-chain.",
                     )
                 }
             }
         }
     }
 }
-
 
 /**
  * Lifecycle steps, derived from the loan's state.
@@ -246,9 +266,45 @@ private fun Loan.lifecycleSteps(): List<LifecycleStep> {
     }
     return listOf(
         LifecycleStep("Requested", accrual?.openedAtLabel?.take(10) ?: "—", StepState.DONE),
-        LifecycleStep("Active", if (state(LoanState.ACTIVE) == StepState.CURRENT) remainingLabel else "—", state(LoanState.ACTIVE)),
-        LifecycleStep("Grace", if (state(LoanState.GRACE) == StepState.CURRENT) remainingLabel else "—", state(LoanState.GRACE)),
+        LifecycleStep(
+            "Active",
+            if (state(LoanState.ACTIVE) ==
+                StepState.CURRENT
+            ) {
+                remainingLabel
+            } else {
+                "—"
+            },
+            state(LoanState.ACTIVE),
+        ),
+        LifecycleStep(
+            "Grace",
+            if (state(LoanState.GRACE) ==
+                StepState.CURRENT
+            ) {
+                remainingLabel
+            } else {
+                "—"
+            },
+            state(LoanState.GRACE),
+        ),
         LifecycleStep("Defaulted", state = state(LoanState.DEFAULTED)),
-        LifecycleStep("Repaid", if (this.state == LoanState.REPAID) deadlineLabel else "—", if (this.state == LoanState.REPAID) StepState.DONE else StepState.PENDING),
+        LifecycleStep(
+            "Repaid",
+            if (this.state ==
+                LoanState.REPAID
+            ) {
+                deadlineLabel
+            } else {
+                "—"
+            },
+            if (this.state ==
+                LoanState.REPAID
+            ) {
+                StepState.DONE
+            } else {
+                StepState.PENDING
+            },
+        ),
     )
 }

@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 
 data class ScoreLogUiState(
     val reputation: Reputation,
@@ -30,31 +28,31 @@ enum class ScoreFilter(val label: String, private val kinds: Set<SignalKind>?) {
     REPAYMENTS("Repayments", setOf(SignalKind.REPAYMENT)),
     ATTESTATIONS("Attestations", setOf(SignalKind.ATTESTATION, SignalKind.GOVERNANCE)),
     PENALTIES("Penalties", setOf(SignalKind.PENALTY)),
-    DECAY("Decay", setOf(SignalKind.DECAY));
+    DECAY("Decay", setOf(SignalKind.DECAY)),
+    ;
 
     fun matches(event: ScoreEvent): Boolean = kinds == null || event.kind in kinds
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ScoreHistoryViewModel(
-    private val reputation: ReputationRepository,
-    private val session: SessionRepository,
-) : TcViewModel<ScoreLogUiState>() {
+class ScoreHistoryViewModel(private val reputation: ReputationRepository, private val session: SessionRepository) :
+    TcViewModel<ScoreLogUiState>() {
 
     private val filter = MutableStateFlow(ScoreFilter.ALL)
     val selectedFilter: StateFlow<ScoreFilter> = filter.asStateFlow()
 
-    override fun source(): Flow<ScoreLogUiState> =
-        session.scoped { address ->
-            combine(
-                reputation.reputation(address),
-                // 90 days — the log's window is deliberately wider than the Reputation tab's 30.
-                reputation.scoreHistory(address, days = 90),
-                reputation.scoreEvents(address),
-                filter,
-                ::ScoreLogUiState,
-            )
-        }
+    override fun source(): Flow<ScoreLogUiState> = session.scoped { address ->
+        combine(
+            reputation.reputation(address),
+            // 90 days — the log's window is deliberately wider than the Reputation tab's 30.
+            reputation.scoreHistory(address, days = 90),
+            reputation.scoreEvents(address),
+            filter,
+            ::ScoreLogUiState,
+        )
+    }
 
-    fun selectFilter(value: ScoreFilter) { filter.value = value }
+    fun selectFilter(value: ScoreFilter) {
+        filter.value = value
+    }
 }

@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import credit.trace.chain.Address
-import credit.trace.chain.TxRequest
 import credit.trace.chain.TxBuilder
+import credit.trace.chain.TxRequest
 import credit.trace.chain.Usdc
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.wallet.WalletConnector
@@ -31,7 +31,9 @@ class TxViewModel(
     private val _sheet = MutableStateFlow<TxSheetState?>(null)
     val sheet: StateFlow<TxSheetState?> = _sheet.asStateFlow()
 
-    fun open(state: TxSheetState) { _sheet.value = state }
+    fun open(state: TxSheetState) {
+        _sheet.value = state
+    }
 
     fun dismiss() {
         // A pending signature must not be dismissed out from under the wallet.
@@ -82,8 +84,7 @@ private fun TxSheetState.toPending(): TxSheetState.Pending? = when (this) {
     else -> null
 }
 
-private fun TxSheetState.pending(label: String) =
-    TxSheetState.Pending(label, "—", PendingStep.SIGNING, toSuccess("—"))
+private fun TxSheetState.pending(label: String) = TxSheetState.Pending(label, "—", PendingStep.SIGNING, toSuccess("—"))
 
 private fun TxSheetState.toSuccess(hash: String): TxSheetState.Success = when (this) {
     is TxSheetState.BorrowConfirm ->

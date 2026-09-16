@@ -36,9 +36,7 @@ sealed interface HomeEvent {
  * Purely visual state (which chart range is selected) lives here rather than in `remember`, so it
  * survives configuration change alongside the data it annotates.
  */
-class HomeViewModel(
-    private val pool: PoolRepository,
-) : TcViewModel<HomeUiState>() {
+class HomeViewModel(private val pool: PoolRepository) : TcViewModel<HomeUiState>() {
 
     private val _volumeRange = MutableStateFlow(1)
     val volumeRange: StateFlow<Int> = _volumeRange.asStateFlow()

@@ -120,206 +120,224 @@ fun HomeContent(
         onRefresh = { onEvent(HomeEvent.Refresh) },
         modifier = modifier,
     ) {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        TcTopBar(
-            title = "Dashboard",
-            statusLine = {
-                TcStatusLine(
-                    status = "All systems operational",
-                    detail = state.stats.lastBlock?.let { "· #$it" }.orEmpty(),
-                )
-            },
-            actions = { TcOverflowAction { nav.openMore() } },
-        )
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            TcTopBar(
+                title = "Dashboard",
+                statusLine = {
+                    TcStatusLine(
+                        status = "All systems operational",
+                        detail = state.stats.lastBlock?.let { "· #$it" }.orEmpty(),
+                    )
+                },
+                actions = { TcOverflowAction { nav.openMore() } },
+            )
 
-        TcScreenBody {
-            // ── Stat tiles, 2×2 ──────────────────────────────────────────────
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TcStatTile(
-                    "Total value locked", state.stats.tvl.compact(),
-                    Modifier.weight(1f), state.stats.available.compact() + " available",
-                    deltaTone = TcTone.NEUTRAL,
-                )
-                TcStatTile(
-                    "Total borrowed", state.stats.borrowed.compact(),
-                    Modifier.weight(1f), state.stats.utilisationLabel() + " utilised",
-                    deltaTone = TcTone.NEUTRAL,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TcStatTile(
-                    "Active borrowers", state.stats.activeBorrowers.toString(),
-                    Modifier.weight(1f), "of ${state.stats.totalBorrowers} total",
-                    deltaTone = TcTone.NEUTRAL,
-                )
-                TcStatTile(
-                    "Average score", state.stats.averageScore.toString(),
-                    Modifier.weight(1f), Tier.of(state.stats.averageScore).label + " tier",
-                    deltaTone = TcTone.NEUTRAL,
-                )
-            }
-
-            // ── Pool utilisation ─────────────────────────────────────────────
-            TcCard {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    Arrangement.SpaceBetween,
-                    Alignment.Bottom,
-                ) {
-                    Column {
-                        Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                        Text(state.stats.utilisationLabel(), style = Tc.type.hero, color = Tc.colors.ink)
-                    }
-                    Text(
-                        if (state.stats.belowKink) "Below kink — healthy" else "Above kink",
-                        style = Tc.type.caption,
-                        color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
+            TcScreenBody {
+                // ── Stat tiles, 2×2 ──────────────────────────────────────────────
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TcStatTile(
+                        "Total value locked",
+                        state.stats.tvl.compact(),
+                        Modifier.weight(1f),
+                        state.stats.available.compact() + " available",
+                        deltaTone = TcTone.NEUTRAL,
+                    )
+                    TcStatTile(
+                        "Total borrowed",
+                        state.stats.borrowed.compact(),
+                        Modifier.weight(1f),
+                        state.stats.utilisationLabel() + " utilised",
+                        deltaTone = TcTone.NEUTRAL,
                     )
                 }
-                TcGap(14.dp)
-                TcUtilisationRail(
-                    fraction = state.stats.utilisation,
-                    markers = listOf(
-                        RailMarker(state.stats.kinkBps / 10_000f, "KINK · 70%", Tc.colors.warning),
-                        RailMarker(state.stats.capBps / 10_000f, "CAP · 90%", Tc.colors.danger),
-                    ),
-                )
-                TcGap(10.dp)
-                TcTripleStat(
-                    listOf(
-                        "Supplied" to state.stats.tvl.compact(),
-                        "Borrowed" to state.stats.borrowed.compact(),
-                        "Available" to state.stats.available.compact(),
-                    ),
-                )
-            }
-
-            // ── Volume ───────────────────────────────────────────────────────
-            TcCard {
-                TcCardHeader("Borrow vs repay volume") {
-                    TcSegmentedControl(
-                        options = listOf("7D", "30D", "90D"),
-                        selectedIndex = volumeRange,
-                        onSelect = { onEvent(HomeEvent.SelectVolumeRange(it)) },
-                        modifier = Modifier.width(150.dp),
-                        compact = true,
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TcStatTile(
+                        "Active borrowers",
+                        state.stats.activeBorrowers.toString(),
+                        Modifier.weight(1f),
+                        "of ${state.stats.totalBorrowers} total",
+                        deltaTone = TcTone.NEUTRAL,
+                    )
+                    TcStatTile(
+                        "Average score",
+                        state.stats.averageScore.toString(),
+                        Modifier.weight(1f),
+                        Tier.of(state.stats.averageScore).label + " tier",
+                        deltaTone = TcTone.NEUTRAL,
                     )
                 }
-                TcGap(14.dp)
-                TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 120.dp)
-                TcGap(8.dp)
-                TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
-                TcGap(12.dp)
-                TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
-            }
 
-            // ── At-risk positions ────────────────────────────────────────────
-            TcCard {
-                TcCardHeader("At-risk positions") {
-                    TcSegmentedControl(
-                        options = listOf("At-risk", "Recent"),
-                        selectedIndex = atRiskTab,
-                        onSelect = { onEvent(HomeEvent.SelectAtRiskTab(it)) },
-                        modifier = Modifier.width(140.dp),
-                        compact = true,
-                    )
-                }
-                Text(
-                    "Health factor below 1.15",
-                    style = Tc.type.numericMicro,
-                    color = Tc.colors.inkTertiary,
-                )
-                TcGap(14.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.atRisk.forEach { position ->
-                        AtRiskRow(position)
-                    }
-                }
-            }
-
-            // ── Live activity ────────────────────────────────────────────────
-            TcCard {
-                TcCardHeader("Live activity") { TcLiveBadge() }
-                TcGap(14.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    state.activity.forEach { item ->
-                        TcIconRow(
-                            title = item.title,
-                            subtitle = "${item.tier?.label.orEmpty()} · ${item.detail}",
-                            icon = item.kind.glyph(),
-                            tone = item.kind.tone(),
-                            trailingTertiary = item.agoLabel,
+                // ── Pool utilisation ─────────────────────────────────────────────
+                TcCard {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        Arrangement.SpaceBetween,
+                        Alignment.Bottom,
+                    ) {
+                        Column {
+                            Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                            Text(state.stats.utilisationLabel(), style = Tc.type.hero, color = Tc.colors.ink)
+                        }
+                        Text(
+                            if (state.stats.belowKink) "Below kink — healthy" else "Above kink",
+                            style = Tc.type.caption,
+                            color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
                         )
                     }
+                    TcGap(14.dp)
+                    TcUtilisationRail(
+                        fraction = state.stats.utilisation,
+                        markers = listOf(
+                            RailMarker(state.stats.kinkBps / 10_000f, "KINK · 70%", Tc.colors.warning),
+                            RailMarker(state.stats.capBps / 10_000f, "CAP · 90%", Tc.colors.danger),
+                        ),
+                    )
+                    TcGap(10.dp)
+                    TcTripleStat(
+                        listOf(
+                            "Supplied" to state.stats.tvl.compact(),
+                            "Borrowed" to state.stats.borrowed.compact(),
+                            "Available" to state.stats.available.compact(),
+                        ),
+                    )
                 }
-                TcGap(12.dp)
-                // Markets holds the protocol-wide borrow and liquidation lists.
-                TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.MARKETS) }
-            }
 
-            // ── Borrowers by tier ────────────────────────────────────────────
-            TcCard {
-                TcCardHeader("Borrowers by tier", note = "${state.stats.activeBorrowers} active")
-                TcGap(14.dp)
-                TcStackedBar(
-                    state.stats.borrowersByTier.map { (tier, count) ->
-                        count.toFloat() to Tc.colors.tier(tier).dot
-                    },
-                )
-                TcGap(14.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    state.stats.borrowersByTier.entries.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            pair.forEach { (tier, count) ->
-                                Row(
-                                    Modifier.weight(1f),
-                                    Arrangement.spacedBy(7.dp),
-                                    Alignment.CenterVertically,
-                                ) {
-                                    Box(Modifier.size(6.dp).clip(CircleShape).background(Tc.colors.tier(tier).dot))
-                                    Text(tier.label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.weight(1f))
-                                    Text(count.toString(), style = Tc.type.numericCaption, color = Tc.colors.ink)
-                                }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                // ── Volume ───────────────────────────────────────────────────────
+                TcCard {
+                    TcCardHeader("Borrow vs repay volume") {
+                        TcSegmentedControl(
+                            options = listOf("7D", "30D", "90D"),
+                            selectedIndex = volumeRange,
+                            onSelect = { onEvent(HomeEvent.SelectVolumeRange(it)) },
+                            modifier = Modifier.width(150.dp),
+                            compact = true,
+                        )
+                    }
+                    TcGap(14.dp)
+                    TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 120.dp)
+                    TcGap(8.dp)
+                    TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
+                    TcGap(12.dp)
+                    TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
+                }
+
+                // ── At-risk positions ────────────────────────────────────────────
+                TcCard {
+                    TcCardHeader("At-risk positions") {
+                        TcSegmentedControl(
+                            options = listOf("At-risk", "Recent"),
+                            selectedIndex = atRiskTab,
+                            onSelect = { onEvent(HomeEvent.SelectAtRiskTab(it)) },
+                            modifier = Modifier.width(140.dp),
+                            compact = true,
+                        )
+                    }
+                    Text(
+                        "Health factor below 1.15",
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkTertiary,
+                    )
+                    TcGap(14.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        state.atRisk.forEach { position ->
+                            AtRiskRow(position)
                         }
                     }
                 }
-            }
 
-            // ── Protocol health, collapsed by default ────────────────────────
-            TcCard {
-                TcDisclosureHeader(
-                    title = "All systems operational",
-                    expanded = healthExpanded,
-                    onToggle = { onEvent(HomeEvent.ToggleHealth) },
-                )
-                if (healthExpanded) {
+                // ── Live activity ────────────────────────────────────────────────
+                TcCard {
+                    TcCardHeader("Live activity") { TcLiveBadge() }
                     TcGap(14.dp)
-                    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        protocolServices.forEach { (service, ok) ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                Arrangement.spacedBy(9.dp),
-                                Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    Modifier.size(6.dp).clip(CircleShape)
-                                        .background(if (ok) Tc.colors.success else Tc.colors.danger),
-                                )
-                                Text(service, style = Tc.type.body, color = Tc.colors.ink, modifier = Modifier.weight(1f))
-                                Text(
-                                    if (ok) "Operational" else "Degraded",
-                                    style = Tc.type.numericMicro,
-                                    color = if (ok) Tc.colors.success else Tc.colors.danger,
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                        state.activity.forEach { item ->
+                            TcIconRow(
+                                title = item.title,
+                                subtitle = "${item.tier?.label.orEmpty()} · ${item.detail}",
+                                icon = item.kind.glyph(),
+                                tone = item.kind.tone(),
+                                trailingTertiary = item.agoLabel,
+                            )
+                        }
+                    }
+                    TcGap(12.dp)
+                    // Markets holds the protocol-wide borrow and liquidation lists.
+                    TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.MARKETS) }
+                }
+
+                // ── Borrowers by tier ────────────────────────────────────────────
+                TcCard {
+                    TcCardHeader("Borrowers by tier", note = "${state.stats.activeBorrowers} active")
+                    TcGap(14.dp)
+                    TcStackedBar(
+                        state.stats.borrowersByTier.map { (tier, count) ->
+                            count.toFloat() to Tc.colors.tier(tier).dot
+                        },
+                    )
+                    TcGap(14.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        state.stats.borrowersByTier.entries.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                pair.forEach { (tier, count) ->
+                                    Row(
+                                        Modifier.weight(1f),
+                                        Arrangement.spacedBy(7.dp),
+                                        Alignment.CenterVertically,
+                                    ) {
+                                        Box(Modifier.size(6.dp).clip(CircleShape).background(Tc.colors.tier(tier).dot))
+                                        Text(
+                                            tier.label,
+                                            style = Tc.type.caption,
+                                            color = Tc.colors.ink,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(count.toString(), style = Tc.type.numericCaption, color = Tc.colors.ink)
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                // ── Protocol health, collapsed by default ────────────────────────
+                TcCard {
+                    TcDisclosureHeader(
+                        title = "All systems operational",
+                        expanded = healthExpanded,
+                        onToggle = { onEvent(HomeEvent.ToggleHealth) },
+                    )
+                    if (healthExpanded) {
+                        TcGap(14.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                            protocolServices.forEach { (service, ok) ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    Arrangement.spacedBy(9.dp),
+                                    Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        Modifier.size(6.dp).clip(CircleShape)
+                                            .background(if (ok) Tc.colors.success else Tc.colors.danger),
+                                    )
+                                    Text(
+                                        service,
+                                        style = Tc.type.body,
+                                        color = Tc.colors.ink,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        if (ok) "Operational" else "Degraded",
+                                        style = Tc.type.numericMicro,
+                                        color = if (ok) Tc.colors.success else Tc.colors.danger,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
     }
 }
 
@@ -352,7 +370,6 @@ private fun AtRiskRow(position: AtRiskPosition) {
     }
 }
 
-
 // ── Display helpers ───────────────────────────────────────────────────────────
 // Formatting lives at the UI edge, not in the domain: `Usdc` stays an exact 6-decimal integer all
 // the way through, and only the last step turns it into "$12.42M".
@@ -369,5 +386,3 @@ private fun PoolStats.utilisationLabel(): String {
     val frac = (utilisationBps % 100) / 10
     return "$whole.$frac%"
 }
-
-

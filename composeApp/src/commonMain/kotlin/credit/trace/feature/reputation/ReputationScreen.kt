@@ -411,8 +411,11 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
                                 repeat(source.quorum) { i ->
                                     Box(
                                         Modifier.size(7.dp).clip(CircleShape).background(
-                                            if (i < count) source.status.tone().toneColors().first
-                                            else Tc.colors.line,
+                                            if (i < count) {
+                                                source.status.tone().toneColors().first
+                                            } else {
+                                                Tc.colors.line
+                                            },
                                         ),
                                     )
                                 }
@@ -461,7 +464,10 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
             border = if (item.atRisk) Tc.colors.warning.copy(alpha = 0.22f) else Tc.colors.line,
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(item.signal, style = Tc.type.emphasis, color = Tc.colors.ink)
                     if (item.atRisk) TcStateChip("at risk", TcTone.WARNING)
                 }
@@ -496,7 +502,6 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
     }
 }
 
-
 // ── Presentation mapping ──────────────────────────────────────────────────────
 // Domain states become labels and tones here, at the UI edge. `AttestationStatus.EXPIRING` is a
 // protocol fact; that it reads "Expiring soon" in amber is a design decision, and keeping the two
@@ -527,5 +532,3 @@ private fun AttestationStatus.tone(): TcTone = when (this) {
     AttestationStatus.EXPIRING -> TcTone.WARNING
     AttestationStatus.ABSENT -> TcTone.NEUTRAL
 }
-
-

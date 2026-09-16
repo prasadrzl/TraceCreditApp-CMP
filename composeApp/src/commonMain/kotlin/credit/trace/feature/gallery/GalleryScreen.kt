@@ -135,7 +135,9 @@ private fun GalleryDetail(entry: GalleryEntry) {
         )
         GalleryEntry.TX_PENDING -> Sheet(
             TxSheetState.Pending(
-                "Borrowing $500.00 USDC", "0x8d41…b2e7", PendingStep.SUBMITTED,
+                "Borrowing $500.00 USDC",
+                "0x8d41…b2e7",
+                PendingStep.SUBMITTED,
                 TxSheetState.Success("Borrow complete", "$500.00 USDC sent to your wallet", null, "0x8d41…b2e7"),
             ),
         )

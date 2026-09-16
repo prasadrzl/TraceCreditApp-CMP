@@ -10,15 +10,9 @@ import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
-data class LoanDetailUiState(
-    val loan: Loan,
-    val credit: CreditLine,
-    val reputation: Reputation,
-) {
+data class LoanDetailUiState(val loan: Loan, val credit: CreditLine, val reputation: Reputation) {
     /**
      * How far through the current tier the score sits.
      *
@@ -52,13 +46,12 @@ class LoanDetailViewModel(
     private val session: SessionRepository,
 ) : TcViewModel<LoanDetailUiState>() {
 
-    override fun source(): Flow<LoanDetailUiState> =
-        session.scoped { address ->
-            combine(
-                loans.loan(loanId).map { it ?: error("Loan $loanId not found") },
-                loans.creditLine(address),
-                reputation.reputation(address),
-                ::LoanDetailUiState,
-            )
-        }
+    override fun source(): Flow<LoanDetailUiState> = session.scoped { address ->
+        combine(
+            loans.loan(loanId).map { it ?: error("Loan $loanId not found") },
+            loans.creditLine(address),
+            reputation.reputation(address),
+            ::LoanDetailUiState,
+        )
+    }
 }

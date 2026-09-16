@@ -1,10 +1,10 @@
 package credit.trace
 
 import android.app.Application
-import credit.trace.chain.ChainEnv
-import credit.trace.data.ApiConfig
 import credit.trace.BuildConfig
 import credit.trace.chain.Address
+import credit.trace.chain.ChainEnv
+import credit.trace.data.ApiConfig
 import credit.trace.di.DataSource
 import credit.trace.di.OptimismSepoliaContracts
 import credit.trace.di.appModules

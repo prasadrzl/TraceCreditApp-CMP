@@ -1,8 +1,8 @@
 package credit.trace.feature.states
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -158,17 +158,16 @@ fun OfflineBar(modifier: Modifier = Modifier) =
 
 /** Wrong chain — the wallet is connected but on the wrong network. */
 @Composable
-fun WrongNetworkBar(modifier: Modifier = Modifier, onSwitch: () -> Unit = {}) =
-    TcSystemBar(
-        message = "You're on Ethereum. TraceCredit runs on Base.",
-        tone = TcTone.WARNING,
-        modifier = modifier,
-        action = {
-            Box(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(Tc.colors.warning)
-                    .padding(horizontal = 11.dp, vertical = 7.dp),
-            ) {
-                Text("Switch network", style = Tc.type.chip, color = Tc.colors.card)
-            }
-        },
-    )
+fun WrongNetworkBar(modifier: Modifier = Modifier, onSwitch: () -> Unit = {}) = TcSystemBar(
+    message = "You're on Ethereum. TraceCredit runs on Base.",
+    tone = TcTone.WARNING,
+    modifier = modifier,
+    action = {
+        Box(
+            Modifier.clip(RoundedCornerShape(8.dp)).background(Tc.colors.warning)
+                .padding(horizontal = 11.dp, vertical = 7.dp),
+        ) {
+            Text("Switch network", style = Tc.type.chip, color = Tc.colors.card)
+        }
+    },
+)

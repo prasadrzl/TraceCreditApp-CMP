@@ -4,21 +4,19 @@ import credit.trace.domain.model.LpPosition
 import credit.trace.domain.model.LpTransaction
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.TierTerms
-import credit.trace.domain.model.YieldBar
-import credit.trace.feature.toDollars
 import credit.trace.domain.model.VaultTerms
+import credit.trace.domain.model.YieldBar
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.feature.TcViewModel
+import credit.trace.feature.toDollars
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 
 data class LendUiState(
     val position: LpPosition,

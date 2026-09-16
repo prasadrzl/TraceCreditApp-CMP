@@ -2,21 +2,21 @@ package credit.trace.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,16 +26,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import credit.trace.design.Tc
-import androidx.compose.foundation.layout.RowScope
 import credit.trace.design.TcAppBarIcon
 import credit.trace.design.TcIcons
 import credit.trace.design.TcNavigationBar
 import credit.trace.design.TcNavigationBarItem
 import credit.trace.design.TcStatChip
+import credit.trace.design.TcTone
 import credit.trace.design.TcTopAppBar
 import credit.trace.design.TcTopBarStatus
-import credit.trace.design.TcTapTarget
-import credit.trace.design.TcTone
 import credit.trace.nav.TopLevelTab
 
 /**
@@ -135,11 +133,7 @@ fun TcStickyAction(
 
 /** Maps this app's five tabs onto the reusable navigation band. */
 @Composable
-fun TcBottomBar(
-    selected: TopLevelTab,
-    onSelect: (TopLevelTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TcBottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit, modifier: Modifier = Modifier) {
     TcNavigationBar(modifier) {
         TopLevelTab.entries.forEach { tab ->
             TcNavigationBarItem(
@@ -237,12 +231,7 @@ fun TcBarChip(label: String, modifier: Modifier = Modifier) {
 
 /** Compact action for the top bar — Portfolio's Borrow / Deposit pair. */
 @Composable
-fun TcBarButton(
-    label: String,
-    filled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
-) {
+fun TcBarButton(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     val shape = RoundedCornerShape(8.dp)
     Box(
         modifier
@@ -250,11 +239,14 @@ fun TcBarButton(
             .clip(shape)
             .background(if (filled) Color.White else Color.Transparent)
             .then(
-                if (filled) Modifier
-                else Modifier.border(
-                    androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
-                    shape,
-                ),
+                if (filled) {
+                    Modifier
+                } else {
+                    Modifier.border(
+                        androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                        shape,
+                    )
+                },
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp),

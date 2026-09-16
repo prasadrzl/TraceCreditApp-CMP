@@ -11,13 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
-import credit.trace.feature.glyph
-import credit.trace.feature.tone
 import credit.trace.feature.UiState
+import credit.trace.feature.glyph
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.toChartPoints
+import credit.trace.feature.tone
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,7 +68,10 @@ fun ScoreHistoryContent(
         TcScreenBody {
             TcCard {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(state.reputation.score.toString(), style = Tc.type.heroPrimary, color = Tc.colors.ink)
                         TcTierChip(state.reputation.tier)
                     }
@@ -89,8 +92,11 @@ fun ScoreHistoryContent(
             TcCard {
                 TcCardHeader("Trend") {
                     TcSegmentedControl(
-                        listOf("30D", "90D", "All"), range, { range = it },
-                        modifier = Modifier.width(160.dp), compact = true,
+                        listOf("30D", "90D", "All"),
+                        range,
+                        { range = it },
+                        modifier = Modifier.width(160.dp),
+                        compact = true,
                     )
                 }
                 TcGap(12.dp)
@@ -116,7 +122,9 @@ fun ScoreHistoryContent(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.reputation.signals.forEach { signal ->
                         TcSignalBar(
-                            signal.label, signal.points, signal.magnitude,
+                            signal.label,
+                            signal.points,
+                            signal.magnitude,
                             icon = if (signal.points >= 0) "✓" else "!",
                         )
                     }

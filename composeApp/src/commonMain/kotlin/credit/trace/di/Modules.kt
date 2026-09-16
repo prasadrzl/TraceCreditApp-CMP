@@ -5,35 +5,33 @@ import credit.trace.chain.ChainEnv
 import credit.trace.chain.ContractAddresses
 import credit.trace.chain.JsonRpcClient
 import credit.trace.chain.TxBuilder
-import credit.trace.wallet.WalletConfig
-import credit.trace.wallet.WalletConnectorFactory
 import credit.trace.data.AnalyticsService
 import credit.trace.data.ApiClient
 import credit.trace.data.ApiConfig
+import credit.trace.data.AttestationService
 import credit.trace.data.CreditService
 import credit.trace.data.LiquidationService
 import credit.trace.data.PoolService
-import credit.trace.data.PositionsService
-import credit.trace.data.AttestationService
 import credit.trace.data.PortfolioService
+import credit.trace.data.PositionsService
 import credit.trace.data.PriceService
 import credit.trace.data.ProtocolSocket
 import credit.trace.data.ScoreService
 import credit.trace.data.VaultService
 import credit.trace.data.YieldService
 import credit.trace.data.createHttpClient
-import credit.trace.data.repository.FakeLendingRepository
-import credit.trace.data.repository.FakeLiquidationRepository
-import credit.trace.data.repository.FakeLoanRepository
-import credit.trace.data.repository.FakePoolRepository
-import credit.trace.data.repository.FakePortfolioRepository
-import credit.trace.data.repository.FakeReputationRepository
 import credit.trace.data.repository.ApiLendingRepository
 import credit.trace.data.repository.ApiLiquidationRepository
 import credit.trace.data.repository.ApiLoanRepository
 import credit.trace.data.repository.ApiPoolRepository
 import credit.trace.data.repository.ApiPortfolioRepository
 import credit.trace.data.repository.ApiReputationRepository
+import credit.trace.data.repository.FakeLendingRepository
+import credit.trace.data.repository.FakeLiquidationRepository
+import credit.trace.data.repository.FakeLoanRepository
+import credit.trace.data.repository.FakePoolRepository
+import credit.trace.data.repository.FakePortfolioRepository
+import credit.trace.data.repository.FakeReputationRepository
 import credit.trace.data.repository.FakeSessionRepository
 import credit.trace.data.repository.FakeWalletController
 import credit.trace.data.repository.PoolConfigCache
@@ -51,18 +49,20 @@ import credit.trace.domain.usecase.BuildReputation
 import credit.trace.domain.usecase.FoldSignals
 import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.feature.borrow.BorrowViewModel
-import credit.trace.feature.onboarding.OnboardingViewModel
-import credit.trace.feature.tx.TxViewModel
-import credit.trace.nav.NavigationViewModel
 import credit.trace.feature.history.HistoryViewModel
 import credit.trace.feature.home.HomeViewModel
 import credit.trace.feature.lend.LendViewModel
 import credit.trace.feature.liquidations.LiquidationsViewModel
 import credit.trace.feature.loandetail.LoanDetailViewModel
 import credit.trace.feature.markets.MarketsViewModel
+import credit.trace.feature.onboarding.OnboardingViewModel
 import credit.trace.feature.portfolio.PortfolioViewModel
 import credit.trace.feature.reputation.ReputationViewModel
 import credit.trace.feature.scorelog.ScoreHistoryViewModel
+import credit.trace.feature.tx.TxViewModel
+import credit.trace.nav.NavigationViewModel
+import credit.trace.wallet.WalletConfig
+import credit.trace.wallet.WalletConnectorFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -161,7 +161,8 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
             single { PortfolioCache(get()) }
             single { ApiPoolRepository(get(), get(), get(), get()) } bind PoolRepository::class
             single { ApiLoanRepository(get(), get(), get(), get(), get()) } bind LoanRepository::class
-            single { ApiReputationRepository(get(), get(), get(), get(), get(), get()) } bind ReputationRepository::class
+            single { ApiReputationRepository(get(), get(), get(), get(), get(), get()) } bind
+                ReputationRepository::class
             single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
             single { ApiPortfolioRepository(get(), get()) } bind PortfolioRepository::class
             single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class

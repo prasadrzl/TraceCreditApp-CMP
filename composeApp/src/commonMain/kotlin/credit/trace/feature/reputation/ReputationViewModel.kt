@@ -5,8 +5,8 @@ import credit.trace.domain.model.CreditLine
 import credit.trace.domain.model.DecayEntry
 import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.ScoreEvent
-import credit.trace.domain.model.TierTerms
 import credit.trace.domain.model.SeriesPoint
+import credit.trace.domain.model.TierTerms
 import credit.trace.domain.repository.LoanRepository
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.ReputationRepository
@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 
 data class ReputationUiState(
     val reputation: Reputation,
@@ -31,7 +29,9 @@ data class ReputationUiState(
     val tierTerms: List<TierTerms>,
 ) {
     /** What the next tier unlocks, from /pool/config. */
-    val nextTierTerms: TierTerms? get() = reputation.tier.next?.let { next -> tierTerms.firstOrNull { it.tier == next } }
+    val nextTierTerms: TierTerms? get() = reputation.tier.next?.let { next ->
+        tierTerms.firstOrNull { it.tier == next }
+    }
 }
 
 sealed interface ReputationEvent {

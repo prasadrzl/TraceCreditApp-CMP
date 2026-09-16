@@ -62,8 +62,7 @@ fun money(value: Double): String {
     return (if (negative) "\u2212$" else "$") + group(whole) + "." + cents.toString().padStart(2, '0')
 }
 
-private fun group(value: Long): String =
-    value.toString().reversed().chunked(3).joinToString(",").reversed()
+private fun group(value: Long): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 private fun trim(value: Double, decimals: Int): String {
     var factor = 1L
@@ -100,7 +99,6 @@ fun List<SeriesPoint>.toChartPoints(): List<ChartPoint> = map {
         },
     )
 }
-
 
 /** Evenly spaced tick labels for a chart, taken from the data rather than hard-coded. */
 fun List<String>.axisTicks(count: Int = 6): List<String> {

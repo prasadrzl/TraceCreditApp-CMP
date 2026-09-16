@@ -1,7 +1,5 @@
 package credit.trace.feature.borrow
 
-import credit.trace.domain.model.Tier
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,33 +16,30 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
-import credit.trace.feature.glyph
-import credit.trace.feature.tone
-import credit.trace.domain.model.SignalKind
+import credit.trace.domain.model.Tier
 import credit.trace.domain.usecase.BorrowRejection
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
+import credit.trace.feature.glyph
 import credit.trace.feature.money
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.tone
 import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -115,16 +110,32 @@ fun BorrowContent(
                         Text("available to borrow", style = Tc.type.caption, color = Tc.colors.inkSecondary)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(state.credit.interestRateBps.bpsPercent() + " APR", style = Tc.type.tileValue, color = Tc.colors.brand)
-                        Text("${state.credit.tier.label} tier rate", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                        Text(
+                            state.credit.interestRateBps.bpsPercent() + " APR",
+                            style = Tc.type.tileValue,
+                            color = Tc.colors.brand,
+                        )
+                        Text(
+                            "${state.credit.tier.label} tier rate",
+                            style = Tc.type.micro,
+                            color = Tc.colors.inkTertiary,
+                        )
                     }
                 }
                 TcGap(14.dp)
                 TcProgressRail(state.credit.usedFraction, height = 8.dp)
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("${state.credit.used.whole()} used", style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
-                    Text("${state.credit.limit.whole()} limit", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    Text(
+                        "${state.credit.used.whole()} used",
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkSecondary,
+                    )
+                    Text(
+                        "${state.credit.limit.whole()} limit",
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkTertiary,
+                    )
                 }
                 TcGap(14.dp)
                 TcInsetPanel {
@@ -165,18 +176,23 @@ fun BorrowContent(
                     onSelect = { onEvent(BorrowEvent.PresetSelected(it)) },
                 )
                 TcGap(12.dp)
-                if (amountValue > 0 && error == null) TcInsetPanel {
-                    TcKeyValueRow("Principal", money(amountValue))
-                    TcKeyValueRow("Interest (30 days · ${state.credit.interestRateBps.bpsPercent()})", money(interest))
-                    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                        Box(
-                            Modifier.fillMaxWidth().size(Tc.dimens.hairline)
-                                .background(Tc.colors.line),
+                if (amountValue > 0 && error == null) {
+                    TcInsetPanel {
+                        TcKeyValueRow("Principal", money(amountValue))
+                        TcKeyValueRow(
+                            "Interest (30 days · ${state.credit.interestRateBps.bpsPercent()})",
+                            money(interest),
                         )
+                        Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                            Box(
+                                Modifier.fillMaxWidth().size(Tc.dimens.hairline)
+                                    .background(Tc.colors.line),
+                            )
+                        }
+                        TcKeyValueRow("Total due", money(amountValue + interest))
+                        TcKeyValueRow("Deadline", state.deadlineLabel)
+                        TcKeyValueRow("Grace period", "+7 days after deadline")
                     }
-                    TcKeyValueRow("Total due", money(amountValue + interest))
-                    TcKeyValueRow("Deadline", state.deadlineLabel)
-                    TcKeyValueRow("Grace period", "+7 days after deadline")
                 }
             }
 
@@ -262,7 +278,13 @@ private fun TierRow(tier: Tier, currentTier: Tier) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Tc.colors.tier(tier).dot))
         Text(
             tier.label,
-            style = if (current) Tc.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) else Tc.type.body,
+            style = if (current) {
+                Tc.type.body.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+            } else {
+                Tc.type.body
+            },
             color = Tc.colors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -293,9 +315,6 @@ private val borrowPresets = listOf(
     BorrowPreset("$1,000", "1000"),
     BorrowPreset("Max", "max"),
 )
-
-
-
 
 /** The rule is domain's; how it reads is the screen's. */
 private fun BorrowRejection.readable(): String = when (this) {

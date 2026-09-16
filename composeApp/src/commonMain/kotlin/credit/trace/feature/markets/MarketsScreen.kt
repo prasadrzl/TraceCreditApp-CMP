@@ -118,7 +118,11 @@ fun MarketsContent(
                     TcAxisLabels(listOf("0%", "50%", "100%"))
                     TcGap(10.dp)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-                        Text("KINK ${state.stats.kinkBps / 100}%", style = Tc.type.microLabel, color = Tc.colors.warning)
+                        Text(
+                            "KINK ${state.stats.kinkBps / 100}%",
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.warning,
+                        )
                         Text("CAP ${state.stats.capBps / 100}%", style = Tc.type.microLabel, color = Tc.colors.danger)
                     }
                 }
@@ -132,8 +136,10 @@ fun MarketsContent(
                     TcGap(12.dp)
                     TcLegend(
                         listOf(
-                            "Supplied ${state.depth.latestSupplied?.millions() ?: state.stats.tvl.compact()}" to Tc.colors.success,
-                            "Borrowed ${state.depth.latestBorrowed?.millions() ?: state.stats.borrowed.compact()}" to Tc.colors.brand,
+                            "Supplied ${state.depth.latestSupplied?.millions() ?: state.stats.tvl.compact()}" to
+                                Tc.colors.success,
+                            "Borrowed ${state.depth.latestBorrowed?.millions() ?: state.stats.borrowed.compact()}" to
+                                Tc.colors.brand,
                         ),
                     )
                 }
@@ -220,10 +226,7 @@ fun MarketsContent(
     }
 }
 
-
 private fun Float.millions(): String = "$" + ((this * 100).toInt() / 100.0) + "M"
 
 /** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
 private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
-
-

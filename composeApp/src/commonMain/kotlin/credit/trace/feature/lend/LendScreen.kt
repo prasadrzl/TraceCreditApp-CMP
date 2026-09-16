@@ -1,7 +1,6 @@
 package credit.trace.feature.lend
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,16 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,21 +22,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
 import credit.trace.design.*
-import org.koin.compose.koinInject
 import credit.trace.feature.UiState
 import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.money
-import credit.trace.feature.toDollars
-import credit.trace.feature.whole
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.toDollars
+import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
 import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -108,11 +103,20 @@ fun LendContent(
                         Modifier.clip(RoundedCornerShape(50)).background(Tc.colors.successSubtle)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text(state.terms.netApyBps.bpsPercent(2) + " net APY", style = Tc.type.numericCaption, color = Tc.colors.success)
+                        Text(
+                            state.terms.netApyBps.bpsPercent(2) + " net APY",
+                            style = Tc.type.numericCaption,
+                            color = Tc.colors.success,
+                        )
                     }
                 }
                 TcGap(14.dp)
-                TcProgressRail(state.position.deposited.toDollars().toFloat() / state.position.value.toDollars().toFloat().coerceAtLeast(1f), height = 6.dp, fill = Tc.colors.success)
+                TcProgressRail(
+                    state.position.deposited.toDollars().toFloat() /
+                        state.position.value.toDollars().toFloat().coerceAtLeast(1f),
+                    height = 6.dp,
+                    fill = Tc.colors.success,
+                )
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text("Your shares", style = Tc.type.micro, color = Tc.colors.inkSecondary)
@@ -160,7 +164,11 @@ fun LendContent(
                         TcKeyValueRow("LP shares received", sharesFor(amountValue, state.terms.sharePrice))
                         TcKeyValueRow("Share price", state.terms.sharePrice)
                         TcKeyValueRow("New pool share", poolShareAfter(state, amountValue))
-                        TcKeyValueRow("Est. annual yield", money(amountValue * state.terms.netApyBps / 10_000.0), valueColor = Tc.colors.success)
+                        TcKeyValueRow(
+                            "Est. annual yield",
+                            money(amountValue * state.terms.netApyBps / 10_000.0),
+                            valueColor = Tc.colors.success,
+                        )
                     }
                 } else {
                     TcAmountField(
@@ -225,7 +233,11 @@ fun LendContent(
                 TcUtilisationRail(
                     fraction = state.stats.utilisation,
                     markers = listOf(
-                        RailMarker(state.stats.kinkBps / 10_000f, "${state.stats.kinkBps / 100}% kink", Tc.colors.warning),
+                        RailMarker(
+                            state.stats.kinkBps / 10_000f,
+                            "${state.stats.kinkBps / 100}% kink",
+                            Tc.colors.warning,
+                        ),
                         RailMarker(state.stats.capBps / 10_000f, "${state.stats.capBps / 100}% cap", Tc.colors.danger),
                     ),
                     fill = Tc.colors.success,
@@ -236,18 +248,34 @@ fun LendContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Violet here on purpose: this is the borrow side of the pool.
                     MiniTile(
-                        "Borrow APR", state.borrowAprRange, Modifier.weight(1f), TcTone.BRAND,
+                        "Borrow APR",
+                        state.borrowAprRange,
+                        Modifier.weight(1f),
+                        TcTone.BRAND,
                         "by tier",
                     )
                     MiniTile(
-                        "Max utilisation", "${state.stats.capBps / 100}%", Modifier.weight(1f), TcTone.WARNING,
+                        "Max utilisation",
+                        "${state.stats.capBps / 100}%",
+                        Modifier.weight(1f),
+                        TcTone.WARNING,
                         "borrowing halts above this",
                     )
                 }
                 TcGap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniTile("Gross pool APY", state.terms.grossApyBps.bpsPercent(2), Modifier.weight(1f), sub = "before reserve cut")
-                    MiniTile("Reserve factor", state.terms.reserveFactorBps.bpsPercent(0), Modifier.weight(1f), sub = "absorbs bad debt")
+                    MiniTile(
+                        "Gross pool APY",
+                        state.terms.grossApyBps.bpsPercent(2),
+                        Modifier.weight(1f),
+                        sub = "before reserve cut",
+                    )
+                    MiniTile(
+                        "Reserve factor",
+                        state.terms.reserveFactorBps.bpsPercent(0),
+                        Modifier.weight(1f),
+                        sub = "absorbs bad debt",
+                    )
                 }
                 TcGap(8.dp)
                 TcInsetPanel {
@@ -282,11 +310,13 @@ fun LendContent(
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text(
                         "${state.yieldSeries.size}-day avg APY: ${state.averageApyBps.bpsPercent(2)}",
-                        style = Tc.type.numericMicro, color = Tc.colors.inkSecondary,
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkSecondary,
                     )
                     Text(
                         "≈ ${money(state.dailyYieldAtAverage)}/day",
-                        style = Tc.type.numericMicro, color = Tc.colors.inkSecondary,
+                        style = Tc.type.numericMicro,
+                        color = Tc.colors.inkSecondary,
                     )
                 }
             }

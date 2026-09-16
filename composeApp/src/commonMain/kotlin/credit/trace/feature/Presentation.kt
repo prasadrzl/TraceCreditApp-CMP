@@ -17,11 +17,7 @@ import credit.trace.domain.model.SignalKind
  * and red on another. The mapping is stated once and the row is a single call.
  */
 @Composable
-fun TcLoanRow(
-    loan: Loan,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TcLoanRow(loan: Loan, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TcLoanCard(
         id = loan.id,
         state = loan.state.label(),

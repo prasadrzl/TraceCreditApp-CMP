@@ -30,9 +30,7 @@ data class NavState(
  * rather than a NavHost. Onboarding shows when there is no wallet; completing it is explicit
  * because the flow continues past the connect step.
  */
-class NavigationViewModel(
-    session: SessionRepository,
-) : ViewModel() {
+class NavigationViewModel(session: SessionRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(NavState())
     val state: StateFlow<NavState> = _state.asStateFlow()

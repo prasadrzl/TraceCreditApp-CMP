@@ -15,10 +15,8 @@ data class LiquidationsUiState(
     val atRisk: List<AtRiskPosition>,
 )
 
-class LiquidationsViewModel(
-    private val liquidations: LiquidationRepository,
-    private val pool: PoolRepository,
-) : TcViewModel<LiquidationsUiState>() {
+class LiquidationsViewModel(private val liquidations: LiquidationRepository, private val pool: PoolRepository) :
+    TcViewModel<LiquidationsUiState>() {
 
     override fun source(): Flow<LiquidationsUiState> = combine(
         liquidations.stats(),

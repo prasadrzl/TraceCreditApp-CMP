@@ -12,24 +12,40 @@ import kotlinx.serialization.Serializable
 sealed interface Route {
 
     // ── Tabs ──────────────────────────────────────────────────────────────────
-    @Serializable data object Home : Route          // web: /
-    @Serializable data object Borrow : Route        // web: /borrow
-    @Serializable data object Lend : Route          // web: /lend
-    @Serializable data object Reputation : Route    // web: /reputation
-    @Serializable data object Portfolio : Route     // web: /portfolio
+    @Serializable data object Home : Route
+
+    // web: /
+    @Serializable data object Borrow : Route
+
+    // web: /borrow
+    @Serializable data object Lend : Route
+
+    // web: /lend
+    @Serializable data object Reputation : Route
+
+    // web: /reputation
+    @Serializable data object Portfolio : Route // web: /portfolio
 
     // ── Overflow ──────────────────────────────────────────────────────────────
-    @Serializable data object Markets : Route       // web: /markets
-    @Serializable data object History : Route       // web: /history
-    @Serializable data object Liquidations : Route  // web: /liquidations
-    @Serializable data object ScoreHistory : Route  // web: /score-history
+    @Serializable data object Markets : Route
+
+    // web: /markets
+    @Serializable data object History : Route
+
+    // web: /history
+    @Serializable data object Liquidations : Route
+
+    // web: /liquidations
+    @Serializable data object ScoreHistory : Route
+
+    // web: /score-history
     @Serializable data object Gallery : Route
 
     // ── Pushed ────────────────────────────────────────────────────────────────
-    @Serializable data class LoanDetail(val loanId: String) : Route  // web: /history/[id]
+    @Serializable data class LoanDetail(val loanId: String) : Route // web: /history/[id]
 
     // ── Flow ──────────────────────────────────────────────────────────────────
-    @Serializable data object Onboarding : Route    // web: /onboarding
+    @Serializable data object Onboarding : Route // web: /onboarding
 }
 
 /** The five bottom-bar destinations, in order. */
@@ -58,6 +74,7 @@ enum class OverflowDestination(val route: Route, val label: String, val subtitle
 /** Screens that need a connected wallet; Home and Markets deliberately do not. */
 fun Route.requiresWallet(): Boolean = when (this) {
     Route.Borrow, Route.Lend, Route.Portfolio, Route.Reputation,
-    Route.History, Route.ScoreHistory, is Route.LoanDetail -> true
+    Route.History, Route.ScoreHistory, is Route.LoanDetail,
+    -> true
     else -> false
 }

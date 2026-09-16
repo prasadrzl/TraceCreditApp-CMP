@@ -26,10 +26,7 @@ import org.koin.core.parameter.parametersOf
  * when these were hard-coded strings.
  */
 @Composable
-fun BorrowStickyAction(
-    onOpenSheet: (TxSheetState) -> Unit,
-    viewModel: BorrowViewModel = koinViewModel(),
-) {
+fun BorrowStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: BorrowViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val amount by viewModel.amount.collectAsStateWithLifecycle()
     val content = (state as? UiState.Content<BorrowUiState>)?.data ?: return
@@ -60,10 +57,7 @@ fun BorrowStickyAction(
 }
 
 @Composable
-fun LendStickyAction(
-    onOpenSheet: (TxSheetState) -> Unit,
-    viewModel: LendViewModel = koinViewModel(),
-) {
+fun LendStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: LendViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val amount by viewModel.amount.collectAsStateWithLifecycle()
     val content = (state as? UiState.Content<LendUiState>)?.data ?: return
