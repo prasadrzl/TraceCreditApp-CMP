@@ -6,9 +6,9 @@ import com.ionspin.kotlin.bignum.integer.BigInteger
 import credit.trace.chain.Address
 import credit.trace.chain.TxBuilder
 import credit.trace.chain.TxRequest
-import credit.trace.chain.Usdc
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.wallet.WalletConnector
+import credit.trace.wallet.WalletException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,63 +41,44 @@ class TxViewModel(
     }
 
     fun confirm(state: TxSheetState) {
+        // "Try again" on a failure re-runs the request it failed on.
+        val request = when (state) {
+            is TxSheetState.Confirm -> state
+            is TxSheetState.Failed -> state.request
+            else -> null
+        } ?: run {
+            _sheet.value = null
+            return
+        }
+
         viewModelScope.launch {
             val wallet = session.currentWallet().first()
             if (wallet == null) {
-                _sheet.value = TxSheetState.Failed("Connect a wallet before sending a transaction.")
+                _sheet.value = TxSheetState.Failed(TxFailure.NoWallet, request)
                 return@launch
             }
 
-            val request = state.toRequest(wallet, builder)
-            if (request == null) {
-                _sheet.value = null
-                return@launch
-            }
-
-            _sheet.value = state.toPending() ?: return@launch
-            connector.sendTransaction(request)
-                .onSuccess { hash ->
-                    _sheet.value = state.toSuccess(hash.value)
-                }
+            _sheet.value = TxSheetState.Pending(request, PendingStep.SIGNING)
+            connector.sendTransaction(request.toRequest(wallet, builder))
+                .onSuccess { hash -> _sheet.value = TxSheetState.Success(request, hash) }
                 .onFailure { error ->
-                    _sheet.value = TxSheetState.Failed(error.message ?: "The wallet rejected the request.")
+                    val cause = if (error is WalletException) {
+                        TxFailure.Wallet(
+                            error.error,
+                        )
+                    } else {
+                        TxFailure.Other(error.message)
+                    }
+                    _sheet.value = TxSheetState.Failed(cause, request)
                 }
         }
     }
 }
 
-private fun TxSheetState.toRequest(wallet: Address, builder: TxBuilder): TxRequest? = when (this) {
-    is TxSheetState.BorrowConfirm -> builder.borrow(wallet, amount.toUsdc())
-    is TxSheetState.DepositConfirm -> builder.deposit(wallet, amount.toUsdc())
-    is TxSheetState.RepayConfirm ->
-        builder.repay(wallet, BigInteger.parseString(loanId.removePrefix("#"), 10), amount.toUsdc())
+private fun TxSheetState.Confirm.toRequest(wallet: Address, builder: TxBuilder): TxRequest = when (this) {
+    is TxSheetState.BorrowConfirm -> builder.borrow(wallet, amount)
+    is TxSheetState.DepositConfirm -> builder.deposit(wallet, amount)
+    is TxSheetState.RepayConfirm -> builder.repay(wallet, BigInteger.parseString(loanId.removePrefix("#"), 10), amount)
     is TxSheetState.WithdrawConfirm ->
         builder.redeem(wallet, BigInteger.parseString(shares.filter { it.isDigit() }.ifEmpty { "0" }, 10))
-    else -> null
 }
-
-private fun TxSheetState.toPending(): TxSheetState.Pending? = when (this) {
-    is TxSheetState.BorrowConfirm -> pending("Borrowing $amount")
-    is TxSheetState.DepositConfirm -> pending("Depositing $amount")
-    is TxSheetState.RepayConfirm -> pending("Repaying $amount")
-    is TxSheetState.WithdrawConfirm -> pending("Withdrawing $amount")
-    else -> null
-}
-
-private fun TxSheetState.pending(label: String) = TxSheetState.Pending(label, "—", PendingStep.SIGNING, toSuccess("—"))
-
-private fun TxSheetState.toSuccess(hash: String): TxSheetState.Success = when (this) {
-    is TxSheetState.BorrowConfirm ->
-        TxSheetState.Success("Borrow complete", "$amount sent to your wallet", null, hash)
-    is TxSheetState.DepositConfirm ->
-        TxSheetState.Success("Deposit complete", "$shares LP shares received", null, hash)
-    is TxSheetState.RepayConfirm ->
-        TxSheetState.Success("Repayment complete", "Loan $loanId closed", scoreDelta, hash)
-    is TxSheetState.WithdrawConfirm ->
-        TxSheetState.Success("Withdrawal complete", "$amount returned to your wallet", null, hash)
-    else -> TxSheetState.Success("Complete", "", null, hash)
-}
-
-/** "$2,423.04 USDC" back to an exact amount. */
-private fun String.toUsdc(): Usdc =
-    Usdc.ofUnits(removePrefix("$").removeSuffix(" USDC").replace(",", "").trim().ifEmpty { "0" })

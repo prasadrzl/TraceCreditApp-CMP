@@ -48,11 +48,16 @@ import credit.trace.design.TcTone
 import credit.trace.design.toneColors
 import credit.trace.feature.TcLoanRow
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
+import credit.trace.feature.amountLabel
+import credit.trace.feature.detail
 import credit.trace.feature.glyph
 import credit.trace.feature.money
+import credit.trace.feature.remainingLabel
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.title
 import credit.trace.feature.tone
 import credit.trace.feature.tx.TxSheetState
 import credit.trace.feature.whole
@@ -166,7 +171,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         "${state.reputation.history.repaidOnTime} repaid",
                 )
                 state.urgentLoan?.let {
-                    TcStatChip("Urgent", "1 loan", sub = "Grace · ${it.remainingLabel}", emphasised = true)
+                    TcStatChip("Urgent", "1 loan", sub = "Grace · ${it.remainingLabel()}", emphasised = true)
                 }
                 TcStatChip(
                     "Next limit up",
@@ -180,7 +185,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
             state.urgentLoan?.let { loan ->
                 TcAlertBanner(
                     title = "Loan ${loan.id} is in grace period.",
-                    body = "Expires in ${loan.remainingLabel}. Repay ${loan.outstanding.money()} " +
+                    body = "Expires in ${loan.remainingLabel()}. Repay ${loan.outstanding.money()} " +
                         "to avoid −200 pts and a 12-month credit freeze.",
                     tone = TcTone.WARNING,
                     action = { PillButton("Repay now", TcTone.WARNING, filled = true) { nav.toLoan(loan.id) } },
@@ -297,9 +302,9 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         {
                             nav.openSheet(
                                 TxSheetState.WithdrawConfirm(
-                                    amount = state.position.value.money(),
+                                    amount = state.position.value,
                                     shares = state.position.shares,
-                                    availableLiquidity = state.net.lpValue.money(),
+                                    availableLiquidity = state.net.lpValue,
                                 ),
                             )
                         },
@@ -410,13 +415,13 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.activity.forEach { item ->
                         TcIconRow(
-                            title = item.title,
-                            subtitle = item.detail,
+                            title = item.kind.title(),
+                            subtitle = item.detail(),
                             icon = item.kind.glyph(),
                             tone = item.kind.tone(),
-                            trailingPrimary = item.amountLabel,
+                            trailingPrimary = item.amountLabel(),
                             trailingPrimaryTone = item.kind.tone(),
-                            trailingTertiary = item.agoLabel,
+                            trailingTertiary = item.occurredAt.ago(),
                         )
                     }
                 }

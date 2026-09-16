@@ -3,6 +3,7 @@ package credit.trace.feature
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.chain.Usdc
 import credit.trace.design.TcTone
 import credit.trace.domain.model.LoanState
 import credit.trace.feature.borrow.BorrowUiState
@@ -34,7 +35,6 @@ fun BorrowStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: BorrowVie
     if (value <= 0.0 || viewModel.validate(content) != null) return
 
     val interest = value * (content.credit.interestRateBps / 10_000.0) * 30 / 365
-    val remaining = content.credit.available.toDollars() - value
 
     TcStickyAction(
         label = "Borrow ${money(value)} USDC",
@@ -43,13 +43,11 @@ fun BorrowStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: BorrowVie
         onClick = {
             onOpenSheet(
                 TxSheetState.BorrowConfirm(
-                    amount = money(value) + " USDC",
-                    interest = money(interest),
-                    total = money(value + interest),
-                    aprLabel = content.credit.interestRateBps.bpsPercent(),
-                    deadline = content.deadlineLabel,
-                    creditBefore = content.credit.available.whole(),
-                    creditAfter = money(remaining),
+                    amount = Usdc.ofUnits(amount),
+                    interest = Usdc.ofUnits(money(interest).drop(1)),
+                    aprBps = content.credit.interestRateBps,
+                    deadline = content.credit.nextDeadline,
+                    creditBefore = content.credit.available,
                 ),
             )
         },
@@ -70,13 +68,12 @@ fun LendStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: LendViewMod
         onClick = {
             onOpenSheet(
                 TxSheetState.DepositConfirm(
-                    amount = money(value) + " USDC",
+                    amount = Usdc.ofUnits(amount),
                     shares = content.position.shares,
-                    annualYield = money(value * content.terms.netApyBps / 10_000.0),
+                    netApyBps = content.terms.netApyBps,
                     sharePrice = content.terms.sharePrice,
-                    poolShareAfter = "${content.position.poolSharePercent}%",
-                    lpBefore = content.position.value.whole(),
-                    lpAfter = money(content.position.value.toDollars() + value),
+                    poolSharePercent = content.position.poolSharePercent,
+                    lpBefore = content.position.value,
                 ),
             )
         },
@@ -101,14 +98,13 @@ fun RepayStickyAction(
         onClick = {
             onOpenSheet(
                 TxSheetState.RepayConfirm(
-                    amount = loan.outstanding.money() + " USDC",
+                    amount = loan.outstanding,
                     loanId = loan.id,
                     scoreDelta = loan.scoreDelta ?: 22,
-                    principal = loan.principal.whole(),
-                    interest = loan.accruedInterest.money(),
+                    principal = loan.principal,
+                    interest = loan.accruedInterest,
                     onTime = loan.state == LoanState.ACTIVE,
-                    scoreBefore = 590,
-                    creditRestored = loan.principal.whole(),
+                    scoreBefore = content.reputation.score,
                 ),
             )
         },

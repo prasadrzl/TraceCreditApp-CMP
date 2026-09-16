@@ -20,15 +20,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import credit.trace.chain.TxHash
+import credit.trace.chain.Usdc
 import credit.trace.design.*
 import credit.trace.feature.liquidations.LiquidationsScreen
 import credit.trace.feature.onboarding.OnboardingScreen
 import credit.trace.feature.states.*
 import credit.trace.feature.tx.PendingStep
+import credit.trace.feature.tx.TxFailure
 import credit.trace.feature.tx.TxSheet
 import credit.trace.feature.tx.TxSheetState
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import credit.trace.wallet.WalletError
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 /**
  * Design gallery — every artboard in one place.
@@ -116,39 +122,41 @@ enum class GalleryEntry(val section: GallerySection, val label: String, val note
     KEEPER_ACTIVE(GallerySection.VARIANTS, "Liquidations · keeper active", "The online variant"),
 }
 
+private val hash = TxHash("0x8d41000000000000000000000000000000000000000000000000000000000b2e7")
+private val borrow = TxSheetState.BorrowConfirm(
+    Usdc.ofUnits("500"),
+    Usdc.ofUnits("5.75"),
+    1400,
+    Clock.System.now() + 30.days,
+    Usdc.ofUnits("2120"),
+)
+
 @Composable
 private fun GalleryDetail(entry: GalleryEntry) {
     when (entry) {
         GalleryEntry.ONBOARDING -> OnboardingScreen()
 
-        GalleryEntry.TX_BORROW -> Sheet(
-            TxSheetState.BorrowConfirm("$500.00 USDC", "$5.75", "$505.75"),
-        )
+        GalleryEntry.TX_BORROW -> Sheet(borrow)
         GalleryEntry.TX_DEPOSIT -> Sheet(
-            TxSheetState.DepositConfirm("$1,000.00 USDC", "959,969,281", "$47.60"),
+            TxSheetState.DepositConfirm(Usdc.ofUnits("1000"), "959,969,281", 476, 1.0417, 0.08, Usdc.ofUnits("10417")),
         )
         GalleryEntry.TX_REPAY -> Sheet(
-            TxSheetState.RepayConfirm("$2,423.04 USDC", "#42", 22),
+            TxSheetState.RepayConfirm(
+                Usdc.ofUnits("2423.04"),
+                "#42",
+                22,
+                Usdc.ofUnits("2400"),
+                Usdc.ofUnits("23.04"),
+                true,
+                590,
+            ),
         )
         GalleryEntry.TX_WITHDRAW -> Sheet(
-            TxSheetState.WithdrawConfirm("$10,417.00 USDC", "10,000,000,000"),
+            TxSheetState.WithdrawConfirm(Usdc.ofUnits("10417"), "10,000,000,000"),
         )
-        GalleryEntry.TX_PENDING -> Sheet(
-            TxSheetState.Pending(
-                "Borrowing $500.00 USDC",
-                "0x8d41…b2e7",
-                PendingStep.SUBMITTED,
-                TxSheetState.Success("Borrow complete", "$500.00 USDC sent to your wallet", null, "0x8d41…b2e7"),
-            ),
-        )
-        GalleryEntry.TX_SUCCESS -> Sheet(
-            TxSheetState.Success("Borrow complete", "$500.00 USDC sent to your wallet", 22, "0x8d41…b2e7"),
-        )
-        GalleryEntry.TX_FAILED -> Sheet(
-            TxSheetState.Failed(
-                "Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction.",
-            ),
-        )
+        GalleryEntry.TX_PENDING -> Sheet(TxSheetState.Pending(borrow, PendingStep.SUBMITTED, hash))
+        GalleryEntry.TX_SUCCESS -> Sheet(TxSheetState.Success(borrow, hash))
+        GalleryEntry.TX_FAILED -> Sheet(TxSheetState.Failed(TxFailure.Wallet(WalletError.InsufficientGas), borrow))
 
         GalleryEntry.NO_WALLET -> Ground { WalletNotConnected() }
         GalleryEntry.SKELETON -> Ground { PortfolioSkeleton(Modifier.padding(top = 60.dp)) }
