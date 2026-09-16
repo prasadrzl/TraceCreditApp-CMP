@@ -1,5 +1,11 @@
 # TraceCredit Mobile
 
+[![CI](https://github.com/prasadrzl/TraceCreditApp-CMP/actions/workflows/ci.yml/badge.svg)](https://github.com/prasadrzl/TraceCreditApp-CMP/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/prasadrzl/TraceCreditApp-CMP/branch/master/graph/badge.svg)](https://codecov.io/gh/prasadrzl/TraceCreditApp-CMP)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.20-blue.svg)](https://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.9.0-orange.svg)](https://www.jetbrains.com/compose-multiplatform/)
+[![Platforms](https://img.shields.io/badge/Android%2026%2B%20%7C%20iOS%2015%2B-green.svg)](#)
+
 Android + iOS client for the TraceCredit lending protocol, built as one Compose Multiplatform
 codebase.
 
