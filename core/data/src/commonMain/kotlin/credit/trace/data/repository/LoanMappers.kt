@@ -1,20 +1,16 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
-import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 // Loans and the debt series. Raw 6-decimal strings become [Usdc] here.
 
-fun LoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
+fun LoanDto.toDomain(): Loan {
     val state = status.toLoanState()
-    val due = Instant.fromEpochSeconds(dueTime)
     return Loan(
         id = loanId.withHash(),
         state = state,
@@ -22,24 +18,21 @@ fun LoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
         accruedInterest = Usdc.ofRaw(accruedInterest),
         repaid = if (state == LoanState.REPAID) Usdc.ofRaw(principal) else Usdc.ZERO,
         tier = Tier.GOLD,
-        openedLabel = "${percent(rateBps)} APR · due ${due.asDate()}",
-        deadlineLabel = due.asDate(),
-        remainingLabel = remainingLabel(state, due, now),
+        interestRateBps = rateBps,
+        deadline = Instant.fromEpochSeconds(dueTime),
+        openedAt = startTime.epochSecondsOrNull(),
         borrower = Address.parseOrNull(borrower),
         accrual = LoanAccrual(
             dailyRate = Usdc.ZERO,
             projectedTotal = Usdc.ofRaw(totalOwed),
-            blocksElapsed = "—",
-            elapsedLabel = if (isOverdue) "past deadline" else "within term",
-            openedAtLabel = if (startTime > 0) Instant.fromEpochSeconds(startTime).asDate() else "—",
+            blocksElapsed = null,
             aprBps = rateBps,
         ),
     )
 }
 
-fun PortfolioLoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
+fun PortfolioLoanDto.toDomain(): Loan {
     val state = status.toLoanState()
-    val due = Instant.fromEpochSeconds(dueAt.toLongOrNull() ?: 0)
     return Loan(
         id = loanId.withHash(),
         state = state,
@@ -47,35 +40,17 @@ fun PortfolioLoanDto.toDomain(now: Instant = Clock.System.now()): Loan {
         accruedInterest = Usdc.ofRaw(accruedInterest),
         repaid = if (state == LoanState.REPAID) Usdc.ofRaw(principal) else Usdc.ZERO,
         tier = Tier.GOLD,
-        openedLabel = "${percent(rateBps)} APR · due ${due.asDate()}",
-        deadlineLabel = due.asDate(),
-        remainingLabel = remainingLabel(state, due, now),
+        interestRateBps = rateBps,
+        deadline = Instant.fromEpochSeconds(dueAt.toLongOrNull() ?: 0),
+        openedAt = createdAt.parseIso(),
         accrual = LoanAccrual(
             dailyRate = Usdc.ZERO,
             projectedTotal = Usdc.ofRaw(principal) + Usdc.ofRaw(accruedInterest),
-            blocksElapsed = "—",
-            elapsedLabel = "—",
-            openedAtLabel = createdAt.parseIso()?.asDate() ?: "—",
+            blocksElapsed = null,
             aprBps = rateBps,
         ),
     )
 }
-
-/** "5d left", "Closed", "3d overdue" — never negative days. */
-private fun remainingLabel(state: LoanState, deadline: Instant, now: Instant): String {
-    if (state == LoanState.REPAID || state == LoanState.LIQUIDATED) return "Closed"
-    val days = (deadline - now).inWholeDays
-    return when {
-        days > 1 -> "${days}d left"
-        days.toInt() == 1 -> "1d left"
-        days.toInt() == 0 -> "due today"
-        else -> "${abs(days)}d overdue"
-    }
-}
-
-// ── Credit ────────────────────────────────────────────────────────────────────
-
-/** From the DB profile: decimal units, and it carries the tier and rate the chain endpoint lacks. */
 
 /**
  * Outstanding debt per day, oldest first.

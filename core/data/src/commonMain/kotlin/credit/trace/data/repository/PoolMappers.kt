@@ -1,12 +1,9 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 // Protocol-wide reads: stats, at-risk, volume, depth, tier terms.
@@ -38,17 +35,18 @@ fun AtRiskDto.toDomain() = AtRiskPosition(
     address = Address.parseOrNull(borrower) ?: Address.ZERO,
     tier = tier.toDomain(),
     debt = Usdc.ofRaw(debt),
-    ltvLabel = "$ltv% / $threshold%",
+    ltvBps = ltv * 100,
+    thresholdBps = threshold * 100,
     // The API sends health as a percent; the UI works in health factors.
     healthFactor = health / 100.0,
 )
 
-fun BorrowEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
+fun BorrowEventDto.toActivity() = ActivityItem(
     kind = ActivityKind.BORROWED,
-    title = "Borrowed ${Usdc.ofRaw(amount).compactLabel()}",
-    detail = Address.parseOrNull(borrower)?.short() ?: borrower,
-    amountLabel = Usdc.ofRaw(amount).compactLabel(),
-    agoLabel = agoLabel(now - Instant.fromEpochSeconds(timestamp)),
+    occurredAt = Instant.fromEpochSeconds(timestamp),
+    amount = Usdc.ofRaw(amount),
+    counterparty = Address.parseOrNull(borrower),
+    reference = loanId.withHash(),
     tier = tier.toDomain(),
 )
 
@@ -58,14 +56,12 @@ fun List<DailyVolumeDto>.toBars(): List<VolumeBar> {
         .maxOrNull()?.takeIf { it > 0.0 }
     return map {
         VolumeBar(
-            dateLabel = it.date.asShortDate(),
+            date = it.date.parseDay() ?: Instant.DISTANT_PAST,
             borrow = if (peak == null) 0f else ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
             repay = if (peak == null) 0f else ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
         )
     }
 }
-
-/** "2026-09-09" to "Sep 9". */
 
 fun PoolConfigDto.toTierTerms(): List<TierTerms> = Tier.entries.mapNotNull { tier ->
     tiers[tier.label]?.let {
@@ -78,7 +74,5 @@ fun List<DepthPointDto>.toDepth(distribution: List<Float>): MarketDepth = Market
     distribution = distribution,
     supplied = map { (it.supplied.toDoubleOrNull() ?: 0.0).toFloat() / 1_000_000f },
     borrowed = map { (it.borrowed.toDoubleOrNull() ?: 0.0).toFloat() / 1_000_000f },
-    dateLabels = map { it.at.take(10).asShortDate() },
+    dates = map { it.at.parseIso() ?: it.at.parseDay() ?: Instant.DISTANT_PAST },
 )
-
-/** Daily LP APY vs borrow volume, each normalised against its own peak, dated. */

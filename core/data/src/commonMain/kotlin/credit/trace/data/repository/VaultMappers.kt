@@ -1,12 +1,9 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 // LP position, vault terms, yield history and vault transactions.
@@ -17,7 +14,7 @@ fun List<YieldPointDto>.toYieldSeries(): List<YieldBar> {
     val borrowPeak = mapNotNull { it.borrowed.toDoubleOrNull() }.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
     return map {
         YieldBar(
-            dateLabel = it.date.asShortDate(),
+            date = it.date.parseDay() ?: Instant.DISTANT_PAST,
             yieldShare = it.lpApyBps / apyPeak,
             borrowShare = ((it.borrowed.toDoubleOrNull() ?: 0.0) / borrowPeak).toFloat(),
             apyBps = it.lpApyBps,
@@ -25,20 +22,12 @@ fun List<YieldPointDto>.toYieldSeries(): List<YieldBar> {
     }
 }
 
-fun VaultTransactionDto.toDomain(now: Instant = Clock.System.now()): LpTransaction = LpTransaction(
-    kind = if (kind == "withdraw") "Withdrawal" else "Deposit",
-    txHash = txHash?.take(10) ?: "\u2014",
+fun VaultTransactionDto.toDomain(): LpTransaction = LpTransaction(
+    txHash = txHash,
     amount = Usdc.ofUnits(amount),
-    dateLabel = occurredAt.parseIso()?.asDate() ?: occurredAt.take(10),
+    occurredAt = occurredAt.parseIso() ?: occurredAt.parseDay() ?: Instant.DISTANT_PAST,
     inbound = kind != "withdraw",
 )
-
-/**
- * Outstanding debt per day, oldest first.
- *
- * A loan counts from the day it opened; an open one counts to today, a settled one to its due
- * date since the API does not record when it was repaid.
- */
 
 fun PortfolioDto.toLpPosition() = LpPosition(
     value = Usdc.ofUnits(lpCurrentValue),
@@ -53,12 +42,9 @@ fun PortfolioDto.toLpPosition() = LpPosition(
 
 fun VaultStatsDto.toVaultTerms(apy: ApyStatsDto) = VaultTerms(
     // sharePrice is raw 6-decimal: "1000000" is $1.00.
-    sharePrice = "$" + (Usdc.ofRaw(sharePrice).raw.doubleValue(false) / 1_000_000.0),
+    sharePrice = Usdc.ofRaw(sharePrice).raw.doubleValue(false) / 1_000_000.0,
     grossApyBps = apy.grossApyBps.toIntOrNull() ?: 0,
     reserveFactorBps = apy.reserveShareBps,
     netApyBps = ((apy.netLpApyPercent.toDoubleOrNull() ?: 0.0) * 100).toInt(),
     reserveFund = Usdc.ofRaw(reserveBalance),
 )
-
-// ── Dates and formatting ──────────────────────────────────────────────────────
-// The domain models carry label strings rather than instants, so formatting happens here.

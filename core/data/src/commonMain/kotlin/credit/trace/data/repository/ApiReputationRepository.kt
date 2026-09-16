@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.chain.Address
@@ -42,9 +40,11 @@ class ApiReputationRepository(
                 signals = foldSignals(events.toSignalInputs()),
                 deltas = events.map { it.delta },
                 sbt = SbtToken(
-                    tokenId = profile?.sbtTokenId?.let { "#$it" } ?: "—",
-                    mintedLabel = if (summary.sbtMinted) "Minted" else "Not minted",
+                    tokenId = profile?.sbtTokenId?.let { "#$it" },
+                    // No mint timestamp is exposed; the profile row is created at mint.
+                    mintedAt = if (summary.sbtMinted) profile?.createdAt?.parseIso() else null,
                     stake = Usdc.ofUnits((cfg?.sbtStakeUsdc ?: 0).toString()),
+                    minted = summary.sbtMinted,
                     unlockDelayDays = cfg?.sbtUnlockDays ?: 30,
                 ),
                 history = CreditHistory(
@@ -54,10 +54,9 @@ class ApiReputationRepository(
                         it.status.toLoanState().let { s -> s == LoanState.DEFAULTED || s == LoanState.LIQUIDATED }
                     },
                     activeLoans = summary.activeLoans.size,
-                    lastActivityLabel = "—",
+                    lastActivityAt = null,
                 ),
-                lastActivityLabel = summary.recentEvents.firstOrNull()?.occurredAt?.parseIso()
-                    ?.let { agoLabel(kotlin.time.Clock.System.now() - it) } ?: "—",
+                lastActivityAt = summary.recentEvents.firstOrNull()?.occurredAt?.parseIso(),
             )
         }
     }

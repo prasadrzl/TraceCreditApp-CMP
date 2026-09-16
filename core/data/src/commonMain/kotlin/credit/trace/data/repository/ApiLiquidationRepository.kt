@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.data.*

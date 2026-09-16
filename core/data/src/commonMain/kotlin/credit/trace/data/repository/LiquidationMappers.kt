@@ -1,23 +1,20 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 // Liquidation records and stats.
 
-fun LiquidationRecordDto.toDomain(now: Instant = Clock.System.now()) = Liquidation(
+fun LiquidationRecordDto.toDomain() = Liquidation(
     loanId = loanId.withHash(),
     borrower = Address.parseOrNull(borrower) ?: Address.ZERO,
     recovered = Usdc.ofRaw(recoveredAmount),
     writtenOff = Usdc.ofRaw(writtenOffAmount),
-    txHash = txHash.take(10),
-    agoLabel = liquidatedAt.parseIso()?.let { agoLabel(now - it) } ?: liquidatedAt,
+    txHash = txHash,
+    occurredAt = liquidatedAt.parseIso() ?: Instant.DISTANT_PAST,
 )
 
 fun LiquidationStatsDto.toDomain() = LiquidationStats(

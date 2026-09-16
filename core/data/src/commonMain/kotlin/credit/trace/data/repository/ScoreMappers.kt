@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.data.*
@@ -7,8 +5,6 @@ import credit.trace.domain.model.*
 import credit.trace.domain.usecase.SignalInput
 import credit.trace.domain.usecase.humanise
 import credit.trace.domain.usecase.signalKind
-import kotlin.math.abs
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 // Score history, events, attestations and decay.
@@ -36,13 +32,13 @@ fun List<ScoreHistoryItemDto>.toSeries(): List<SeriesPoint> {
     }
 }
 
-fun ScoreEventDto.toScoreEvent(now: Instant = Clock.System.now()) = ScoreEvent(
+fun ScoreEventDto.toScoreEvent() = ScoreEvent(
     title = signalSub.ifBlank { signalType.humanise() },
     detail = listOfNotNull(source.ifBlank { null }, blockNumber?.let { "block $it" })
         .joinToString(" · ").ifBlank { sourceType },
     points = delta,
     resultingScore = scoreAfter,
-    agoLabel = occurredAt.parseIso()?.let { agoLabel(now - it) } ?: occurredAt,
+    occurredAt = occurredAt.parseIso() ?: Instant.DISTANT_PAST,
     kind = signalKind(signalType, sourceType),
 )
 
@@ -53,13 +49,11 @@ fun List<ScoreEventDto>.toSignalInputs(): List<SignalInput> = map {
     SignalInput(type = it.signalType, label = it.signalSub, sourceType = it.sourceType, delta = it.delta)
 }
 
-fun PortfolioEventDto.toActivity(now: Instant = Clock.System.now()) = ActivityItem(
+fun PortfolioEventDto.toActivity() = ActivityItem(
     kind = signalKind(signalType, sourceType).toActivityKind(),
-    title = signalSub.ifBlank { signalType.humanise() },
-    detail = listOfNotNull(source.ifBlank { null }, "${if (delta >= 0) "+" else ""}$delta pts")
-        .joinToString(" · "),
-    amountLabel = "${if (delta >= 0) "+" else "−"}${abs(delta)} pts",
-    agoLabel = occurredAt.parseIso()?.let { agoLabel(now - it) } ?: occurredAt,
+    occurredAt = occurredAt.parseIso() ?: Instant.DISTANT_PAST,
+    scoreDelta = delta,
+    reference = source.ifBlank { signalSub.ifBlank { null } },
 )
 
 private fun SignalKind.toActivityKind(): ActivityKind = when (this) {
@@ -68,34 +62,28 @@ private fun SignalKind.toActivityKind(): ActivityKind = when (this) {
     else -> ActivityKind.ATTESTATION
 }
 
-/** Supplied and borrowed as parallel series, in millions so the chart's scale reads. */
-
 fun DecayEntryDto.toDomain(): DecayEntry = DecayEntry(
     signal = signalSub.ifBlank {
         signalType.humanise()
     } + source.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty(),
-    windowLabel = "${startsAt.parseIso()?.asDate() ?: startsAt.take(10)} \u2192 " +
-        "${endsAt.parseIso()?.asDate() ?: endsAt.take(10)} \u00b7 $decayDays d",
+    startsAt = startsAt.parseIso() ?: startsAt.parseDay() ?: Instant.DISTANT_PAST,
+    endsAt = endsAt.parseIso() ?: endsAt.parseDay() ?: Instant.DISTANT_PAST,
     points = delta,
     elapsed = elapsed.toFloat().coerceIn(0f, 1f),
     atRisk = expiringSoon,
-    note = if (expiringSoon && delta > 0) "Expires in $daysLeft d — removes $delta pts from your score." else null,
 )
 
-fun AttestationHistoryDto.toDomain(
-    config: AttestationConfigDto?,
-    now: Instant = Clock.System.now(),
-): List<Attestation> {
+fun AttestationHistoryDto.toDomain(config: AttestationConfigDto?): List<Attestation> {
     val quorum = config?.requiredQuorum ?: 3
     if (scoreUpdates.isEmpty()) {
-        return listOf(Attestation("Protocol internal", "No signals yet", AttestationStatus.ABSENT, 0, quorum))
+        return listOf(Attestation("Protocol internal", null, AttestationStatus.ABSENT, 0, quorum))
     }
     val last = scoreUpdates.mapNotNull { it.timestamp.toLongOrNull() }.maxOrNull()
         ?.let { Instant.fromEpochMilliseconds(it) }
     return listOf(
         Attestation(
             source = "Protocol internal",
-            detail = last?.let { "Last signal: ${agoLabel(now - it)}" } ?: "No signals yet",
+            lastSignalAt = last,
             status = AttestationStatus.ACTIVE,
             attested = scoreUpdates.size.coerceAtMost(quorum),
             quorum = quorum,

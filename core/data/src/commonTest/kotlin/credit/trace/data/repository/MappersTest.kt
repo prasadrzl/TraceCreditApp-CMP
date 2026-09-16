@@ -1,5 +1,3 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
-
 package credit.trace.data.repository
 
 import credit.trace.chain.Usdc
@@ -46,7 +44,7 @@ class MappersTest {
 
     @Test
     fun raw_amounts_become_exact_usdc() {
-        val mapped = loan().toDomain(now)
+        val mapped = loan().toDomain()
         assertEquals(Usdc.ofUnits("2400"), mapped.principal)
         assertEquals(Usdc.ofUnits("23.04"), mapped.accruedInterest)
         assertEquals(Usdc.ofUnits("2423.04"), mapped.outstanding)
@@ -54,8 +52,8 @@ class MappersTest {
 
     @Test
     fun loan_id_gains_a_hash_but_never_two() {
-        assertEquals("#42", loan().toDomain(now).id)
-        assertEquals("#42", loan().copy(loanId = "#42").toDomain(now).id)
+        assertEquals("#42", loan().toDomain().id)
+        assertEquals("#42", loan().copy(loanId = "#42").toDomain().id)
     }
 
     @Test
@@ -68,16 +66,17 @@ class MappersTest {
     }
 
     @Test
-    fun remaining_label_counts_down_and_never_goes_negative() {
-        assertEquals("5d left", loan(due = now + 5.days).toDomain(now).remainingLabel)
-        assertEquals("1d left", loan(due = now + 1.days).toDomain(now).remainingLabel)
-        assertEquals("due today", loan(due = now).toDomain(now).remainingLabel)
-        assertEquals("3d overdue", loan(due = now - 3.days).toDomain(now).remainingLabel)
+    fun deadline_and_open_date_come_through_as_instants() {
+        val mapped = loan(due = now + 5.days).toDomain()
+        assertEquals(now + 5.days, mapped.deadline)
+        assertEquals(now - 25.days, mapped.openedAt)
+        assertEquals(5.days, mapped.remaining(now))
+        assertEquals(1400, mapped.interestRateBps)
     }
 
     @Test
     fun a_settled_loan_has_no_countdown() {
-        assertEquals("Closed", loan(status = "repaid", due = now - 30.days).toDomain(now).remainingLabel)
+        assertEquals(null, loan(status = "repaid", due = now - 30.days).toDomain().remaining(now))
     }
 
     @Test
@@ -113,7 +112,8 @@ class MappersTest {
 
         assertEquals(0.5, position.healthFactor)
         assertTrue(position.critical, "a health factor below 1 is critical")
-        assertEquals("100% / 100%", position.ltvLabel)
+        assertEquals(10_000, position.ltvBps)
+        assertEquals(10_000, position.thresholdBps)
         assertEquals(Usdc.ofUnits("4388"), position.debt)
     }
 
@@ -200,32 +200,29 @@ class MappersTest {
         assertEquals(0.25f, series[0].borrowShare)
         assertEquals(1f, series[1].yieldShare, "each axis peaks at its own maximum")
         assertEquals(1f, series[1].borrowShare)
-        assertEquals("Jun 12", series[1].dateLabel)
+        assertEquals(Instant.parse("2026-06-12T00:00:00Z"), series[1].date)
     }
 
     @Test
-    fun a_decay_entry_that_is_expiring_carries_a_note_only_when_it_costs_points() {
-        val positive = DecayEntryDto(
+    fun a_decay_entry_keeps_its_window_and_names_its_source() {
+        val entry = DecayEntryDto(
             signalType = "ON_TIME_REPAYMENT", signalSub = "On-time repayment", source = "Loan #12",
             delta = 22, startsAt = "2026-07-01T00:00:00Z", endsAt = "2026-09-29T00:00:00Z",
             decayDays = 90, elapsed = 0.85, daysLeft = 10, expiringSoon = true,
         ).toDomain()
-        assertTrue(positive.atRisk)
-        assertTrue(positive.note!!.contains("22 pts"))
-        assertEquals("On-time repayment (Loan #12)", positive.signal)
-
-        val penalty = DecayEntryDto(delta = -50, daysLeft = 10, expiringSoon = true).toDomain()
-        assertTrue(penalty.atRisk)
-        assertEquals(null, penalty.note, "a penalty lifting is not a loss to warn about")
+        assertTrue(entry.atRisk)
+        assertEquals("On-time repayment (Loan #12)", entry.signal)
+        assertEquals(Instant.parse("2026-09-29T00:00:00Z"), entry.endsAt)
+        assertEquals(10, entry.daysLeft(Instant.parse("2026-09-19T00:00:00Z")))
     }
 
     @Test
     fun a_vault_transaction_is_a_deposit_unless_it_says_otherwise() {
         val deposit = VaultTransactionDto("deposit", "10000.00", occurredAt = "2026-04-16T09:49:44Z").toDomain()
         assertTrue(deposit.inbound)
-        assertEquals("Deposit", deposit.kind)
         assertEquals(Usdc.ofUnits("10000"), deposit.amount)
-        assertEquals("\u2014", deposit.txHash, "no hash recorded is shown as a dash, not empty")
+        assertEquals(Instant.parse("2026-04-16T09:49:44Z"), deposit.occurredAt)
+        assertEquals(null, deposit.txHash, "no hash recorded stays null for the UI to render")
 
         assertTrue(!VaultTransactionDto("withdraw", "1").toDomain().inbound)
     }
