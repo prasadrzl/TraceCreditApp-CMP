@@ -57,12 +57,7 @@ data class WalletSession(
     val topic: String,
 )
 
-/**
- * Plain-language failure cases.
- *
- * The design set's failed-transaction sheet shows human copy, never a raw revert string, so the
- * mapping to readable text happens here rather than at each call site.
- */
+/** Failure cases. The UI decides how each reads; nothing here is copy. */
 sealed interface WalletError {
     data object UserRejected : WalletError
     data object NoWalletInstalled : WalletError
@@ -71,17 +66,6 @@ sealed interface WalletError {
     data object InsufficientGas : WalletError
     data class Reverted(val reason: String?) : WalletError
     data class Unknown(val message: String) : WalletError
-
-    fun readable(): String = when (this) {
-        UserRejected -> "You cancelled the request in your wallet."
-        NoWalletInstalled -> "No compatible wallet found. Install MetaMask, Rainbow, or Coinbase Wallet to continue."
-        SessionExpired -> "Your wallet session expired. Reconnect to continue."
-        is WrongChain -> "Your wallet is on another network. TraceCredit runs on Base."
-        InsufficientGas ->
-            "Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction."
-        is Reverted -> reason ?: "The network rejected the transaction. Nothing was charged."
-        is Unknown -> "Something went wrong talking to your wallet. Try again."
-    }
 }
 
 /** Per-platform construction. Android needs a Context; iOS needs the Swift bridge from `iosApp`. */
@@ -100,4 +84,4 @@ data class WalletConfig(
     val chainId: Long,
 )
 
-class WalletException(val error: WalletError) : Exception(error.readable())
+class WalletException(val error: WalletError) : Exception(error.toString())

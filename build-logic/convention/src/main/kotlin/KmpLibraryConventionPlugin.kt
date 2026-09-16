@@ -32,6 +32,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             iosX64()
             iosArm64()
             iosSimulatorArm64()
+            // Domain models carry kotlin.time.Instant; opting in once beats a header on every file.
+            sourceSets.all { languageSettings.optIn("kotlin.time.ExperimentalTime") }
         }
 
         // The Kotlin-script task walks the whole project dir and sweeps up generated Compose

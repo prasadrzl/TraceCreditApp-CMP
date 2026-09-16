@@ -33,6 +33,7 @@ kotlin {
     }
 
     sourceSets {
+        all { languageSettings.optIn("kotlin.time.ExperimentalTime") }
         commonMain.dependencies {
             api(projects.core.design)
             api(projects.core.domain)
