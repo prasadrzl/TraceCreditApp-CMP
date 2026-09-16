@@ -30,6 +30,9 @@ jobs:
       - name: Create local.properties
         run: echo "WALLETCONNECT_PROJECT_ID=" > local.properties
 
+      - name: Lint
+        run: ./gradlew ktlintCheck --stacktrace
+
       - name: Compile Android
         run: ./gradlew :composeApp:assembleDebug --stacktrace
 
