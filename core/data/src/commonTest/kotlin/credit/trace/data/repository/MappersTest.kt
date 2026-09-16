@@ -6,15 +6,15 @@ import credit.trace.chain.Usdc
 import credit.trace.data.AtRiskDto
 import credit.trace.data.DecayEntryDto
 import credit.trace.data.DepthPointDto
-import credit.trace.data.LoanSnapshotDto
-import credit.trace.data.VaultTransactionDto
-import credit.trace.data.YieldPointDto
 import credit.trace.data.LoanDto
+import credit.trace.data.LoanSnapshotDto
 import credit.trace.data.PortfolioDto
 import credit.trace.data.ScoreBucketDto
 import credit.trace.data.ScoreDistributionDto
 import credit.trace.data.ScoreEventDto
 import credit.trace.data.TierDto
+import credit.trace.data.VaultTransactionDto
+import credit.trace.data.YieldPointDto
 import credit.trace.domain.model.LoanState
 import credit.trace.domain.model.Tier
 import kotlin.test.Test
@@ -103,8 +103,12 @@ class MappersTest {
     fun at_risk_health_percent_becomes_a_health_factor() {
         val position = AtRiskDto(
             borrower = "0x0000000000000000000000000000000616c10387",
-            tier = TierDto.Silver, score = 384, debt = "4388000000",
-            ltv = 100, threshold = 100, health = 50,
+            tier = TierDto.Silver,
+            score = 384,
+            debt = "4388000000",
+            ltv = 100,
+            threshold = 100,
+            health = 50,
         ).toDomain()
 
         assertEquals(0.5, position.healthFactor)
@@ -113,12 +117,16 @@ class MappersTest {
         assertEquals(Usdc.ofUnits("4388"), position.debt)
     }
 
-    private fun event(type: String, delta: Int, sub: String = "", sourceType: String = "") =
-        ScoreEventDto(
-            wallet = "0x0", signalType = type, signalSub = sub, source = "Loan #1",
-            sourceType = sourceType, delta = delta, scoreAfter = 500 + delta,
-            occurredAt = "2026-06-01T00:00:00Z",
-        )
+    private fun event(type: String, delta: Int, sub: String = "", sourceType: String = "") = ScoreEventDto(
+        wallet = "0x0",
+        signalType = type,
+        signalSub = sub,
+        source = "Loan #1",
+        sourceType = sourceType,
+        delta = delta,
+        scoreAfter = 500 + delta,
+        occurredAt = "2026-06-01T00:00:00Z",
+    )
 
     @Test
     fun score_events_adapt_to_signal_inputs() {
@@ -137,8 +145,11 @@ class MappersTest {
     @Test
     fun portfolio_credit_uses_decimal_units_not_raw() {
         val credit = PortfolioDto(
-            creditLimit = "100000.00", creditUsed = "57110.00", creditAvailable = "42890.00",
-            interestRateBps = 700, tier = TierDto.Diamond,
+            creditLimit = "100000.00",
+            creditUsed = "57110.00",
+            creditAvailable = "42890.00",
+            interestRateBps = 700,
+            tier = TierDto.Diamond,
         ).toCreditLine(null)
 
         assertEquals(Usdc.ofUnits("100000"), credit.limit)
@@ -150,8 +161,11 @@ class MappersTest {
     @Test
     fun portfolio_lp_figures_are_decimal_units() {
         val lp = PortfolioDto(
-            lpDeposited = "309992.00", lpCurrentValue = "309992.00",
-            lpShares = "304160.03885247", lpApyBps = 160, lpPoolShareBps = 250,
+            lpDeposited = "309992.00",
+            lpCurrentValue = "309992.00",
+            lpShares = "304160.03885247",
+            lpApyBps = 160,
+            lpPoolShareBps = 250,
             lpInterestEarned = "365.00",
         ).toLpPosition()
 
@@ -224,7 +238,9 @@ class MappersTest {
             LoanSnapshotDto("1", principal = "1000000000", status = "active", createdAt = "2026-06-07T00:00:00Z"),
             // Opened before the window, repaid on day 3.
             LoanSnapshotDto(
-                "2", principal = "500000000", status = "repaid",
+                "2",
+                principal = "500000000",
+                status = "repaid",
                 dueAt = Instant.parse("2026-06-08T23:00:00Z").epochSeconds.toString(),
                 createdAt = "2026-06-01T00:00:00Z",
             ),

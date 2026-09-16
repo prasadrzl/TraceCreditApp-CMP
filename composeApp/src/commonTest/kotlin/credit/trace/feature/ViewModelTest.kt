@@ -3,22 +3,19 @@ package credit.trace.feature
 import app.cash.turbine.test
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
-import credit.trace.domain.model.CreditLine
-import credit.trace.domain.model.LoanState
-import credit.trace.domain.model.RateLimit
-import credit.trace.domain.model.Reputation
-import credit.trace.domain.model.Tier
-import credit.trace.domain.repository.LoanRepository
-import credit.trace.domain.repository.PoolRepository
-import credit.trace.domain.repository.ReputationRepository
-import credit.trace.domain.repository.SessionRepository
-import credit.trace.domain.usecase.BorrowRejection
-import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.data.repository.FakeLoanRepository
 import credit.trace.data.repository.FakePoolRepository
 import credit.trace.data.repository.FakeReputationRepository
 import credit.trace.data.repository.FakeSessionRepository
+import credit.trace.domain.model.CreditLine
+import credit.trace.domain.model.LoanState
+import credit.trace.domain.model.RateLimit
+import credit.trace.domain.model.Tier
+import credit.trace.domain.repository.LoanRepository
+import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.sample.SampleData
+import credit.trace.domain.usecase.BorrowRejection
+import credit.trace.domain.usecase.ValidateBorrowAmount
 import credit.trace.feature.borrow.BorrowEvent
 import credit.trace.feature.borrow.BorrowUiState
 import credit.trace.feature.borrow.BorrowViewModel
@@ -57,6 +54,7 @@ class ViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
+
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     // ── The load cycle ────────────────────────────────────────────────────────

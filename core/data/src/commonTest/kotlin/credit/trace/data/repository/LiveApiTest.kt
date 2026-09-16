@@ -32,10 +32,9 @@ class LiveApiTest {
     private val socket = ProtocolSocket(createHttpClient(config), config, CoroutineScope(Job()))
     private val wallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c")
 
-    private suspend fun apiReachable(): Boolean =
-        withTimeoutOrNull(8_000) {
-            runCatching { PoolService(api).config() }.isSuccess
-        } ?: false
+    private suspend fun apiReachable(): Boolean = withTimeoutOrNull(8_000) {
+        runCatching { PoolService(api).config() }.isSuccess
+    } ?: false
 
     // Dispatchers.Default, not runTest's scheduler: virtual time would trip every network timeout.
     private fun live(name: String, body: suspend () -> Unit) = runTest {
@@ -75,7 +74,14 @@ class LiveApiTest {
     @Test
     fun portfolio_backed_loans_and_credit_decode() = live("loans and credit") {
         val cache = PortfolioCache(PortfolioService(api))
-        val repo = ApiLoanRepository(PositionsService(api), cache, ScoreService(api), PoolConfigCache(PoolService(api)), socket)
+        val repo =
+            ApiLoanRepository(
+                PositionsService(api),
+                cache,
+                ScoreService(api),
+                PoolConfigCache(PoolService(api)),
+                socket,
+            )
 
         val credit = repo.creditLine(wallet).first()
         assertTrue(credit.limit.raw.signum() > 0, "the seeded profile has a credit limit")
@@ -87,8 +93,12 @@ class LiveApiTest {
     fun reputation_decodes_with_signals_and_history() = live("reputation") {
         val cache = PortfolioCache(PortfolioService(api))
         val repo = ApiReputationRepository(
-            ScoreService(api), cache, AttestationService(api), PoolConfigCache(PoolService(api)),
-            FoldSignals(), BuildReputation(),
+            ScoreService(api),
+            cache,
+            AttestationService(api),
+            PoolConfigCache(PoolService(api)),
+            FoldSignals(),
+            BuildReputation(),
         )
         val reputation = repo.reputation(wallet).first()
         assertTrue(reputation.score > 0)
@@ -121,8 +131,12 @@ class LiveApiTest {
         assertTrue(lending.transactions(wallet).first().isNotEmpty())
 
         val reputation = ApiReputationRepository(
-            ScoreService(api), cache, AttestationService(api), PoolConfigCache(PoolService(api)),
-            FoldSignals(), BuildReputation(),
+            ScoreService(api),
+            cache,
+            AttestationService(api),
+            PoolConfigCache(PoolService(api)),
+            FoldSignals(),
+            BuildReputation(),
         )
         assertTrue(reputation.decaySchedule(wallet).first().isNotEmpty())
     }

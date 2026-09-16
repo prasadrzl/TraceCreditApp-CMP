@@ -21,7 +21,9 @@ import kotlin.test.assertTrue
 class NavigationViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
+
     @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
+
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun session(wallet: Address?) = object : SessionRepository {
