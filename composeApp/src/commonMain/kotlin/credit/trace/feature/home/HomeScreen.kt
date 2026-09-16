@@ -45,9 +45,13 @@ import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
 import credit.trace.feature.axisTicks
+import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.glyph
+import credit.trace.feature.headline
+import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
@@ -216,7 +220,7 @@ fun HomeContent(
                     TcGap(14.dp)
                     TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 120.dp)
                     TcGap(8.dp)
-                    TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
+                    TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
                     TcGap(12.dp)
                     TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
                 }
@@ -252,11 +256,14 @@ fun HomeContent(
                     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         state.activity.forEach { item ->
                             TcIconRow(
-                                title = item.title,
-                                subtitle = "${item.tier?.label.orEmpty()} · ${item.detail}",
+                                title = item.headline(),
+                                subtitle = listOfNotNull(
+                                    item.tier?.label,
+                                    item.counterparty?.short(),
+                                ).joinToString(" · "),
                                 icon = item.kind.glyph(),
                                 tone = item.kind.tone(),
-                                trailingTertiary = item.agoLabel,
+                                trailingTertiary = item.occurredAt.ago(),
                             )
                         }
                     }
@@ -359,7 +366,11 @@ private fun AtRiskRow(position: AtRiskPosition) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(position.debt.compact(), style = Tc.type.numericMicro, color = Tc.colors.inkSecondary)
             Spacer(Modifier.width(8.dp))
-            Text(position.ltvLabel, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+            Text(
+                "${position.ltvBps.bpsPercent()} / ${position.thresholdBps.bpsPercent(0)}",
+                style = Tc.type.numericMicro,
+                color = Tc.colors.inkTertiary,
+            )
             Spacer(Modifier.weight(1f))
             Text(
                 position.healthFactor.toString(),

@@ -21,12 +21,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
+import credit.trace.chain.TxHash
 import credit.trace.design.*
 import credit.trace.feature.UiState
 import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.money
+import credit.trace.feature.sharePrice
+import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.toDollars
@@ -162,7 +165,7 @@ fun LendContent(
                     TcInsetPanel {
                         TcKeyValueRow("USDC deposited", money(amountValue))
                         TcKeyValueRow("LP shares received", sharesFor(amountValue, state.terms.sharePrice))
-                        TcKeyValueRow("Share price", state.terms.sharePrice)
+                        TcKeyValueRow("Share price", state.terms.sharePrice.sharePrice())
                         TcKeyValueRow("New pool share", poolShareAfter(state, amountValue))
                         TcKeyValueRow(
                             "Est. annual yield",
@@ -301,7 +304,7 @@ fun LendContent(
                     secondColor = Tc.colors.brand,
                 )
                 TcGap(8.dp)
-                TcAxisLabels(state.yieldSeries.map { it.dateLabel }.axisTicks(count = 7))
+                TcAxisLabels(state.yieldSeries.map { it.date.shortDate() }.axisTicks(count = 7))
                 TcGap(12.dp)
                 TcLegend(listOf("Daily yield" to Tc.colors.success, "Borrow volume" to Tc.colors.brand))
                 TcGap(12.dp)
@@ -328,13 +331,13 @@ fun LendContent(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.transactions.forEach { tx ->
                         TcIconRow(
-                            title = tx.kind,
-                            subtitle = tx.txHash,
+                            title = if (tx.inbound) "Deposit" else "Withdrawal",
+                            subtitle = tx.txHash?.let { TxHash(it).short() } ?: "\u2014",
                             icon = if (tx.inbound) "↑" else "↓",
                             tone = if (tx.inbound) TcTone.SUCCESS else TcTone.NEUTRAL,
                             trailingPrimary = (if (tx.inbound) "+" else "−") + tx.amount.whole(),
                             trailingPrimaryTone = if (tx.inbound) TcTone.SUCCESS else TcTone.NEUTRAL,
-                            trailingTertiary = tx.dateLabel,
+                            trailingTertiary = tx.occurredAt.shortDate(),
                         )
                     }
                 }
@@ -346,8 +349,8 @@ fun LendContent(
 }
 
 /** Shares a deposit buys at the current share price. */
-private fun sharesFor(amount: Double, sharePrice: String): String {
-    val price = sharePrice.removePrefix("$").toDoubleOrNull()?.takeIf { it > 0.0 } ?: return "—"
+private fun sharesFor(amount: Double, sharePrice: Double): String {
+    val price = sharePrice.takeIf { it > 0.0 } ?: return "—"
     return (amount / price).toLong().toString().reversed().chunked(3).joinToString(",").reversed()
 }
 

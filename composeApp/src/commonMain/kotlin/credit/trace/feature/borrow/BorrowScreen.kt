@@ -29,11 +29,13 @@ import credit.trace.domain.usecase.BorrowRejection
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.glyph
+import credit.trace.feature.longDate
 import credit.trace.feature.money
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
+import credit.trace.feature.untilLabel
 import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
@@ -149,7 +151,7 @@ fun BorrowContent(
                     }
                     TcProgressRail(state.rateLimit.usedFraction, height = 5.dp)
                     Text(
-                        "resets in ${state.rateLimit.resetsInLabel}",
+                        state.rateLimit.resetsAt?.let { "resets in ${it.untilLabel()}" } ?: "rolling 24h window",
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                         modifier = Modifier.fillMaxWidth(),
@@ -190,7 +192,7 @@ fun BorrowContent(
                             )
                         }
                         TcKeyValueRow("Total due", money(amountValue + interest))
-                        TcKeyValueRow("Deadline", state.deadlineLabel)
+                        TcKeyValueRow("Deadline", state.credit.nextDeadline?.longDate() ?: "\u2014")
                         TcKeyValueRow("Grace period", "+7 days after deadline")
                     }
                 }
@@ -322,5 +324,6 @@ private fun BorrowRejection.readable(): String = when (this) {
     BorrowRejection.CreditFrozen -> "Your credit line is frozen"
     is BorrowRejection.AboveCredit -> "Above your available credit of ${available.whole()}"
     is BorrowRejection.AboveRateLimit ->
-        "Above today's rate limit — ${remaining.whole()} left, resets in $resetsInLabel"
+        "Above today's rate limit — ${remaining.whole()} left" +
+            (resetsAt?.let { ", resets in ${it.untilLabel()}" } ?: "")
 }

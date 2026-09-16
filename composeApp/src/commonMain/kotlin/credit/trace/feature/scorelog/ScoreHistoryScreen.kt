@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
 import credit.trace.feature.glyph
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
@@ -155,7 +156,7 @@ fun ScoreHistoryContent(
                             tone = e.kind.tone(),
                             trailingPrimary = e.points.signedPoints(),
                             trailingPrimaryTone = if (e.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
-                            trailingTertiary = e.agoLabel,
+                            trailingTertiary = e.occurredAt.ago(),
                         )
                     }
                 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import credit.trace.design.TcLoanCard
 import credit.trace.design.TcTone
+import credit.trace.domain.model.ActivityItem
 import credit.trace.domain.model.ActivityKind
 import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
@@ -22,9 +23,9 @@ fun TcLoanRow(loan: Loan, onClick: () -> Unit, modifier: Modifier = Modifier) {
         id = loan.id,
         state = loan.state.label(),
         stateTone = loan.state.tone(),
-        meta = loan.openedLabel,
+        meta = loan.openedLabel(),
         principal = loan.principal.whole(),
-        trailing = loan.remainingLabel,
+        trailing = loan.remainingLabel(),
         repaidFraction = loan.repaidFraction,
         interest = loan.accruedInterest.takeIf { !it.raw.isZero() }?.money(),
         scoreDelta = loan.scoreDelta,
@@ -57,6 +58,42 @@ fun ActivityKind.glyph(): String = when (this) {
     ActivityKind.DEPOSITED -> "\u2191"
     ActivityKind.LIQUIDATED, ActivityKind.PENALTY -> "!"
     ActivityKind.ATTESTATION -> "\u21c4"
+}
+
+/** "Repaid $21,402" — the live-feed headline. */
+fun ActivityItem.headline(): String = listOfNotNull(kind.verb(), amount?.compact()).joinToString(" ")
+
+/** "Loan #38 · +22 pts" — what the event was about. */
+fun ActivityItem.detail(): String = listOfNotNull(
+    reference?.let { if (it.startsWith("#")) "Loan $it" else it },
+    scoreDelta?.signedPoints(),
+).joinToString(" · ").ifEmpty { kind.title() }
+
+/** "−$3,148" or "Score +12" — the trailing figure on a portfolio row. */
+fun ActivityItem.amountLabel(): String? = amount?.let { (if (kind.outflow) "−" else "+") + it.whole() }
+    ?: scoreDelta?.let { "Score " + (if (it >= 0) "+" else "−") + kotlin.math.abs(it) }
+
+private val ActivityKind.outflow: Boolean
+    get() = this == ActivityKind.REPAID || this == ActivityKind.WITHDRAWN || this == ActivityKind.LIQUIDATED
+
+fun ActivityKind.verb(): String = when (this) {
+    ActivityKind.REPAID -> "Repaid"
+    ActivityKind.BORROWED -> "Borrowed"
+    ActivityKind.DEPOSITED -> "Deposited"
+    ActivityKind.WITHDRAWN -> "Withdrew"
+    ActivityKind.LIQUIDATED -> "Liquidated"
+    ActivityKind.ATTESTATION -> "Attested"
+    ActivityKind.PENALTY -> "Penalised"
+}
+
+fun ActivityKind.title(): String = when (this) {
+    ActivityKind.REPAID -> "Loan repaid"
+    ActivityKind.BORROWED -> "Borrow"
+    ActivityKind.DEPOSITED -> "LP deposit"
+    ActivityKind.WITHDRAWN -> "LP withdrawal"
+    ActivityKind.LIQUIDATED -> "Liquidation"
+    ActivityKind.ATTESTATION -> "Attestation"
+    ActivityKind.PENALTY -> "Late penalty"
 }
 
 fun ActivityKind.tone(): TcTone = when (this) {

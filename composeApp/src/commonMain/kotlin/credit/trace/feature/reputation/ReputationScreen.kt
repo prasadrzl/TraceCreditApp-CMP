@@ -47,11 +47,15 @@ import credit.trace.design.toneColors
 import credit.trace.domain.model.Attestation
 import credit.trace.domain.model.AttestationStatus
 import credit.trace.domain.model.DecayEntry
+import credit.trace.domain.model.SbtToken
 import credit.trace.domain.model.ScoreEvent
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.glyph
+import credit.trace.feature.longDate
+import credit.trace.feature.shortDate
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -204,9 +208,9 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         TcGap(12.dp)
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
         TcGap(12.dp)
-        TcKeyValueRow("Token ID", state.reputation.sbt.tokenId)
+        TcKeyValueRow("Token ID", state.reputation.sbt.tokenId ?: "\u2014")
         TcGap(9.dp)
-        TcKeyValueRow("Minted", state.reputation.sbt.mintedLabel)
+        TcKeyValueRow("Minted", state.reputation.sbt.mintedLabel())
         TcGap(9.dp)
         TcKeyValueRow("Stake locked", state.reputation.sbt.stake.whole() + " USDC")
         TcGap(9.dp)
@@ -252,7 +256,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 valueColor = Tc.colors.success,
             )
             TcKeyValueRow("Defaults", state.reputation.history.defaults.toString())
-            TcKeyValueRow("Last activity", state.reputation.history.lastActivityLabel)
+            TcKeyValueRow("Last activity", state.reputation.history.lastActivityAt?.ago() ?: "\u2014")
         }
         TcGap(12.dp)
         TcInsetPanel(background = Tc.colors.brandSubtle) {
@@ -401,7 +405,7 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(source.source, style = Tc.type.emphasis, color = Tc.colors.ink)
-                    Text(source.detail, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                    Text(source.detail(), style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
                     source.attested?.takeIf { it > 0 || source.quorum > 0 }?.let { count ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -479,7 +483,7 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
             }
             TcGap(7.dp)
             Text(
-                item.windowLabel,
+                "${item.startsAt.longDate()} \u2192 ${item.endsAt.longDate()} \u00b7 ${item.windowMonths()} mo",
                 style = Tc.type.numericMicro,
                 color = if (item.atRisk) Tc.colors.warning else Tc.colors.inkTertiary,
             )
@@ -494,9 +498,14 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
                 },
                 track = if (item.atRisk) Tc.colors.warning.copy(alpha = 0.18f) else Tc.colors.surface,
             )
-            item.note?.let {
+            if (item.atRisk && item.points > 0) {
                 TcGap(8.dp)
-                Text(it, style = Tc.type.caption, color = Tc.colors.inkSecondary)
+                Text(
+                    "Re-attest before ${item.endsAt.shortDate()} to keep these points. " +
+                        "Expiry removes ${item.points.signedPoints()} from your score.",
+                    style = Tc.type.caption,
+                    color = Tc.colors.inkSecondary,
+                )
             }
         }
     }
@@ -517,9 +526,24 @@ private fun ScoreEventRow(event: ScoreEvent) {
         trailingPrimary = event.points.signedPoints(),
         trailingPrimaryTone = if (event.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
         trailingSecondary = "→ ${event.resultingScore}",
-        trailingTertiary = event.agoLabel,
+        trailingTertiary = event.occurredAt.ago(),
     )
 }
+
+private fun SbtToken.mintedLabel(): String = when {
+    !minted -> "Not minted"
+    mintedAt != null -> mintedAt!!.longDate()
+    else -> "Minted"
+}
+
+/** "Last signal: 2d ago · 3 signals" */
+private fun Attestation.detail(): String = when {
+    lastSignalAt == null -> "No signals yet"
+    attested == null -> "Last signal: ${lastSignalAt!!.ago()}"
+    else -> "Last attestation: ${lastSignalAt!!.ago()} · $attested signals"
+}
+
+private fun DecayEntry.windowMonths(): Int = ((endsAt - startsAt).inWholeDays / 30).toInt().coerceAtLeast(1)
 
 private fun AttestationStatus.label(): String = when (this) {
     AttestationStatus.ACTIVE -> "Active"

@@ -32,10 +32,12 @@ import credit.trace.design.TcSegmentedControl
 import credit.trace.design.TcTone
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
 import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.glyph
+import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
@@ -132,7 +134,11 @@ fun MarketsContent(
                     TcGap(12.dp)
                     TcAreaStack(state.depth.supplied, state.depth.borrowed)
                     TcGap(8.dp)
-                    TcAxisLabels(state.depth.dateLabels.axisTicks(count = 4).ifEmpty { listOf("D-29", "Today") })
+                    TcAxisLabels(
+                        state.depth.dates.map {
+                            it.shortDate()
+                        }.axisTicks(count = 4).ifEmpty { listOf("D-29", "Today") },
+                    )
                     TcGap(12.dp)
                     TcLegend(
                         listOf(
@@ -149,7 +155,7 @@ fun MarketsContent(
                     TcGap(14.dp)
                     TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 140.dp)
                     TcGap(8.dp)
-                    TcAxisLabels(state.volume.map { it.dateLabel }.axisTicks())
+                    TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
                     TcGap(12.dp)
                     TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
                 }
@@ -197,11 +203,11 @@ fun MarketsContent(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.recentBorrows.forEach { item ->
                         TcIconRow(
-                            title = item.detail,
-                            subtitle = "${item.amountLabel} · ${item.kind.name.lowercase()}",
+                            title = item.counterparty?.short() ?: item.reference.orEmpty(),
+                            subtitle = "${item.amount?.compact()} · ${item.kind.name.lowercase()}",
                             icon = item.kind.glyph(),
                             tone = item.kind.tone(),
-                            trailingTertiary = item.agoLabel,
+                            trailingTertiary = item.occurredAt.ago(),
                         )
                     }
                 }
@@ -217,7 +223,7 @@ fun MarketsContent(
                             subtitle = "recovered ${l.recovered.whole()} · written off ${l.writtenOff.whole()}",
                             icon = "!",
                             tone = TcTone.DANGER,
-                            trailingTertiary = l.agoLabel,
+                            trailingTertiary = l.occurredAt.ago(),
                         )
                     }
                 }

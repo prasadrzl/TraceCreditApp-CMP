@@ -19,8 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class BorrowUiState(val credit: CreditLine, val rateLimit: RateLimit, val reputation: Reputation) {
-    val deadlineLabel: String get() = credit.nextDeadlineLabel
-
     val nextTierNote: String
         get() = reputation.tier.next?.let {
             "Need +${reputation.pointsToNextTier} pts for ${it.label} — a higher limit at a lower rate."

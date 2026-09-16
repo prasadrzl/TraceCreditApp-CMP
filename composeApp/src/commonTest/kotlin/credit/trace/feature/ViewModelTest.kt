@@ -116,7 +116,7 @@ class ViewModelTest {
             tier = Tier.GOLD,
             frozen = frozen,
         )
-        val limit = RateLimit(Usdc.ofUnits(dailyUsed), Usdc.ofUnits(dailyLimit), "18h 22m")
+        val limit = RateLimit(Usdc.ofUnits(dailyUsed), Usdc.ofUnits(dailyLimit))
         val loans = object : LoanRepository by FakeLoanRepository() {
             override fun creditLine(wallet: Address) = flow { emit(line) }
             override fun rateLimit(wallet: Address) = flow { emit(limit) }

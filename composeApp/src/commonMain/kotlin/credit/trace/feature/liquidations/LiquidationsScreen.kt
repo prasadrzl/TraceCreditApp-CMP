@@ -14,8 +14,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.chain.TxHash
 import credit.trace.design.*
 import credit.trace.feature.UiState
+import credit.trace.feature.ago
 import credit.trace.feature.compact
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -148,9 +150,9 @@ fun LiquidationsContent(
                             id = l.loanId,
                             state = "Liquidated",
                             stateTone = TcTone.DANGER,
-                            meta = "${l.borrower.short()} · ${l.txHash}",
+                            meta = "${l.borrower.short()} · ${TxHash(l.txHash).short()}",
                             principal = l.recovered.whole(),
-                            trailing = l.agoLabel,
+                            trailing = l.occurredAt.ago(),
                             repaidFraction = 1f,
                             interest = null,
                         )

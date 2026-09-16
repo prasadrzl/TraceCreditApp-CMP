@@ -20,7 +20,11 @@ import credit.trace.domain.model.LoanState
 import credit.trace.feature.UiState
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.label
+import credit.trace.feature.longDate
 import credit.trace.feature.money
+import credit.trace.feature.openedLabel
+import credit.trace.feature.remainingLabel
+import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
@@ -71,7 +75,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
             TcCard {
                 TcKeyValueRow("Borrower", loan.borrower?.short() ?: "—")
                 TcGap(11.dp)
-                TcKeyValueRow("Opened", accrual?.openedAtLabel ?: loan.openedLabel)
+                TcKeyValueRow("Opened", loan.openedAt?.longDate() ?: loan.openedLabel())
                 TcGap(11.dp)
                 TcKeyValueRow("Network", chain.label)
                 TcGap(11.dp)
@@ -80,9 +84,9 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                     "",
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text(loan.deadlineLabel, style = Tc.type.numericBody, color = Tc.colors.ink)
+                            Text(loan.deadline.longDate(), style = Tc.type.numericBody, color = Tc.colors.ink)
                             Text(
-                                loan.remainingLabel,
+                                loan.remainingLabel(),
                                 style = Tc.type.numericBody,
                                 color = if (loan.isSettled) Tc.colors.inkTertiary else Tc.colors.warning,
                             )
@@ -98,7 +102,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
             }
 
             TcCard {
-                TcCardHeader("Interest accrual", note = accrual?.elapsedLabel ?: "—")
+                TcCardHeader("Interest accrual", note = loan.elapsedNote())
                 TcGap(14.dp)
                 TcCellGrid(
                     listOf(
@@ -106,7 +110,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                         Triple("Accrued interest", loan.accruedInterest.money(), Tc.colors.warning),
                         Triple("Daily rate", accrual?.dailyRate?.money()?.plus(" / day") ?: "—", null),
                         Triple("APR", (accrual?.aprBps ?: state.credit.interestRateBps).bpsPercent(2), Tc.colors.brand),
-                        Triple("Blocks elapsed", accrual?.blocksElapsed ?: "—", null),
+                        Triple("Blocks elapsed", accrual?.blocksElapsed?.toString() ?: "—", null),
                         Triple("At deadline", accrual?.projectedTotal?.money() ?: "—", null),
                     ),
                 )
@@ -151,7 +155,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                             }
                         },
                     )
-                    TcKeyValueRow("Deadline", loan.deadlineLabel)
+                    TcKeyValueRow("Deadline", loan.deadline.longDate())
                     TcKeyValueRow("Grace period", "${accrual?.gracePeriodDays ?: 7}d after deadline")
                     TcKeyValueRow(
                         "Credit used",
@@ -265,39 +269,21 @@ private fun Loan.lifecycleSteps(): List<LifecycleStep> {
         else -> StepState.PENDING
     }
     return listOf(
-        LifecycleStep("Requested", accrual?.openedAtLabel?.take(10) ?: "—", StepState.DONE),
+        LifecycleStep("Requested", openedAt?.shortDate() ?: "—", StepState.DONE),
         LifecycleStep(
             "Active",
-            if (state(LoanState.ACTIVE) ==
-                StepState.CURRENT
-            ) {
-                remainingLabel
-            } else {
-                "—"
-            },
+            if (state(LoanState.ACTIVE) == StepState.CURRENT) remainingLabel() else "—",
             state(LoanState.ACTIVE),
         ),
         LifecycleStep(
             "Grace",
-            if (state(LoanState.GRACE) ==
-                StepState.CURRENT
-            ) {
-                remainingLabel
-            } else {
-                "—"
-            },
+            if (state(LoanState.GRACE) == StepState.CURRENT) remainingLabel() else "—",
             state(LoanState.GRACE),
         ),
         LifecycleStep("Defaulted", state = state(LoanState.DEFAULTED)),
         LifecycleStep(
             "Repaid",
-            if (this.state ==
-                LoanState.REPAID
-            ) {
-                deadlineLabel
-            } else {
-                "—"
-            },
+            if (this.state == LoanState.REPAID) deadline.shortDate() else "—",
             if (this.state ==
                 LoanState.REPAID
             ) {
@@ -307,4 +293,11 @@ private fun Loan.lifecycleSteps(): List<LifecycleStep> {
             },
         ),
     )
+}
+
+/** "within term" / "past deadline" / "settled" — the accrual card's note. */
+private fun Loan.elapsedNote(): String = when {
+    isSettled -> "settled"
+    (remaining(credit.trace.feature.now()) ?: kotlin.time.Duration.ZERO).isNegative() -> "past deadline"
+    else -> "within term"
 }

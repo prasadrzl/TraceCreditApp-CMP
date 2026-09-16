@@ -51,6 +51,9 @@ fun Int.bpsPercent(decimals: Int = 1): String {
     return if (decimals == 0) "$whole%" else "$whole." + ((this % 100) / 10) + "%"
 }
 
+/** "$1.0417" — USDC per LP share, four decimals. */
+fun Double.sharePrice(): String = "$" + trim(this, 4)
+
 fun Int.signedPoints(): String = (if (this >= 0) "+" else "−") + kotlin.math.abs(this) + " pts"
 
 /** Same shape as [Usdc.money], for a figure still being typed rather than one held on-chain. */
