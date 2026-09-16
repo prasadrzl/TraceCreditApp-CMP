@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 /**
  * The only module with real platform code on both sides.
  *
@@ -11,23 +9,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  * that must cross the Kotlin/Swift boundary.
  */
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.library)
+    id("tracecredit.kmp.library")
 }
 
 kotlin {
-    jvmToolchain(libs.versions.jvmToolchain.get().toInt())
-
-    androidTarget {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-    }
-    // No framework here — library modules reach iOS through :composeApp's umbrella framework
-    // (TraceCreditKit). One framework per module produces redundant link tasks and extra
-    // export() bookkeeping for no benefit.
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-
     sourceSets {
         commonMain.dependencies {
             api(projects.core.chain)
@@ -47,8 +32,7 @@ kotlin {
     }
 }
 
+
 android {
     namespace = "credit.trace.wallet"
-    compileSdk = libs.versions.compileSdk.get().toInt()
-    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
 }

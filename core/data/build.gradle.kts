@@ -1,24 +1,9 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
+    id("tracecredit.kmp.library")
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.android.library)
 }
 
 kotlin {
-    jvmToolchain(libs.versions.jvmToolchain.get().toInt())
-
-    androidTarget {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-    }
-    // No framework here — library modules reach iOS through :composeApp's umbrella framework
-    // (TraceCreditKit). One framework per module produces redundant link tasks and extra
-    // export() bookkeeping for no benefit.
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-
     sourceSets {
         commonMain.dependencies {
             api(projects.core.chain)
@@ -55,10 +40,7 @@ kotlin {
     }
 }
 
+
 android {
     namespace = "credit.trace.data"
-    compileSdk = libs.versions.compileSdk.get().toInt()
-    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
-    // Kermit logs via android.util.Log, which is a stub in plain unit tests.
-    testOptions { unitTests.isReturnDefaultValues = true }
 }

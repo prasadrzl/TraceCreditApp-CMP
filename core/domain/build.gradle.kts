@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 /**
  * The innermost layer: models and repository *interfaces*, no framework.
  *
@@ -9,18 +7,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
  * dispatcher.
  */
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.android.library)
+    id("tracecredit.kmp.library")
 }
 
 kotlin {
-    jvmToolchain(libs.versions.jvmToolchain.get().toInt())
-
-    androidTarget { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-
     sourceSets {
         commonMain.dependencies {
             api(projects.core.chain)              // Usdc / Address are domain value types
@@ -33,8 +23,4 @@ kotlin {
     }
 }
 
-android {
-    namespace = "credit.trace.domain"
-    compileSdk = libs.versions.compileSdk.get().toInt()
-    defaultConfig { minSdk = libs.versions.minSdk.get().toInt() }
-}
+android { namespace = "credit.trace.domain" }
