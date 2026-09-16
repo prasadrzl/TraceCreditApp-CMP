@@ -3,6 +3,7 @@
 agp                     = "8.13.0"
 kotlin                  = "2.2.20"
 kover                   = "0.9.1"
+ktlint-plugin           = "13.0.0"
 composeMultiplatform    = "1.9.0"
 jvmToolchain            = "17"
 
@@ -94,6 +95,7 @@ bouncycastle                     = { module = "org.bouncycastle:bcprov-jdk18on",
 android-gradlePlugin             = { module = "com.android.tools.build:gradle",                              version.ref = "agp" }
 kotlin-gradlePlugin              = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin",                   version.ref = "kotlin" }
 kover-gradlePlugin               = { module = "org.jetbrains.kotlinx:kover-gradle-plugin",                    version.ref = "kover" }
+ktlint-gradlePlugin              = { module = "org.jlleitschuh.gradle:ktlint-gradle",                          version.ref = "ktlint-plugin" }
 
 [plugins]
 android-application    = { id = "com.android.application",                    version.ref = "agp" }
@@ -103,3 +105,4 @@ kotlin-serialization   = { id = "org.jetbrains.kotlin.plugin.serialization",  ve
 compose-multiplatform  = { id = "org.jetbrains.compose",                      version.ref = "composeMultiplatform" }
 compose-compiler       = { id = "org.jetbrains.kotlin.plugin.compose",        version.ref = "kotlin" }
 kover                  = { id = "org.jetbrains.kotlinx.kover",                 version.ref = "kover" }
+ktlint                 = { id = "org.jlleitschuh.gradle.ktlint",               version.ref = "ktlint-plugin" }

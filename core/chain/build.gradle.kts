@@ -28,7 +28,6 @@ kotlin {
     }
 }
 
-
 android {
     namespace = "credit.trace.chain"
 }

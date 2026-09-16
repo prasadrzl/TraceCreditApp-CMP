@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.compose.compiler)      apply false
     // Applied here so :koverHtmlReport aggregates every module; each module applies it too.
     alias(libs.plugins.kover)
+    alias(libs.plugins.ktlint) apply false
 }
 
 // One report across the whole app: every module that applies Kover feeds this.

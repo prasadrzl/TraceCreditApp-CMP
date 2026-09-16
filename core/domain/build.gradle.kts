@@ -13,7 +13,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            api(projects.core.chain)              // Usdc / Address are domain value types
+            api(projects.core.chain) // Usdc / Address are domain value types
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

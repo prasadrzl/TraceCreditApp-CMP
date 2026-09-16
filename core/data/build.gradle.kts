@@ -40,7 +40,6 @@ kotlin {
     }
 }
 
-
 android {
     namespace = "credit.trace.data"
 }

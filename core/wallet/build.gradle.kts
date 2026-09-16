@@ -32,7 +32,6 @@ kotlin {
     }
 }
 
-
 android {
     namespace = "credit.trace.wallet"
 }

@@ -4,6 +4,8 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
+import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -20,6 +22,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             apply("org.jetbrains.kotlin.multiplatform")
             apply("com.android.library")
             apply("org.jetbrains.kotlinx.kover")
+            apply("org.jlleitschuh.gradle.ktlint")
         }
 
         extensions.configure<KotlinMultiplatformExtension> {
@@ -29,6 +32,12 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             iosX64()
             iosArm64()
             iosSimulatorArm64()
+        }
+
+        // The Kotlin-script task walks the whole project dir and sweeps up generated Compose
+        // resource classes under build/, which are not ours to style.
+        tasks.withType<BaseKtLintCheckTask>().configureEach {
+            exclude { it.file.absolutePath.contains("/build/") }
         }
 
         extensions.configure<LibraryExtension> {
