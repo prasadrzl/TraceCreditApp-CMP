@@ -5,12 +5,7 @@ import credit.trace.domain.model.SignalKind
 import kotlin.math.abs
 
 /** One scored event, as the API reports it. */
-data class SignalInput(
-    val type: String,
-    val label: String,
-    val sourceType: String,
-    val delta: Int,
-)
+data class SignalInput(val type: String, val label: String, val sourceType: String, val delta: Int)
 
 /**
  * Folds the event log into the signal breakdown.

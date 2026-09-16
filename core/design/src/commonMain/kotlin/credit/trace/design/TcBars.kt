@@ -138,7 +138,13 @@ fun TcTopAppBar(
                     .padding(start = if (navigationIcon == null) 8.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(title, style = Tc.type.screenTitle, color = colors.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    style = Tc.type.screenTitle,
+                    color = colors.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 subtitle?.let { Text(it, style = Tc.type.caption, color = colors.subtitle) }
                 statusLine?.invoke()
             }

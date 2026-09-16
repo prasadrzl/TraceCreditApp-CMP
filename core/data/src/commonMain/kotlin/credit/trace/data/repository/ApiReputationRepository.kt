@@ -63,11 +63,10 @@ class ApiReputationRepository(
     }
 
     /** The portfolio trend is the DB-backed series; /score/:wallet/history is chain-backed and sparse. */
-    override fun scoreHistory(wallet: Address, days: Int): Flow<List<SeriesPoint>> =
-        poll(RefetchIntervals.SLOW) {
-            val trend = portfolio.get(wallet).scoreTrend.trendToSeries()
-            trend.ifEmpty { score.history(wallet.value, limit = days).toSeries() }.takeLast(days)
-        }
+    override fun scoreHistory(wallet: Address, days: Int): Flow<List<SeriesPoint>> = poll(RefetchIntervals.SLOW) {
+        val trend = portfolio.get(wallet).scoreTrend.trendToSeries()
+        trend.ifEmpty { score.history(wallet.value, limit = days).toSeries() }.takeLast(days)
+    }
 
     override fun scoreEvents(wallet: Address): Flow<List<ScoreEvent>> =
         poll(RefetchIntervals.SLOW) { score.events(wallet.value).map { it.toScoreEvent() } }

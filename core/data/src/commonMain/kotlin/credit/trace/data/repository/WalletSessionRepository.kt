@@ -16,7 +16,8 @@ class WalletSessionRepository(
     private val connector: WalletConnector,
     scope: CoroutineScope,
     devWallet: Address? = null,
-) : SessionRepository, WalletController {
+) : SessionRepository,
+    WalletController {
 
     private val wallet = MutableStateFlow(devWallet)
     private val _connecting = MutableStateFlow(false)

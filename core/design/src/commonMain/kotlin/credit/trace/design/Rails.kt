@@ -1,6 +1,5 @@
 package credit.trace.design
 
-import credit.trace.domain.model.Tier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -100,11 +98,7 @@ private enum class Anchor { CENTER, END, CONTAINER_END }
  * one unreadable string before this distinction existed.
  */
 @Composable
-private fun FractionPosition(
-    fraction: Float,
-    anchor: Anchor = Anchor.CENTER,
-    content: @Composable () -> Unit,
-) {
+private fun FractionPosition(fraction: Float, anchor: Anchor = Anchor.CENTER, content: @Composable () -> Unit) {
     Layout(content = content) { measurables, constraints ->
         val placeable = measurables.first().measure(constraints.copy(minWidth = 0))
         layout(constraints.maxWidth, placeable.height) {
@@ -126,12 +120,7 @@ private fun FractionPosition(
  * far through the tier ladder the score sits, not just a percentage.
  */
 @Composable
-fun TcGradientRail(
-    fraction: Float,
-    modifier: Modifier = Modifier,
-    height: Dp = 8.dp,
-    showMarker: Boolean = true,
-) {
+fun TcGradientRail(fraction: Float, modifier: Modifier = Modifier, height: Dp = 8.dp, showMarker: Boolean = true) {
     val c = Tc.colors
     Box(modifier.fillMaxWidth().height(height + 6.dp), contentAlignment = Alignment.CenterStart) {
         Box(
@@ -162,11 +151,7 @@ fun TcGradientRail(
 
 /** Single horizontal bar split into coloured segments — Borrowers by tier, recovery split. */
 @Composable
-fun TcStackedBar(
-    segments: List<Pair<Float, Color>>,
-    modifier: Modifier = Modifier,
-    height: Dp = 12.dp,
-) {
+fun TcStackedBar(segments: List<Pair<Float, Color>>, modifier: Modifier = Modifier, height: Dp = 12.dp) {
     Row(
         modifier
             .fillMaxWidth()
@@ -181,10 +166,7 @@ fun TcStackedBar(
 
 /** Three evenly divided figures inside a surface panel — Supplied / Borrowed / Available. */
 @Composable
-fun TcTripleStat(
-    items: List<Pair<String, String>>,
-    modifier: Modifier = Modifier,
-) {
+fun TcTripleStat(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     TcInsetPanel(modifier) {
         Row(Modifier.fillMaxWidth()) {
             items.forEachIndexed { index, (label, value) ->

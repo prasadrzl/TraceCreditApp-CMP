@@ -4,19 +4,18 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -25,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 /**
@@ -82,12 +81,7 @@ fun TcSegmentedControl(
 
 /** Underlined sub-tabs pinned under the app bar — Reputation's four sections. */
 @Composable
-fun TcSubTabBar(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TcSubTabBar(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().background(Tc.colors.ground)) {
         Row(Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, label ->
@@ -173,8 +167,11 @@ fun TcAmountField(
                         }
                         inner()
                     }
-                    if (trailing != null) trailing()
-                    else Text(unit, style = Tc.type.numericBody, color = Tc.colors.inkTertiary)
+                    if (trailing != null) {
+                        trailing()
+                    } else {
+                        Text(unit, style = Tc.type.numericBody, color = Tc.colors.inkTertiary)
+                    }
                 }
             },
         )
@@ -259,12 +256,7 @@ fun TcLiveBadge(label: String = "real-time", modifier: Modifier = Modifier) {
 
 /** Collapsible section header — "Why this limit?" on Borrow, Protocol health on Home. */
 @Composable
-fun TcDisclosureHeader(
-    title: String,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TcDisclosureHeader(title: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onToggle),
         horizontalArrangement = Arrangement.SpaceBetween,

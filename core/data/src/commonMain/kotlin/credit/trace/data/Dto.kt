@@ -54,11 +54,7 @@ data class BorrowEventDto(
 )
 
 @Serializable
-data class TierConfigDto(
-    val creditLimitUsdc: Long = 0,
-    val interestRateBps: Int = 0,
-    val minScore: Int = 0,
-)
+data class TierConfigDto(val creditLimitUsdc: Long = 0, val interestRateBps: Int = 0, val minScore: Int = 0)
 
 @Serializable
 data class PoolConfigDto(
@@ -372,10 +368,7 @@ data class AttestationUpdateDto(
 )
 
 @Serializable
-data class AttestationHistoryDto(
-    val wallet: String = "",
-    val scoreUpdates: List<AttestationUpdateDto> = emptyList(),
-)
+data class AttestationHistoryDto(val wallet: String = "", val scoreUpdates: List<AttestationUpdateDto> = emptyList())
 
 // ── /liquidation ──────────────────────────────────────────────────────────────
 

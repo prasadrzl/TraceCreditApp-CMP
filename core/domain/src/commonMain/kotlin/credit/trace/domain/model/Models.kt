@@ -15,7 +15,8 @@ enum class Tier(val label: String, val range: IntRange) {
     SILVER("Silver", 201..400),
     GOLD("Gold", 401..600),
     PLATINUM("Platinum", 601..800),
-    DIAMOND("Diamond", 801..1000);
+    DIAMOND("Diamond", 801..1000),
+    ;
 
     val next: Tier? get() = entries.getOrNull(ordinal + 1)
 
@@ -91,11 +92,7 @@ data class CreditLine(
         }
 }
 
-data class RateLimit(
-    val used: Usdc,
-    val dailyLimit: Usdc,
-    val resetsInLabel: String,
-) {
+data class RateLimit(val used: Usdc, val dailyLimit: Usdc, val resetsInLabel: String) {
     val usedFraction: Float
         get() {
             if (dailyLimit.raw.isZero()) return 0f
@@ -199,12 +196,7 @@ data class LpPosition(
     val deposited: Usdc,
 )
 
-data class NetPosition(
-    val net: Usdc,
-    val lpValue: Usdc,
-    val debt: Usdc,
-    val yieldEarned: Usdc,
-)
+data class NetPosition(val net: Usdc, val lpValue: Usdc, val debt: Usdc, val yieldEarned: Usdc)
 
 enum class ActivityKind { REPAID, BORROWED, DEPOSITED, WITHDRAWN, LIQUIDATED, ATTESTATION, PENALTY }
 
@@ -328,7 +320,6 @@ data class LiquidationStats(
     /** Where recovered value goes, in percent — pool, reserve, keeper. */
     val recoverySplit: List<Pair<String, Int>>,
 )
-
 
 /** A day of borrow/repay volume. Values are 0f..1f against the busiest day. */
 data class VolumeBar(val dateLabel: String, val borrow: Float, val repay: Float)

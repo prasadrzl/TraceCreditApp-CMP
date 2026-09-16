@@ -158,8 +158,11 @@ object SampleData {
         activeBorrowers = 1247,
         averageScore = 687,
         borrowersByTier = mapOf(
-            Tier.DIAMOND to 32, Tier.PLATINUM to 156, Tier.GOLD to 487,
-            Tier.SILVER to 412, Tier.BRONZE to 160,
+            Tier.DIAMOND to 32,
+            Tier.PLATINUM to 156,
+            Tier.GOLD to 487,
+            Tier.SILVER to 412,
+            Tier.BRONZE to 160,
         ),
         lastBlock = "21,418,302",
     )
@@ -200,9 +203,21 @@ object SampleData {
     )
 
     val portfolioActivity = listOf(
-        ActivityItem(ActivityKind.REPAID, "Loan repaid", "Loan #38 · +22 rep pts · block 19,512,004", "−$3,148", "2d ago"),
+        ActivityItem(
+            ActivityKind.REPAID,
+            "Loan repaid",
+            "Loan #38 · +22 rep pts · block 19,512,004",
+            "−$3,148",
+            "2d ago",
+        ),
         ActivityItem(ActivityKind.BORROWED, "Borrow", "Loan #42 opened · 14% APR · 30d term", "+$2,400", "2d ago"),
-        ActivityItem(ActivityKind.ATTESTATION, "EAS attestation", "Aave v3 cross-protocol · +12 rep pts", "Score +12", "8d ago"),
+        ActivityItem(
+            ActivityKind.ATTESTATION,
+            "EAS attestation",
+            "Aave v3 cross-protocol · +12 rep pts",
+            "Score +12",
+            "8d ago",
+        ),
         ActivityItem(ActivityKind.DEPOSITED, "LP deposit", "5,000 USDC · 4.8B shares", "+$5,000", "13d ago"),
         ActivityItem(ActivityKind.PENALTY, "Late penalty", "Loan #31 grace period · −50 pts", "Score −50", "14d ago"),
     )
@@ -228,8 +243,13 @@ object SampleData {
     )
 
     val yieldSeries: List<YieldBar> = listOf(
-        0.52f to 0.74f, 0.44f to 0.58f, 0.63f to 0.88f, 0.38f to 0.46f,
-        0.71f to 0.66f, 0.57f to 0.80f, 0.66f to 0.93f,
+        0.52f to 0.74f,
+        0.44f to 0.58f,
+        0.63f to 0.88f,
+        0.38f to 0.46f,
+        0.71f to 0.66f,
+        0.57f to 0.80f,
+        0.66f to 0.93f,
     ).mapIndexed { i, (y, b) -> YieldBar("May ${17 + i}", y, b, (y * 476).toInt()) }
 
     val scoreHistory: List<SeriesPoint> = listOf(
@@ -249,7 +269,13 @@ object SampleData {
     }
 
     val lpSeries: List<Float> = List(30) { i ->
-        if (i < 17) 5300f + i * 7f else if (i == 17) 10400f else 10400f + (i - 17) * 1.35f
+        if (i < 17) {
+            5300f + i * 7f
+        } else if (i == 17) {
+            10400f
+        } else {
+            10400f + (i - 17) * 1.35f
+        }
     }
     val debtSeries: List<Float> = List(30) { i ->
         when {
@@ -264,10 +290,38 @@ object SampleData {
 
     val scoreEvents = listOf(
         ScoreEvent("On-time repayment", "Loan #38 · block 19,512,004", 22, 590, "2d ago", SignalKind.REPAYMENT),
-        ScoreEvent("DAO governance vote", "Snapshot prop #47 · block 19,508,211", 2, 568, "5d ago", SignalKind.GOVERNANCE),
-        ScoreEvent("Cross-protocol repayment", "EAS · Aave v3 · block 19,501,088", 12, 566, "8d ago", SignalKind.ATTESTATION),
-        ScoreEvent("Late repayment penalty", "Loan #31 grace · block 19,488,770", -50, 554, "14d ago", SignalKind.PENALTY),
-        ScoreEvent("On-time repayment", "Loan #31 partial · block 19,472,330", 18, 604, "22d ago", SignalKind.REPAYMENT),
+        ScoreEvent(
+            "DAO governance vote",
+            "Snapshot prop #47 · block 19,508,211",
+            2,
+            568,
+            "5d ago",
+            SignalKind.GOVERNANCE,
+        ),
+        ScoreEvent(
+            "Cross-protocol repayment",
+            "EAS · Aave v3 · block 19,501,088",
+            12,
+            566,
+            "8d ago",
+            SignalKind.ATTESTATION,
+        ),
+        ScoreEvent(
+            "Late repayment penalty",
+            "Loan #31 grace · block 19,488,770",
+            -50,
+            554,
+            "14d ago",
+            SignalKind.PENALTY,
+        ),
+        ScoreEvent(
+            "On-time repayment",
+            "Loan #31 partial · block 19,472,330",
+            18,
+            604,
+            "22d ago",
+            SignalKind.REPAYMENT,
+        ),
         ScoreEvent("Wallet age milestone", "12 months · block 19,455,102", 6, 586, "28d ago", SignalKind.WALLET_AGE),
     )
 
@@ -283,7 +337,11 @@ object SampleData {
         DecayEntry("Cross-protocol repay", "May 15, 2026 \u2192 May 15, 2027 \u00b7 12 mo", 48, 0.06f),
         DecayEntry("DAO participation", "May 18, 2026 \u2192 Nov 18, 2026 \u00b7 6 mo", 8, 0.05f),
         DecayEntry(
-            "Gitcoin Passport", "May 2, 2026 \u2192 Nov 2, 2026 \u00b7 6 mo", 6, 0.76f, atRisk = true,
+            "Gitcoin Passport",
+            "May 2, 2026 \u2192 Nov 2, 2026 \u00b7 6 mo",
+            6,
+            0.76f,
+            atRisk = true,
             note = "Re-attest before Nov 2 to keep these points. Expiry removes +6 pts from your score.",
         ),
     )
@@ -323,9 +381,23 @@ object SampleData {
     )
 
     val liquidations = listOf(
-        Liquidation("#18", addr("5e0a", "ad40"), Usdc.ofUnits("38926"), Usdc.ofUnits("4120"), "0xa71c\u202639f2", "1m ago"),
+        Liquidation(
+            "#18",
+            addr("5e0a", "ad40"),
+            Usdc.ofUnits("38926"),
+            Usdc.ofUnits("4120"),
+            "0xa71c\u202639f2",
+            "1m ago",
+        ),
         Liquidation("#12", addr("9b21", "b7d2"), Usdc.ofUnits("21400"), Usdc.ZERO, "0xbb08\u20267d41", "3h ago"),
-        Liquidation("#09", addr("7c3d", "1c2d"), Usdc.ofUnits("8900"), Usdc.ofUnits("1850"), "0xc219\u202604ae", "1d ago"),
+        Liquidation(
+            "#09",
+            addr("7c3d", "1c2d"),
+            Usdc.ofUnits("8900"),
+            Usdc.ofUnits("1850"),
+            "0xc219\u202604ae",
+            "1d ago",
+        ),
     )
 
     /** 90 days, ending at the canonical 590 — the score log's longer window. */
@@ -350,6 +422,5 @@ object SampleData {
         )
     }
 
-    private fun addr(head: String, tail: String) =
-        Address("0x" + head + "0".repeat(32) + tail)
+    private fun addr(head: String, tail: String) = Address("0x" + head + "0".repeat(32) + tail)
 }

@@ -24,11 +24,7 @@ import kotlinx.serialization.json.JsonElement
  * `web/lib/api/client.ts`.
  */
 @Serializable
-data class ApiEnvelope(
-    val success: Boolean = true,
-    val data: JsonElement? = null,
-    val message: String? = null,
-)
+data class ApiEnvelope(val success: Boolean = true, val data: JsonElement? = null, val message: String? = null)
 
 class ApiException(val status: Int, override val message: String) : Exception(message)
 
@@ -38,12 +34,7 @@ class ApiException(val status: Int, override val message: String) : Exception(me
  * `baseUrl` points at the Nest API's `/api/v1` prefix; `rpcUrl` is only used by
  * [credit.trace.chain.JsonRpcClient] for the pre-approve allowance check.
  */
-data class ApiConfig(
-    val baseUrl: String,
-    val wsUrl: String,
-    val rpcUrl: String,
-    val enableLogging: Boolean = false,
-) {
+data class ApiConfig(val baseUrl: String, val wsUrl: String, val rpcUrl: String, val enableLogging: Boolean = false) {
     companion object {
         /** Android emulator reaches the host machine at 10.0.2.2; iOS simulator uses localhost. */
         fun localDev(host: String) = ApiConfig(
@@ -56,7 +47,7 @@ data class ApiConfig(
 }
 
 val TcJson = Json {
-    ignoreUnknownKeys = true      // API additions must never crash a shipped build
+    ignoreUnknownKeys = true // API additions must never crash a shipped build
     isLenient = true
     explicitNulls = false
     coerceInputValues = true
@@ -64,38 +55,30 @@ val TcJson = Json {
 
 expect fun httpClientEngine(): io.ktor.client.engine.HttpClientEngineFactory<*>
 
-fun createHttpClient(config: ApiConfig): HttpClient =
-    HttpClient(httpClientEngine()) {
-        expectSuccess = false
+fun createHttpClient(config: ApiConfig): HttpClient = HttpClient(httpClientEngine()) {
+    expectSuccess = false
 
-        install(ContentNegotiation) { json(TcJson) }
-        install(WebSockets)
-        install(HttpTimeout) {
-            requestTimeoutMillis = 20_000
-            connectTimeoutMillis = 10_000
-            socketTimeoutMillis = 20_000
-        }
-        if (config.enableLogging) {
-            install(Logging) { level = LogLevel.INFO }
-        }
-        defaultRequest {
-            contentType(ContentType.Application.Json)
-        }
+    install(ContentNegotiation) { json(TcJson) }
+    install(WebSockets)
+    install(HttpTimeout) {
+        requestTimeoutMillis = 20_000
+        connectTimeoutMillis = 10_000
+        socketTimeoutMillis = 20_000
     }
+    if (config.enableLogging) {
+        install(Logging) { level = LogLevel.INFO }
+    }
+    defaultRequest {
+        contentType(ContentType.Application.Json)
+    }
+}
 
 /**
  * Thin wrapper that unwraps the envelope and turns non-2xx into [ApiException].
  * One instance per app; services take it as a constructor dependency.
  */
-class ApiClient(
-    private val http: HttpClient,
-    private val config: ApiConfig,
-) {
-    suspend fun <T> get(
-        path: String,
-        serializer: KSerializer<T>,
-        query: Map<String, Any?> = emptyMap(),
-    ): T {
+class ApiClient(private val http: HttpClient, private val config: ApiConfig) {
+    suspend fun <T> get(path: String, serializer: KSerializer<T>, query: Map<String, Any?> = emptyMap()): T {
         val response = http.get("${config.baseUrl}$path") {
             query.forEach { (k, v) -> if (v != null) parameter(k, v) }
         }

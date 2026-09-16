@@ -1,6 +1,5 @@
 package credit.trace.design
 
-import credit.trace.domain.model.Tier
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import credit.trace.domain.model.Tier
 
 /**
  * The container primitive. 12dp radius, hairline border, 16dp padding, never a shadow.
@@ -162,8 +162,11 @@ fun TcKeyValueRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, style = Tc.type.body, color = Tc.colors.inkSecondary)
-        if (trailing != null) trailing()
-        else Text(value, style = Tc.type.numericBody, color = valueColor)
+        if (trailing != null) {
+            trailing()
+        } else {
+            Text(value, style = Tc.type.numericBody, color = valueColor)
+        }
     }
 }
 
@@ -204,12 +207,7 @@ fun TcButton(
 
 /** Outline variant — Withdraw, Retry, secondary confirms. */
 @Composable
-fun TcOutlineButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+fun TcOutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val shape = RoundedCornerShape(Tc.dimens.radiusCard)
     Box(
         modifier = modifier

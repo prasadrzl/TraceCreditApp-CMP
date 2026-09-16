@@ -13,13 +13,12 @@ import kotlin.time.Instant
 
 // Score history, events, attestations and decay.
 
-fun List<PortfolioScorePointDto>.trendToSeries(): List<SeriesPoint> =
-    sortedBy { it.date }.mapIndexed { index, point ->
-        SeriesPoint(
-            value = point.score.toFloat(),
-            emphasis = if (index == lastIndex) PointEmphasis.CURRENT else PointEmphasis.NONE,
-        )
-    }
+fun List<PortfolioScorePointDto>.trendToSeries(): List<SeriesPoint> = sortedBy { it.date }.mapIndexed { index, point ->
+    SeriesPoint(
+        value = point.score.toFloat(),
+        emphasis = if (index == lastIndex) PointEmphasis.CURRENT else PointEmphasis.NONE,
+    )
+}
 
 fun List<ScoreHistoryItemDto>.toSeries(): List<SeriesPoint> {
     val ordered = sortedBy { it.recordedAt }
@@ -72,13 +71,15 @@ private fun SignalKind.toActivityKind(): ActivityKind = when (this) {
 /** Supplied and borrowed as parallel series, in millions so the chart's scale reads. */
 
 fun DecayEntryDto.toDomain(): DecayEntry = DecayEntry(
-    signal = signalSub.ifBlank { signalType.humanise() } + source.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty(),
+    signal = signalSub.ifBlank {
+        signalType.humanise()
+    } + source.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty(),
     windowLabel = "${startsAt.parseIso()?.asDate() ?: startsAt.take(10)} \u2192 " +
         "${endsAt.parseIso()?.asDate() ?: endsAt.take(10)} \u00b7 $decayDays d",
     points = delta,
     elapsed = elapsed.toFloat().coerceIn(0f, 1f),
     atRisk = expiringSoon,
-    note = if (expiringSoon && delta > 0) "Expires in $daysLeft d — removes ${delta} pts from your score." else null,
+    note = if (expiringSoon && delta > 0) "Expires in $daysLeft d — removes $delta pts from your score." else null,
 )
 
 fun AttestationHistoryDto.toDomain(

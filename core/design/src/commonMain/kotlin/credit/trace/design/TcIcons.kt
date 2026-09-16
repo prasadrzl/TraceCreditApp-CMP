@@ -81,22 +81,21 @@ object TcIcons {
         }.build()
     }
 
-    private fun stroke(name: String, pathData: String, width: Float = 1.7f): ImageVector =
-        ImageVector.Builder(
-            name = name,
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            addPath(
-                pathData = PathParser().parsePathString(pathData).toNodes(),
-                // Black is a placeholder — every call site tints it, so the vector itself is
-                // colour-agnostic and works on the dark bar and the light ground alike.
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = width,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }.build()
+    private fun stroke(name: String, pathData: String, width: Float = 1.7f): ImageVector = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(pathData).toNodes(),
+            // Black is a placeholder — every call site tints it, so the vector itself is
+            // colour-agnostic and works on the dark bar and the light ground alike.
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = width,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }.build()
 }

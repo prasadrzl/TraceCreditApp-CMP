@@ -1,9 +1,9 @@
 package credit.trace.design
 
 import androidx.compose.runtime.Immutable
-import credit.trace.domain.model.Tier
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import credit.trace.domain.model.Tier
 
 /**
  * Ported verbatim from `web/styles/globals.css`.
@@ -35,12 +35,12 @@ data class TcColors(
     val brandSubtle: Color,
 
     // Semantic
-    val success: Color,      // lending / money-in
+    val success: Color, // lending / money-in
     val successPressed: Color,
     val successSubtle: Color,
-    val warning: Color,      // grace period / expiring
+    val warning: Color, // grace period / expiring
     val warningSubtle: Color,
-    val danger: Color,       // defaulted / liquidated
+    val danger: Color, // defaulted / liquidated
     val dangerPressed: Color,
     val dangerSubtle: Color,
 
@@ -97,8 +97,8 @@ val TcLightColors = TcColors(
     card = Color(0xFFFFFFFF),
     surface = Color(0xFFF1EFF9),
 
-    line = Color(0x14000000),      // rgba(0,0,0,0.08)
-    lineSoft = Color(0x0D000000),  // rgba(0,0,0,0.05)
+    line = Color(0x14000000), // rgba(0,0,0,0.08)
+    lineSoft = Color(0x0D000000), // rgba(0,0,0,0.05)
 
     ink = Color(0xFF1A1917),
     inkSecondary = Color(0xFF5F5E5A),
@@ -119,12 +119,12 @@ val TcLightColors = TcColors(
 
     barBackground = Color(0xFF3C3489),
     onBar = Color(0xFFFFFFFF),
-    onBarMuted = Color(0x8CFFFFFF),        // 55% white
-    onBarIcon = Color(0xBFFFFFFF),         // 75% white
+    onBarMuted = Color(0x8CFFFFFF), // 55% white
+    onBarIcon = Color(0xBFFFFFFF), // 75% white
     // Mint, not #1D9E75 — the success green is tuned for a light ground and goes muddy on violet.
     barStatus = Color(0xFF5FD9AE),
     navBackground = Color(0xFFEEEDFE),
-    navLine = Color(0x2E534AB7),           // rgba(83,74,183,0.18)
+    navLine = Color(0x2E534AB7), // rgba(83,74,183,0.18)
     navActive = Color(0xFF534AB7),
     navInactive = Color(0xFF8C8B87),
     navHandle = Color(0x2E000000),

@@ -38,11 +38,7 @@ import kotlin.math.pow
  *
  * The existing socket.io gateway is untouched, so the web app keeps working unchanged.
  */
-class ProtocolSocket(
-    private val http: HttpClient,
-    private val config: ApiConfig,
-    private val scope: CoroutineScope,
-) {
+class ProtocolSocket(private val http: HttpClient, private val config: ApiConfig, private val scope: CoroutineScope) {
     private val _connection = MutableStateFlow<SocketState>(SocketState.Disconnected)
     val connection: StateFlow<SocketState> = _connection.asStateFlow()
 
@@ -56,8 +52,10 @@ class ProtocolSocket(
 
     /** Any event that invalidates protocol-wide reads. */
     val poolChanged: Flow<Unit> = events.filter {
-        it is ProtocolEvent.LoanCreated || it is ProtocolEvent.LoanRepaid ||
-            it is ProtocolEvent.LoanLiquidated || it is ProtocolEvent.LoanDefaulted
+        it is ProtocolEvent.LoanCreated ||
+            it is ProtocolEvent.LoanRepaid ||
+            it is ProtocolEvent.LoanLiquidated ||
+            it is ProtocolEvent.LoanDefaulted
     }.map { }
 
     /** Any event that invalidates a wallet's own reads. */
@@ -175,9 +173,4 @@ data class LoanPayload(
 )
 
 @Serializable
-data class CircuitBreakerPayload(
-    val contract: String,
-    val event: String,
-    val details: String,
-    val timestamp: Long = 0,
-)
+data class CircuitBreakerPayload(val contract: String, val event: String, val details: String, val timestamp: Long = 0)

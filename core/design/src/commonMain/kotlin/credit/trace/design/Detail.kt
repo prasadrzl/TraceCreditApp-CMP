@@ -1,9 +1,9 @@
 package credit.trace.design
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** One node of a lifecycle stepper. */
-data class LifecycleStep(
-    val label: String,
-    val detail: String = "—",
-    val state: StepState,
-)
+data class LifecycleStep(val label: String, val detail: String = "—", val state: StepState)
 
 enum class StepState { DONE, CURRENT, PENDING }
 
@@ -70,8 +66,11 @@ fun TcLifecycleStepper(steps: List<LifecycleStep>, modifier: Modifier = Modifier
                                 .fillMaxWidth(0.5f)
                                 .height(2.dp)
                                 .background(
-                                    if (steps[index + 1].state != StepState.PENDING) Tc.colors.success
-                                    else Tc.colors.line,
+                                    if (steps[index + 1].state != StepState.PENDING) {
+                                        Tc.colors.success
+                                    } else {
+                                        Tc.colors.line
+                                    },
                                 ),
                         )
                     }
@@ -89,7 +88,9 @@ fun TcLifecycleStepper(steps: List<LifecycleStep>, modifier: Modifier = Modifier
                             .then(
                                 if (step.state == StepState.PENDING) {
                                     Modifier.border(BorderStroke(1.5.dp, Tc.colors.line), CircleShape)
-                                } else Modifier,
+                                } else {
+                                    Modifier
+                                },
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -133,11 +134,7 @@ fun TcLifecycleStepper(steps: List<LifecycleStep>, modifier: Modifier = Modifier
  * Two columns at 390pt keeps every figure on one line; three would wrap "$2,427.60 USDC".
  */
 @Composable
-fun TcCellGrid(
-    cells: List<Triple<String, String, Color?>>,
-    modifier: Modifier = Modifier,
-    columns: Int = 2,
-) {
+fun TcCellGrid(cells: List<Triple<String, String, Color?>>, modifier: Modifier = Modifier, columns: Int = 2) {
     Column(
         modifier
             .fillMaxWidth()
@@ -185,8 +182,11 @@ fun TcFilterChipRow(
                     .clip(shape)
                     .background(if (selected) Tc.colors.brand else Tc.colors.card)
                     .then(
-                        if (selected) Modifier
-                        else Modifier.border(BorderStroke(Tc.dimens.hairline, Tc.colors.line), shape),
+                        if (selected) {
+                            Modifier
+                        } else {
+                            Modifier.border(BorderStroke(Tc.dimens.hairline, Tc.colors.line), shape)
+                        },
                     )
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
@@ -252,12 +252,7 @@ fun TcSkeleton(
 
 /** Quorum indicator — n of 5 dots filled. */
 @Composable
-fun TcQuorumDots(
-    filled: Int,
-    total: Int = 5,
-    color: Color = Tc.colors.success,
-    modifier: Modifier = Modifier,
-) {
+fun TcQuorumDots(filled: Int, total: Int = 5, color: Color = Tc.colors.success, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         repeat(total) { i ->
             Box(

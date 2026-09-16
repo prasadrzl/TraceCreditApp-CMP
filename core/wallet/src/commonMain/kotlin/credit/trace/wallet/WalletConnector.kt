@@ -1,8 +1,8 @@
 package credit.trace.wallet
 
 import credit.trace.chain.Address
-import credit.trace.chain.TxRequest
 import credit.trace.chain.TxHash
+import credit.trace.chain.TxRequest
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -77,7 +77,8 @@ sealed interface WalletError {
         NoWalletInstalled -> "No compatible wallet found. Install MetaMask, Rainbow, or Coinbase Wallet to continue."
         SessionExpired -> "Your wallet session expired. Reconnect to continue."
         is WrongChain -> "Your wallet is on another network. TraceCredit runs on Base."
-        InsufficientGas -> "Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction."
+        InsufficientGas ->
+            "Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction."
         is Reverted -> reason ?: "The network rejected the transaction. Nothing was charged."
         is Unknown -> "Something went wrong talking to your wallet. Try again."
     }

@@ -24,8 +24,7 @@ value class Address(val value: String) {
     val body: String get() = value.substring(2)
 
     /** Display form used throughout the design set: 0x3f2a…4e5f */
-    fun short(lead: Int = 4, tail: Int = 4): String =
-        "0x${body.take(lead)}…${body.takeLast(tail)}"
+    fun short(lead: Int = 4, tail: Int = 4): String = "0x${body.take(lead)}…${body.takeLast(tail)}"
 
     companion object {
         val ZERO = Address("0x" + "0".repeat(40))

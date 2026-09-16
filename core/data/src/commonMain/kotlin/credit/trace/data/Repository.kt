@@ -1,12 +1,12 @@
 package credit.trace.data
 
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.delay
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -20,8 +20,8 @@ import kotlin.time.Duration.Companion.seconds
  * Intervals mirror `web/lib/constants.ts`.
  */
 object RefetchIntervals {
-    val FAST: Duration = 20.seconds   // credit line, active loans, pool state
-    val SLOW: Duration = 60.seconds   // score signals, analytics
+    val FAST: Duration = 20.seconds // credit line, active loans, pool state
+    val SLOW: Duration = 60.seconds // score signals, analytics
     val STATIC: Duration = 300.seconds // pool config, tier table
 }
 
@@ -39,10 +39,7 @@ sealed interface Resource<out T> {
  * the "Offline — showing last known data" bar in the System states artboards rather than
  * blanking the screen.
  */
-fun <T> pollingFlow(
-    interval: Duration = RefetchIntervals.FAST,
-    fetch: suspend () -> T,
-): Flow<Resource<T>> = flow {
+fun <T> pollingFlow(interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T): Flow<Resource<T>> = flow {
     emit(Resource.Loading)
     var lastGood: T? = null
 
@@ -54,8 +51,11 @@ fun <T> pollingFlow(
         } catch (t: Throwable) {
             Logger.w(t) { "Poll failed" }
             val cached = lastGood
-            if (cached != null) emit(Resource.Success(cached, stale = true))
-            else emit(Resource.Failure(t))
+            if (cached != null) {
+                emit(Resource.Success(cached, stale = true))
+            } else {
+                emit(Resource.Failure(t))
+            }
         }
         delay(interval)
     }
@@ -79,10 +79,7 @@ fun <T> onceFlow(retries: Int = 2, fetch: suspend () -> T): Flow<Resource<T>> = 
  * Polls [fetch], emitting values. The first failure propagates so the screen can offer a retry;
  * later ones keep the last good value rather than blanking the screen.
  */
-fun <T> poll(
-    interval: Duration = RefetchIntervals.FAST,
-    fetch: suspend () -> T,
-): Flow<T> = flow {
+fun <T> poll(interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T): Flow<T> = flow {
     var lastGood: T? = null
     while (true) {
         try {
@@ -103,11 +100,8 @@ fun <T> poll(
  * The socket pushes an event long before the next poll is due, so this is what makes a repayment
  * appear at once rather than up to 20 seconds later.
  */
-fun <T> pollOn(
-    trigger: Flow<Unit>,
-    interval: Duration = RefetchIntervals.FAST,
-    fetch: suspend () -> T,
-): Flow<T> = merge(
-    poll(interval, fetch),
-    trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
-)
+fun <T> pollOn(trigger: Flow<Unit>, interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T): Flow<T> =
+    merge(
+        poll(interval, fetch),
+        trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
+    )

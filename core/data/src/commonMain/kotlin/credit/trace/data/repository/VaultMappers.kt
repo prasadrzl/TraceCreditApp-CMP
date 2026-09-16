@@ -2,12 +2,12 @@
 
 package credit.trace.data.repository
 
+import com.ionspin.kotlin.bignum.integer.BigInteger
 import credit.trace.chain.Usdc
 import credit.trace.data.*
 import credit.trace.domain.model.*
 import kotlin.time.Clock
 import kotlin.time.Instant
-import com.ionspin.kotlin.bignum.integer.BigInteger
 
 // LP position, vault terms, yield history and vault transactions.
 

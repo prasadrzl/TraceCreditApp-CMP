@@ -24,10 +24,8 @@ import kotlin.coroutines.resume
  * is the same session type here. The app never sees a private key: [sendTransaction] hands an
  * unsigned request to the wallet app, which signs and broadcasts.
  */
-internal class ReownWalletConnector(
-    private val application: Application,
-    private val config: WalletConfig,
-) : WalletConnector {
+internal class ReownWalletConnector(private val application: Application, private val config: WalletConfig) :
+    WalletConnector {
 
     private val _state = MutableStateFlow<WalletState>(WalletState.Disconnected)
     override val state: StateFlow<WalletState> = _state.asStateFlow()
@@ -134,24 +132,23 @@ internal class ReownWalletConnector(
         cont.invokeOnCancellation { pendingConnect = null }
     }
 
-    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> =
-        suspendCancellableCoroutine { cont ->
-            pendingRequest = { if (cont.isActive) cont.resume(it) }
+    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> = suspendCancellableCoroutine { cont ->
+        pendingRequest = { if (cont.isActive) cont.resume(it) }
 
-            AppKit.request(
-                request = Request(
-                    method = "eth_sendTransaction",
-                    // Values are hex-quantity encoded, as eth_sendTransaction expects.
-                    params = """[{"from":"${request.from.value}","to":"${request.to.value}",""" +
-                        """"data":"${request.data}","value":"${request.value}"}]""",
-                ),
-                onSuccess = { _: com.reown.appkit.client.models.request.SentRequestResult ->
-                    Logger.i { "Signature request sent" }
-                },
-                onError = { error: Throwable -> finishRequest(Result.failure(error)) },
-            )
-            cont.invokeOnCancellation { pendingRequest = null }
-        }
+        AppKit.request(
+            request = Request(
+                method = "eth_sendTransaction",
+                // Values are hex-quantity encoded, as eth_sendTransaction expects.
+                params = """[{"from":"${request.from.value}","to":"${request.to.value}",""" +
+                    """"data":"${request.data}","value":"${request.value}"}]""",
+            ),
+            onSuccess = { _: com.reown.appkit.client.models.request.SentRequestResult ->
+                Logger.i { "Signature request sent" }
+            },
+            onError = { error: Throwable -> finishRequest(Result.failure(error)) },
+        )
+        cont.invokeOnCancellation { pendingRequest = null }
+    }
 
     /** AppKit exposes chain selection only through its own modal, so this is not ours to drive. */
     override suspend fun switchChain(chainId: Long): Result<Unit> =

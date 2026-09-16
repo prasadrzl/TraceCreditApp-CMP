@@ -9,10 +9,8 @@ import credit.trace.domain.model.*
 import credit.trace.domain.repository.PortfolioRepository
 import kotlinx.coroutines.flow.Flow
 
-class ApiPortfolioRepository(
-    private val portfolio: PortfolioCache,
-    private val positions: PositionsService,
-) : PortfolioRepository {
+class ApiPortfolioRepository(private val portfolio: PortfolioCache, private val positions: PositionsService) :
+    PortfolioRepository {
 
     override fun netPosition(wallet: Address): Flow<NetPosition> = poll(RefetchIntervals.FAST) {
         val summary = portfolio.get(wallet)

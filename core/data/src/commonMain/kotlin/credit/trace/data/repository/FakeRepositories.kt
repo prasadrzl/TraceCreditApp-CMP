@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 
 /**
  * In-memory implementations backed by [SampleData].
@@ -32,8 +31,7 @@ class FakePoolRepository : PoolRepository {
 class FakeLoanRepository : LoanRepository {
     override fun activeLoans(wallet: Address): Flow<List<Loan>> = flow { emit(SampleData.activeLoans) }
     override fun loanHistory(wallet: Address): Flow<List<Loan>> = flow { emit(SampleData.allLoans) }
-    override fun loan(id: String): Flow<Loan?> =
-        flow { emit(SampleData.allLoans.firstOrNull { it.id == id }) }
+    override fun loan(id: String): Flow<Loan?> = flow { emit(SampleData.allLoans.firstOrNull { it.id == id }) }
     override fun creditLine(wallet: Address): Flow<CreditLine> = flow { emit(SampleData.creditLine) }
     override fun rateLimit(wallet: Address): Flow<RateLimit> = flow { emit(SampleData.rateLimit) }
 }
@@ -53,8 +51,7 @@ class FakeReputationRepository : ReputationRepository {
 class FakeLendingRepository : LendingRepository {
     override fun position(wallet: Address): Flow<LpPosition> = flow { emit(SampleData.lpPosition) }
     override fun yieldSeries(days: Int): Flow<List<YieldBar>> = flow { emit(SampleData.yieldSeries.takeLast(days)) }
-    override fun transactions(wallet: Address): Flow<List<LpTransaction>> =
-        flow { emit(SampleData.lpTransactions) }
+    override fun transactions(wallet: Address): Flow<List<LpTransaction>> = flow { emit(SampleData.lpTransactions) }
     override fun vaultTerms(): Flow<VaultTerms> = flow { emit(SampleData.vaultTerms) }
 }
 
@@ -67,8 +64,7 @@ class FakePortfolioRepository : PortfolioRepository {
     override fun netPosition(wallet: Address): Flow<NetPosition> = flow { emit(SampleData.netPosition) }
     override fun netPositionSeries(days: Int): Flow<Triple<List<Float>, List<Float>, List<Float>>> =
         flow { emit(Triple(SampleData.netSeries, SampleData.lpSeries, SampleData.debtSeries)) }
-    override fun recentActivity(wallet: Address): Flow<List<ActivityItem>> =
-        flow { emit(SampleData.portfolioActivity) }
+    override fun recentActivity(wallet: Address): Flow<List<ActivityItem>> = flow { emit(SampleData.portfolioActivity) }
 }
 
 /**
@@ -80,8 +76,12 @@ class FakePortfolioRepository : PortfolioRepository {
 class FakeSessionRepository : SessionRepository {
     private val wallet = MutableStateFlow<Address?>(SampleData.wallet)
     override fun currentWallet(): Flow<Address?> = wallet.asStateFlow()
-    fun disconnect() { wallet.value = null }
-    fun connect(address: Address) { wallet.value = address }
+    fun disconnect() {
+        wallet.value = null
+    }
+    fun connect(address: Address) {
+        wallet.value = address
+    }
 }
 
 /** Connects instantly as the sample wallet, so the onboarding flow is walkable without a wallet. */

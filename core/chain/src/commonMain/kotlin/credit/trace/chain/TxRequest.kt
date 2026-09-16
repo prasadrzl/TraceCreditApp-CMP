@@ -33,7 +33,8 @@ data class ContractAddresses(
 enum class ChainEnv(val chainId: Long, val label: String, val explorer: String) {
     OPTIMISM_SEPOLIA(11_155_420L, "Optimism Sepolia", "https://sepolia-optimism.etherscan.io"),
     BASE_SEPOLIA(84_532L, "Base Sepolia", "https://sepolia.basescan.org"),
-    BASE(8_453L, "Base", "https://basescan.org");
+    BASE(8_453L, "Base", "https://basescan.org"),
+    ;
 
     fun txUrl(hash: TxHash): String = "$explorer/tx/${hash.value}"
     fun addressUrl(address: Address): String = "$explorer/address/${address.value}"
@@ -46,10 +47,7 @@ enum class ChainEnv(val chainId: Long, val label: String, val explorer: String) 
  * [approvalFor] returns one only when the existing allowance is short, matching the web app's
  * behaviour of skipping the approve step when it can.
  */
-class TxBuilder(
-    private val addresses: ContractAddresses,
-    private val env: ChainEnv,
-) {
+class TxBuilder(private val addresses: ContractAddresses, private val env: ChainEnv) {
     fun borrow(from: Address, amount: Usdc) = TxRequest(
         from = from,
         to = addresses.lendingPool,
@@ -79,12 +77,14 @@ class TxBuilder(
     )
 
     /** Null when the current allowance already covers [amount]. */
-    fun approvalFor(from: Address, amount: Usdc, currentAllowance: Usdc): TxRequest? =
-        if (currentAllowance >= amount) null
-        else TxRequest(
+    fun approvalFor(from: Address, amount: Usdc, currentAllowance: Usdc): TxRequest? = if (currentAllowance >= amount) {
+        null
+    } else {
+        TxRequest(
             from = from,
             to = addresses.usdc,
             data = Calls.approve(addresses.lendingPool, amount),
             chainId = env.chainId,
         )
+    }
 }

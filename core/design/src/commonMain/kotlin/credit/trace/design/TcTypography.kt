@@ -24,14 +24,24 @@ data class TcTypography(
     val monoFamily: FontFamily = FontFamily.Monospace,
 ) {
     // ── UI text ───────────────────────────────────────────────────────────────
-    val screenTitle = TextStyle(fontFamily = uiFamily, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp)
-    val sectionTitle = TextStyle(fontFamily = uiFamily, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val emphasis = TextStyle(fontFamily = uiFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    val screenTitle =
+        TextStyle(
+            fontFamily = uiFamily,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.2).sp,
+        )
+    val sectionTitle =
+        TextStyle(fontFamily = uiFamily, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+    val emphasis =
+        TextStyle(fontFamily = uiFamily, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
     val body = TextStyle(fontFamily = uiFamily, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Normal)
     val caption = TextStyle(fontFamily = uiFamily, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
     val micro = TextStyle(fontFamily = uiFamily, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Normal)
 
-    val button = TextStyle(fontFamily = uiFamily, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    val button =
+        TextStyle(fontFamily = uiFamily, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
     val chip = TextStyle(fontFamily = uiFamily, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
 
     // ── Numeric — always Geist Mono, always tabular ───────────────────────────

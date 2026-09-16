@@ -41,6 +41,7 @@ interface WalletBridge {
         chainId: Long,
         onResult: (String?, String?) -> Unit,
     )
+
     /**
      * Null error means the chain was switched.
      *
@@ -55,17 +56,10 @@ interface WalletBridge {
 }
 
 /** Plain data so the type crosses the Kotlin/Swift boundary without ceremony. */
-data class BridgeSession(
-    val address: String,
-    val chainId: Long,
-    val walletName: String?,
-    val topic: String,
-)
+data class BridgeSession(val address: String, val chainId: Long, val walletName: String?, val topic: String)
 
-internal class IosWalletConnector(
-    private val bridge: WalletBridge,
-    private val config: WalletConfig,
-) : WalletConnector {
+internal class IosWalletConnector(private val bridge: WalletBridge, private val config: WalletConfig) :
+    WalletConnector {
 
     private val _state = MutableStateFlow<WalletState>(WalletState.Disconnected)
     override val state: StateFlow<WalletState> = _state.asStateFlow()
@@ -94,38 +88,41 @@ internal class IosWalletConnector(
         }
     }
 
-    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> =
-        suspendCoroutine { cont ->
-            bridge.sendTransaction(
-                from = request.from.value,
-                to = request.to.value,
-                data = request.data,
-                value = request.value,
-                chainId = request.chainId,
-            ) { hash, error ->
-                cont.resume(
-                    if (hash != null) Result.success(TxHash(hash))
-                    else Result.failure(WalletException(error.toWalletError())),
-                )
-            }
+    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> = suspendCoroutine { cont ->
+        bridge.sendTransaction(
+            from = request.from.value,
+            to = request.to.value,
+            data = request.data,
+            value = request.value,
+            chainId = request.chainId,
+        ) { hash, error ->
+            cont.resume(
+                if (hash != null) {
+                    Result.success(TxHash(hash))
+                } else {
+                    Result.failure(WalletException(error.toWalletError()))
+                },
+            )
         }
+    }
 
-    override suspend fun switchChain(chainId: Long): Result<Unit> =
-        suspendCoroutine { cont ->
-            bridge.switchChain(chainId) { error ->
-                cont.resume(
-                    if (error == null) Result.success(Unit)
-                    else Result.failure(WalletException(error.toWalletError())),
-                )
-            }
+    override suspend fun switchChain(chainId: Long): Result<Unit> = suspendCoroutine { cont ->
+        bridge.switchChain(chainId) { error ->
+            cont.resume(
+                if (error == null) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(WalletException(error.toWalletError()))
+                },
+            )
         }
+    }
 
     override suspend fun disconnect() {
         bridge.disconnect()
         _state.value = WalletState.Disconnected
     }
 }
-
 
 /** Maps Swift's error strings onto the typed cases the UI knows how to render. */
 private fun String?.toWalletError(): WalletError {

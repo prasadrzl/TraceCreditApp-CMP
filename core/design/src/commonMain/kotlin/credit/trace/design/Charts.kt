@@ -1,6 +1,7 @@
 package credit.trace.design
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.background
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -69,10 +69,7 @@ fun TcGroupedBars(
 }
 
 /** A point on a line chart, plus how it should be marked. */
-data class ChartPoint(
-    val value: Float,
-    val marker: MarkerStyle = MarkerStyle.NONE,
-)
+data class ChartPoint(val value: Float, val marker: MarkerStyle = MarkerStyle.NONE)
 
 enum class MarkerStyle { NONE, HOLLOW, DANGER, CURRENT }
 
@@ -170,7 +167,9 @@ fun TcAreaChart(
                     cap = StrokeCap.Round,
                     pathEffect = if (dashed) {
                         androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
-                    } else null,
+                    } else {
+                        null
+                    },
                 ),
             )
         }
@@ -204,12 +203,7 @@ fun TcLegend(items: List<Pair<String, Color>>, modifier: Modifier = Modifier) {
  * visible without interaction and move under the user's finger when they scrub.
  */
 @Composable
-fun TcScrubReadout(
-    caption: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-) {
+fun TcScrubReadout(caption: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
     Column(
         modifier
             .clip(RoundedCornerShape(8.dp))
@@ -298,7 +292,14 @@ fun TcRateCurve(
         val path = Path().apply {
             moveTo(0f, h * 0.97f)
             cubicTo(w * 0.3f, h * 0.93f, w * 0.55f, h * 0.86f, w * kinkFraction, kinkY)
-            cubicTo(w * (kinkFraction + 0.08f), h * 0.55f, w * (capFraction - 0.05f), h * 0.25f, w * capFraction, h * 0.14f)
+            cubicTo(
+                w * (kinkFraction + 0.08f),
+                h * 0.55f,
+                w * (capFraction - 0.05f),
+                h * 0.25f,
+                w * capFraction,
+                h * 0.14f,
+            )
             lineTo(w, h * 0.04f)
         }
         drawPath(path, c.brand, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))

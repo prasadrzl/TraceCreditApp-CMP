@@ -43,70 +43,63 @@ object AbiEncoder {
  * that test is the only place keccak is ever computed.
  */
 object Selectors {
-    const val BORROW    = "0xc5ebeaec" // borrow(uint256)
-    const val REPAY     = "0xd8aed145" // repay(uint256,uint256)
-    const val DEPOSIT   = "0x6e553f65" // deposit(uint256,address)
-    const val REDEEM    = "0xba087652" // redeem(uint256,address,address)
-    const val APPROVE   = "0x095ea7b3" // approve(address,uint256)
+    const val BORROW = "0xc5ebeaec" // borrow(uint256)
+    const val REPAY = "0xd8aed145" // repay(uint256,uint256)
+    const val DEPOSIT = "0x6e553f65" // deposit(uint256,address)
+    const val REDEEM = "0xba087652" // redeem(uint256,address,address)
+    const val APPROVE = "0x095ea7b3" // approve(address,uint256)
     const val ALLOWANCE = "0xdd62ed3e" // allowance(address,address)
     const val BALANCE_OF = "0x70a08231" // balanceOf(address)
 
     /** signature -> selector, used by the drift test. */
     val TABLE: Map<String, String> = mapOf(
-        "borrow(uint256)"                 to BORROW,
-        "repay(uint256,uint256)"          to REPAY,
-        "deposit(uint256,address)"        to DEPOSIT,
+        "borrow(uint256)" to BORROW,
+        "repay(uint256,uint256)" to REPAY,
+        "deposit(uint256,address)" to DEPOSIT,
         "redeem(uint256,address,address)" to REDEEM,
-        "approve(address,uint256)"        to APPROVE,
-        "allowance(address,address)"      to ALLOWANCE,
-        "balanceOf(address)"              to BALANCE_OF,
+        "approve(address,uint256)" to APPROVE,
+        "allowance(address,address)" to ALLOWANCE,
+        "balanceOf(address)" to BALANCE_OF,
     )
 }
 
 /** Typed builders for every call the app can make. One per write path, plus two reads. */
 object Calls {
 
-    fun borrow(amount: Usdc): String =
-        AbiEncoder.encodeCall(Selectors.BORROW, AbiEncoder.uint256(amount))
+    fun borrow(amount: Usdc): String = AbiEncoder.encodeCall(Selectors.BORROW, AbiEncoder.uint256(amount))
 
-    fun repay(loanId: BigInteger, amount: Usdc): String =
-        AbiEncoder.encodeCall(
-            Selectors.REPAY,
-            AbiEncoder.uint256(loanId),
-            AbiEncoder.uint256(amount),
-        )
+    fun repay(loanId: BigInteger, amount: Usdc): String = AbiEncoder.encodeCall(
+        Selectors.REPAY,
+        AbiEncoder.uint256(loanId),
+        AbiEncoder.uint256(amount),
+    )
 
-    fun deposit(assets: Usdc, receiver: Address): String =
-        AbiEncoder.encodeCall(
-            Selectors.DEPOSIT,
-            AbiEncoder.uint256(assets),
-            AbiEncoder.address(receiver),
-        )
+    fun deposit(assets: Usdc, receiver: Address): String = AbiEncoder.encodeCall(
+        Selectors.DEPOSIT,
+        AbiEncoder.uint256(assets),
+        AbiEncoder.address(receiver),
+    )
 
-    fun redeem(shares: BigInteger, receiver: Address, owner: Address): String =
-        AbiEncoder.encodeCall(
-            Selectors.REDEEM,
-            AbiEncoder.uint256(shares),
-            AbiEncoder.address(receiver),
-            AbiEncoder.address(owner),
-        )
+    fun redeem(shares: BigInteger, receiver: Address, owner: Address): String = AbiEncoder.encodeCall(
+        Selectors.REDEEM,
+        AbiEncoder.uint256(shares),
+        AbiEncoder.address(receiver),
+        AbiEncoder.address(owner),
+    )
 
-    fun approve(spender: Address, amount: Usdc): String =
-        AbiEncoder.encodeCall(
-            Selectors.APPROVE,
-            AbiEncoder.address(spender),
-            AbiEncoder.uint256(amount),
-        )
+    fun approve(spender: Address, amount: Usdc): String = AbiEncoder.encodeCall(
+        Selectors.APPROVE,
+        AbiEncoder.address(spender),
+        AbiEncoder.uint256(amount),
+    )
 
-    fun allowance(owner: Address, spender: Address): String =
-        AbiEncoder.encodeCall(
-            Selectors.ALLOWANCE,
-            AbiEncoder.address(owner),
-            AbiEncoder.address(spender),
-        )
+    fun allowance(owner: Address, spender: Address): String = AbiEncoder.encodeCall(
+        Selectors.ALLOWANCE,
+        AbiEncoder.address(owner),
+        AbiEncoder.address(spender),
+    )
 
-    fun balanceOf(owner: Address): String =
-        AbiEncoder.encodeCall(Selectors.BALANCE_OF, AbiEncoder.address(owner))
+    fun balanceOf(owner: Address): String = AbiEncoder.encodeCall(Selectors.BALANCE_OF, AbiEncoder.address(owner))
 }
 
 /** Decode a single 32-byte return word — enough for allowance() and balanceOf(). */

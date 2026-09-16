@@ -24,10 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * That is why there is no provider abstraction, no contract wrapper, and no event log decoding
  * here. Adding them would be building an ethers.js this app never calls.
  */
-class JsonRpcClient(
-    private val http: HttpClient,
-    private val rpcUrl: String,
-) {
+class JsonRpcClient(private val http: HttpClient, private val rpcUrl: String) {
     // Ktor matches each response to its own call, so the id is informational only.
     private var nextId = 1
 
@@ -101,10 +98,7 @@ private data class RpcRequest(
 )
 
 @Serializable
-private data class RpcResponse(
-    val result: JsonElement? = null,
-    val error: RpcError? = null,
-)
+private data class RpcResponse(val result: JsonElement? = null, val error: RpcError? = null)
 
 @Serializable
 private data class RpcError(val code: Int, val message: String)

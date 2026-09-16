@@ -255,8 +255,12 @@ fun TcStatChip(
         Text(
             value,
             style = Tc.type.numericCaption.copy(fontWeight = SemiBoldWeight),
-            color = if (emphasised) Tc.colors.warning else valueTone.toneColors().first
-                .takeIf { valueTone != TcTone.NEUTRAL } ?: Tc.colors.ink,
+            color = if (emphasised) {
+                Tc.colors.warning
+            } else {
+                valueTone.toneColors().first
+                    .takeIf { valueTone != TcTone.NEUTRAL } ?: Tc.colors.ink
+            },
         )
         sub?.let { Text(it, style = Tc.type.micro, color = Tc.colors.inkTertiary) }
     }
@@ -303,7 +307,10 @@ fun TcCardHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = Tc.type.sectionTitle, color = Tc.colors.ink)
-        if (trailing != null) trailing()
-        else note?.let { Text(it, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary) }
+        if (trailing != null) {
+            trailing()
+        } else {
+            note?.let { Text(it, style = Tc.type.numericMicro, color = Tc.colors.inkTertiary) }
+        }
     }
 }

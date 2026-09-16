@@ -11,23 +11,20 @@ import kotlin.time.Instant
 
 // Protocol-wide reads: stats, at-risk, volume, depth, tier terms.
 
-fun ProtocolStatsDto.toDomain(
-    config: PoolConfigDto?,
-    distribution: ScoreDistributionDto?,
-    lastBlock: String?,
-) = PoolStats(
-    tvl = Usdc.ofRaw(tvl),
-    borrowed = Usdc.ofRaw(totalBorrowVolume),
-    available = Usdc.ofRaw(tvl) - Usdc.ofRaw(totalBorrowVolume),
-    utilisationBps = utilisationBps,
-    kinkBps = config?.kinkBps ?: 7_000,
-    capBps = config?.capBps ?: 9_000,
-    activeBorrowers = activeBorrowers,
-    totalBorrowers = totalBorrowers,
-    averageScore = averageScore,
-    borrowersByTier = distribution.toTierCounts(),
-    lastBlock = lastBlock,
-)
+fun ProtocolStatsDto.toDomain(config: PoolConfigDto?, distribution: ScoreDistributionDto?, lastBlock: String?) =
+    PoolStats(
+        tvl = Usdc.ofRaw(tvl),
+        borrowed = Usdc.ofRaw(totalBorrowVolume),
+        available = Usdc.ofRaw(tvl) - Usdc.ofRaw(totalBorrowVolume),
+        utilisationBps = utilisationBps,
+        kinkBps = config?.kinkBps ?: 7_000,
+        capBps = config?.capBps ?: 9_000,
+        activeBorrowers = activeBorrowers,
+        totalBorrowers = totalBorrowers,
+        averageScore = averageScore,
+        borrowersByTier = distribution.toTierCounts(),
+        lastBlock = lastBlock,
+    )
 
 /** /analytics/score-distribution already groups by tier name. */
 

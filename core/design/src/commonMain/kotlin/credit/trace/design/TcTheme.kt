@@ -48,10 +48,7 @@ val LocalTcDimens = staticCompositionLocalOf { TcDimens() }
  * while first-party components read colour and type from [LocalTcColors] / [LocalTcTypography].
  */
 @Composable
-fun TcTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun TcTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val colors = if (darkTheme) TcDarkColors else TcLightColors
 
     // M3 exists here for behaviour only — ripple, sheets, text-field plumbing. Deriving its
