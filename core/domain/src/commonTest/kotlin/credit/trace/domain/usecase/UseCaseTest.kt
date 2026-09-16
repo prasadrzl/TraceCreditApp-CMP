@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** These are the rules that used to sit in a ViewModel and a repository, now testable on their own. */
 class ValidateBorrowAmountTest {
@@ -29,7 +30,7 @@ class ValidateBorrowAmountTest {
     )
 
     private fun rateLimit(used: String = "500", daily: String = "2500") =
-        RateLimit(Usdc.ofUnits(used), Usdc.ofUnits(daily), "18h 22m")
+        RateLimit(Usdc.ofUnits(used), Usdc.ofUnits(daily))
 
     @Test
     fun an_amount_within_both_limits_passes() {
@@ -118,13 +119,14 @@ class BuildReputationTest {
 
     private val build = BuildReputation()
     private val wallet = Address("0x" + "0".repeat(40))
-    private val sbt = SbtToken("#1", "", Usdc.ZERO)
-    private val history = CreditHistory(0, 0, 0, 0, "")
+    private val sbt = SbtToken("#1", null, Usdc.ZERO)
+    private val history = CreditHistory(0, 0, 0, 0, null)
+    private val twoDaysAgo = Instant.fromEpochSeconds(1_700_000_000)
 
     private fun build(score: Int, trend: List<Int>, deltas: List<Int>) = build(
         wallet = wallet, score = score, tier = Tier.of(score), trend = trend,
         signals = emptyList(), deltas = deltas, sbt = sbt, history = history,
-        lastActivityLabel = "2d ago",
+        lastActivityAt = twoDaysAgo,
     )
 
     @Test
@@ -152,6 +154,6 @@ class BuildReputationTest {
 
     @Test
     fun last_activity_overrides_whatever_the_history_carried() {
-        assertEquals("2d ago", build(590, listOf(512), emptyList()).history.lastActivityLabel)
+        assertEquals(twoDaysAgo, build(590, listOf(512), emptyList()).history.lastActivityAt)
     }
 }

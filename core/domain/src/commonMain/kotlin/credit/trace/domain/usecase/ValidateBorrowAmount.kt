@@ -3,13 +3,14 @@ package credit.trace.domain.usecase
 import credit.trace.chain.Usdc
 import credit.trace.domain.model.CreditLine
 import credit.trace.domain.model.RateLimit
+import kotlin.time.Instant
 
 /** Why an amount cannot be borrowed. The wording belongs to the UI, not to the rule. */
 sealed interface BorrowRejection {
     data object ZeroOrLess : BorrowRejection
     data object CreditFrozen : BorrowRejection
     data class AboveCredit(val available: Usdc) : BorrowRejection
-    data class AboveRateLimit(val remaining: Usdc, val resetsInLabel: String) : BorrowRejection
+    data class AboveRateLimit(val remaining: Usdc, val resetsAt: Instant?) : BorrowRejection
 }
 
 /**
@@ -24,14 +25,14 @@ class ValidateBorrowAmount {
     operator fun invoke(amount: String, credit: CreditLine, rateLimit: RateLimit): BorrowRejection? {
         val entered = amount.toDoubleOrNull() ?: return null
         val requested = runCatching { Usdc.ofUnits(amount) }.getOrNull() ?: return null
-        val remainingToday = Usdc(rateLimit.dailyLimit.raw - rateLimit.used.raw)
+        val remainingToday = rateLimit.remaining
 
         return when {
             entered <= 0.0 -> BorrowRejection.ZeroOrLess
             credit.frozen -> BorrowRejection.CreditFrozen
             requested > credit.available -> BorrowRejection.AboveCredit(credit.available)
             requested > remainingToday ->
-                BorrowRejection.AboveRateLimit(remainingToday, rateLimit.resetsInLabel)
+                BorrowRejection.AboveRateLimit(remainingToday, rateLimit.resetsAt)
             else -> null
         }
     }

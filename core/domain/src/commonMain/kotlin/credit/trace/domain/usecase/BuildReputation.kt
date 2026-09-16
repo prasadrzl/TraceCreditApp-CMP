@@ -6,6 +6,7 @@ import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.SbtToken
 import credit.trace.domain.model.ScoreSignal
 import credit.trace.domain.model.Tier
+import kotlin.time.Instant
 
 /**
  * Assembles a [Reputation] from the pieces three endpoints return.
@@ -27,7 +28,7 @@ class BuildReputation {
         deltas: List<Int>,
         sbt: SbtToken,
         history: CreditHistory,
-        lastActivityLabel: String,
+        lastActivityAt: Instant?,
     ) = Reputation(
         wallet = wallet,
         score = score,
@@ -39,6 +40,6 @@ class BuildReputation {
         baseScore = score - deltas.sum(),
         signals = signals,
         sbt = sbt,
-        history = history.copy(lastActivityLabel = lastActivityLabel),
+        history = history.copy(lastActivityAt = lastActivityAt),
     )
 }

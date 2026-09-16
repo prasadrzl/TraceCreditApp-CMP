@@ -2,6 +2,8 @@ package credit.trace.domain.model
 
 import credit.trace.chain.Address
 import credit.trace.chain.Usdc
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 /**
  * Reputation tier.
@@ -36,9 +38,7 @@ enum class LoanState { ACTIVE, GRACE, REPAID, DEFAULTED, LIQUIDATED }
 data class LoanAccrual(
     val dailyRate: Usdc,
     val projectedTotal: Usdc,
-    val blocksElapsed: String,
-    val elapsedLabel: String,
-    val openedAtLabel: String,
+    val blocksElapsed: Long?,
     val aprBps: Int,
     val gracePeriodDays: Int = 7,
 )
@@ -50,15 +50,26 @@ data class Loan(
     val accruedInterest: Usdc,
     val repaid: Usdc,
     val tier: Tier,
-    val openedLabel: String,
-    val deadlineLabel: String,
-    val remainingLabel: String,
+    val interestRateBps: Int,
+    val deadline: Instant,
+    val openedAt: Instant? = null,
     val scoreDelta: Int? = null,
     val openTxHash: String? = null,
     val borrower: Address? = null,
     val accrual: LoanAccrual? = null,
 ) {
     val outstanding: Usdc get() = Usdc(principal.raw + accruedInterest.raw - repaid.raw)
+
+    /** Time to the deadline; negative once overdue. Null for a settled loan. */
+    fun remaining(now: Instant): Duration? = if (isSettled) null else deadline - now
+
+    /** 0f..1f through the term, when the open date is known. */
+    fun elapsedFraction(now: Instant): Float? {
+        val opened = openedAt ?: return null
+        val term = deadline - opened
+        if (term <= Duration.ZERO) return null
+        return ((now - opened) / term).toFloat().coerceIn(0f, 1f)
+    }
 
     /** 0f..1f — what the repaid rail shows. */
     val repaidFraction: Float
@@ -82,7 +93,7 @@ data class CreditLine(
     val limitIncreaseDays: Int = 0,
     val termDays: Int = 30,
     /** Deadline a loan opened now would carry — the protocol's term applied to today. */
-    val nextDeadlineLabel: String = "",
+    val nextDeadline: Instant? = null,
 ) {
     /** 0f..1f, for the credit rail. */
     val usedFraction: Float
@@ -92,12 +103,14 @@ data class CreditLine(
         }
 }
 
-data class RateLimit(val used: Usdc, val dailyLimit: Usdc, val resetsInLabel: String) {
+data class RateLimit(val used: Usdc, val dailyLimit: Usdc, val resetsAt: Instant? = null) {
     val usedFraction: Float
         get() {
             if (dailyLimit.raw.isZero()) return 0f
             return (used.raw.doubleValue(false) / dailyLimit.raw.doubleValue(false)).toFloat().coerceIn(0f, 1f)
         }
+
+    val remaining: Usdc get() = Usdc(dailyLimit.raw - used.raw)
 }
 
 data class ScoreSignal(
@@ -119,9 +132,10 @@ enum class SignalKind { REPAYMENT, ATTESTATION, GOVERNANCE, HOLDINGS, STAKE, PEN
  * breakdown coming along.
  */
 data class SbtToken(
-    val tokenId: String,
-    val mintedLabel: String,
+    val tokenId: String?,
+    val mintedAt: Instant?,
     val stake: Usdc,
+    val minted: Boolean = tokenId != null || mintedAt != null,
     val frozen: Boolean = false,
     val guardianSet: String = "3-of-5 multisig",
     val unlockDelayDays: Int = 30,
@@ -133,7 +147,7 @@ data class CreditHistory(
     val repaidOnTime: Int,
     val defaults: Int,
     val activeLoans: Int,
-    val lastActivityLabel: String,
+    val lastActivityAt: Instant?,
 )
 
 data class Reputation(
@@ -200,12 +214,15 @@ data class NetPosition(val net: Usdc, val lpValue: Usdc, val debt: Usdc, val yie
 
 enum class ActivityKind { REPAID, BORROWED, DEPOSITED, WITHDRAWN, LIQUIDATED, ATTESTATION, PENALTY }
 
+/** Something that happened, with the facts a screen needs to describe it. */
 data class ActivityItem(
     val kind: ActivityKind,
-    val title: String,
-    val detail: String,
-    val amountLabel: String,
-    val agoLabel: String,
+    val occurredAt: Instant,
+    val amount: Usdc? = null,
+    val scoreDelta: Int? = null,
+    val counterparty: Address? = null,
+    /** What the event was about — a loan id, an attestation source. Data, not copy. */
+    val reference: String? = null,
     val tier: Tier? = null,
 )
 
@@ -213,7 +230,8 @@ data class AtRiskPosition(
     val address: Address,
     val tier: Tier,
     val debt: Usdc,
-    val ltvLabel: String,
+    val ltvBps: Int,
+    val thresholdBps: Int,
     val healthFactor: Double,
 ) {
     val critical: Boolean get() = healthFactor < 1.0
@@ -232,7 +250,7 @@ data class ScoreEvent(
     val detail: String,
     val points: Int,
     val resultingScore: Int,
-    val agoLabel: String,
+    val occurredAt: Instant,
     val kind: SignalKind,
 )
 
@@ -240,7 +258,7 @@ enum class AttestationStatus { ACTIVE, EXPIRING, ABSENT }
 
 data class Attestation(
     val source: String,
-    val detail: String,
+    val lastSignalAt: Instant?,
     val status: AttestationStatus,
     /** Signatures gathered, when the source is quorum-based; null when it is not. */
     val attested: Int?,
@@ -255,25 +273,22 @@ data class Attestation(
  */
 data class DecayEntry(
     val signal: String,
-    val windowLabel: String,
+    val startsAt: Instant,
+    val endsAt: Instant,
     val points: Int,
     val elapsed: Float,
     val atRisk: Boolean = false,
-    val note: String? = null,
-)
+) {
+    fun daysLeft(now: Instant): Int = (endsAt - now).inWholeDays.toInt().coerceAtLeast(0)
+}
 
 // ── Lending detail ────────────────────────────────────────────────────────────
 
-data class LpTransaction(
-    val kind: String,
-    val txHash: String,
-    val amount: Usdc,
-    val dateLabel: String,
-    val inbound: Boolean,
-)
+data class LpTransaction(val txHash: String?, val amount: Usdc, val occurredAt: Instant, val inbound: Boolean)
 
 data class VaultTerms(
-    val sharePrice: String,
+    /** USDC per share. */
+    val sharePrice: Double,
     val grossApyBps: Int,
     val reserveFactorBps: Int,
     val netApyBps: Int,
@@ -295,7 +310,7 @@ data class MarketDepth(
     /** Millions of USDC per snapshot, oldest first. */
     val supplied: List<Float>,
     val borrowed: List<Float>,
-    val dateLabels: List<String> = emptyList(),
+    val dates: List<Instant> = emptyList(),
 ) {
     val latestSupplied: Float? get() = supplied.lastOrNull()
     val latestBorrowed: Float? get() = borrowed.lastOrNull()
@@ -309,7 +324,7 @@ data class Liquidation(
     val recovered: Usdc,
     val writtenOff: Usdc,
     val txHash: String,
-    val agoLabel: String,
+    val occurredAt: Instant,
 )
 
 data class LiquidationStats(
@@ -322,10 +337,10 @@ data class LiquidationStats(
 )
 
 /** A day of borrow/repay volume. Values are 0f..1f against the busiest day. */
-data class VolumeBar(val dateLabel: String, val borrow: Float, val repay: Float)
+data class VolumeBar(val date: Instant, val borrow: Float, val repay: Float)
 
 /** A day of LP yield against borrow volume. Values are 0f..1f against each series' own peak. */
-data class YieldBar(val dateLabel: String, val yieldShare: Float, val borrowShare: Float, val apyBps: Int)
+data class YieldBar(val date: Instant, val yieldShare: Float, val borrowShare: Float, val apyBps: Int)
 
 /** What a tier unlocks, from /pool/config. */
 data class TierTerms(val tier: Tier, val creditLimit: Usdc, val interestRateBps: Int)

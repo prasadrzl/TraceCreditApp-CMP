@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /**
  * The derived values, which are the reason these models exist.
@@ -21,12 +22,14 @@ class ModelsTest {
         repaid: String = "0",
         state: LoanState = LoanState.ACTIVE,
     ) = Loan(
-        id = "#1", state = state,
+        id = "#1",
+        state = state,
         principal = Usdc.ofUnits(principal),
         accruedInterest = Usdc.ofUnits(interest),
         repaid = Usdc.ofUnits(repaid),
         tier = Tier.GOLD,
-        openedLabel = "", deadlineLabel = "", remainingLabel = "",
+        interestRateBps = 1400,
+        deadline = Instant.fromEpochSeconds(0),
     )
 
     @Test
@@ -94,8 +97,8 @@ class ModelsTest {
             ScoreSignal("good", "", 310, 1.0f, SignalKind.REPAYMENT),
             ScoreSignal("bad", "", -50, 0.16f, SignalKind.PENALTY),
         ),
-        sbt = SbtToken("#1", "", Usdc.ZERO),
-        history = CreditHistory(0, 0, 0, 0, ""),
+        sbt = SbtToken("#1", null, Usdc.ZERO),
+        history = CreditHistory(0, 0, 0, 0, null),
     )
 
     @Test
@@ -121,9 +124,9 @@ class ModelsTest {
 
     @Test
     fun rate_limit_fraction_survives_a_zero_limit() {
-        val unlimited = RateLimit(Usdc.ofUnits("500"), Usdc.ZERO, "")
+        val unlimited = RateLimit(Usdc.ofUnits("500"), Usdc.ZERO)
         assertEquals(0f, unlimited.usedFraction)
-        assertEquals(0.2f, RateLimit(Usdc.ofUnits("500"), Usdc.ofUnits("2500"), "").usedFraction)
+        assertEquals(0.2f, RateLimit(Usdc.ofUnits("500"), Usdc.ofUnits("2500")).usedFraction)
     }
 
     @Test
