@@ -24,6 +24,7 @@ kotlin {
 
             implementation(libs.koin.core)
             implementation(libs.kermit)
+            api(libs.multiplatform.settings)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
