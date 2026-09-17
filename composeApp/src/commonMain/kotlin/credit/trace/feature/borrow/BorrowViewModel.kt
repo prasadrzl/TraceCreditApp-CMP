@@ -18,12 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
-data class BorrowUiState(val credit: CreditLine, val rateLimit: RateLimit, val reputation: Reputation) {
-    val nextTierNote: String
-        get() = reputation.tier.next?.let {
-            "Need +${reputation.pointsToNextTier} pts for ${it.label} — a higher limit at a lower rate."
-        } ?: "You are at the top tier: the highest limit and the lowest rate the protocol offers."
-}
+data class BorrowUiState(val credit: CreditLine, val rateLimit: RateLimit, val reputation: Reputation)
 
 sealed interface BorrowEvent {
     data object Refresh : BorrowEvent

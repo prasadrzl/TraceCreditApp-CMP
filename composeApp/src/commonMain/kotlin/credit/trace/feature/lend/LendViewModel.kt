@@ -32,15 +32,9 @@ data class LendUiState(
     /** What the position earns per day at the average APY. */
     val dailyYieldAtAverage: Double get() = position.value.toDollars() * averageApyBps / 10_000.0 / 365
 
-    /** Borrow rates run from the top tier's to the bottom tier's. */
-    val borrowAprRange: String
-        get() {
-            val rates = tierTerms.map { it.interestRateBps }
-            if (rates.isEmpty()) return "—"
-            return "${pct(rates.min())}–${pct(rates.max())}"
-        }
-
-    private fun pct(bps: Int) = "${bps / 100}.${(bps % 100) / 10}%"
+    /** Borrow rates in bps, from the top tier's to the bottom tier's; null with no config. */
+    val borrowAprRange: Pair<Int, Int>?
+        get() = tierTerms.map { it.interestRateBps }.takeIf { it.isNotEmpty() }?.let { it.min() to it.max() }
 }
 
 sealed interface LendEvent {

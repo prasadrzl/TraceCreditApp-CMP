@@ -39,16 +39,18 @@ import credit.trace.feature.untilLabel
 import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.resources.*
 import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Borrow — the primary money flow, so it gets the strongest hierarchy.
  *
  * The web page is a three-column grid. Here the credit headline leads, the amount field follows
- * immediately, and everything explanatory drops below the fold under "Why this limit?". Active
+ * immediately, and everything explanatory drops below the fold under stringResource(Res.string.borrow_why_this_limit). Active
  * loans are *not* duplicated — Portfolio owns that list and this links to it.
  */
 @Composable
@@ -94,8 +96,8 @@ fun BorrowContent(
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
-            title = "Borrow",
-            subtitle = "Your on-chain reputation unlocks your credit line",
+            title = stringResource(Res.string.label_borrow),
+            subtitle = stringResource(Res.string.borrow_subtitle),
             actions = { TcOverflowAction {} },
         )
 
@@ -109,16 +111,20 @@ fun BorrowContent(
                             style = Tc.type.heroPrimary,
                             color = Tc.colors.ink,
                         )
-                        Text("available to borrow", style = Tc.type.caption, color = Tc.colors.inkSecondary)
+                        Text(
+                            stringResource(Res.string.borrow_available_to_borrow),
+                            style = Tc.type.caption,
+                            color = Tc.colors.inkSecondary,
+                        )
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            state.credit.interestRateBps.bpsPercent() + " APR",
+                            stringResource(Res.string.borrow_apr, state.credit.interestRateBps.bpsPercent()),
                             style = Tc.type.tileValue,
                             color = Tc.colors.brand,
                         )
                         Text(
-                            "${state.credit.tier.label} tier rate",
+                            stringResource(Res.string.borrow_tier_rate, state.credit.tier.label),
                             style = Tc.type.micro,
                             color = Tc.colors.inkTertiary,
                         )
@@ -129,12 +135,12 @@ fun BorrowContent(
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text(
-                        "${state.credit.used.whole()} used",
+                        stringResource(Res.string.borrow_used, state.credit.used.whole()),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkSecondary,
                     )
                     Text(
-                        "${state.credit.limit.whole()} limit",
+                        stringResource(Res.string.borrow_limit, state.credit.limit.whole()),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
@@ -142,7 +148,11 @@ fun BorrowContent(
                 TcGap(14.dp)
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-                        Text("24H RATE LIMIT", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                        Text(
+                            stringResource(Res.string.borrow_rate_limit_caps),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.inkTertiary,
+                        )
                         Text(
                             "${state.rateLimit.used.whole()} / ${state.rateLimit.dailyLimit.whole()}",
                             style = Tc.type.numericBody,
@@ -151,7 +161,8 @@ fun BorrowContent(
                     }
                     TcProgressRail(state.rateLimit.usedFraction, height = 5.dp)
                     Text(
-                        state.rateLimit.resetsAt?.let { "resets in ${it.untilLabel()}" } ?: "rolling 24h window",
+                        state.rateLimit.resetsAt?.let { stringResource(Res.string.borrow_resets_in, it.untilLabel()) }
+                            ?: stringResource(Res.string.borrow_rolling_window),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                         modifier = Modifier.fillMaxWidth(),
@@ -162,9 +173,9 @@ fun BorrowContent(
 
             // ── New borrow ───────────────────────────────────────────────────
             TcCard {
-                TcCardHeader("New borrow")
+                TcCardHeader(stringResource(Res.string.borrow_new_borrow))
                 TcGap(12.dp)
-                Text("Amount", style = Tc.type.caption, color = Tc.colors.inkSecondary)
+                Text(stringResource(Res.string.label_amount), style = Tc.type.caption, color = Tc.colors.inkSecondary)
                 TcGap(6.dp)
                 TcAmountField(
                     value = amount,
@@ -173,16 +184,16 @@ fun BorrowContent(
                 )
                 TcGap(12.dp)
                 TcPresetChips(
-                    borrowPresets.map { it.label },
+                    borrowPresets.map { it.label ?: stringResource(Res.string.borrow_preset_max) },
                     selectedIndex = preset,
                     onSelect = { onEvent(BorrowEvent.PresetSelected(it)) },
                 )
                 TcGap(12.dp)
                 if (amountValue > 0 && error == null) {
                     TcInsetPanel {
-                        TcKeyValueRow("Principal", money(amountValue))
+                        TcKeyValueRow(stringResource(Res.string.label_principal), money(amountValue))
                         TcKeyValueRow(
-                            "Interest (30 days · ${state.credit.interestRateBps.bpsPercent()})",
+                            stringResource(Res.string.borrow_interest_row, state.credit.interestRateBps.bpsPercent()),
                             money(interest),
                         )
                         Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
@@ -191,16 +202,24 @@ fun BorrowContent(
                                     .background(Tc.colors.line),
                             )
                         }
-                        TcKeyValueRow("Total due", money(amountValue + interest))
-                        TcKeyValueRow("Deadline", state.credit.nextDeadline?.longDate() ?: "\u2014")
-                        TcKeyValueRow("Grace period", "+7 days after deadline")
+                        TcKeyValueRow(stringResource(Res.string.label_total_due), money(amountValue + interest))
+                        TcKeyValueRow(
+                            stringResource(Res.string.label_deadline),
+                            state.credit.nextDeadline?.longDate() ?: "\u2014",
+                        )
+                        TcKeyValueRow(
+                            stringResource(Res.string.label_grace_period),
+                            stringResource(Res.string.borrow_grace_after_deadline),
+                        )
                     }
                 }
             }
 
             // ── Why this limit? ──────────────────────────────────────────────
             TcCard {
-                TcDisclosureHeader("Why this limit?", whyExpanded, onToggle = { onEvent(BorrowEvent.ToggleTerms) })
+                TcDisclosureHeader(stringResource(Res.string.borrow_why_this_limit), whyExpanded, onToggle = {
+                    onEvent(BorrowEvent.ToggleTerms)
+                })
                 if (whyExpanded) {
                     TcGap(14.dp)
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -213,7 +232,11 @@ fun BorrowContent(
                                     style = Tc.type.heroPrimary,
                                     color = Tc.colors.ink,
                                 )
-                                Text("out of 1,000", style = Tc.type.caption, color = Tc.colors.inkTertiary)
+                                Text(
+                                    stringResource(Res.string.borrow_out_of_1000),
+                                    style = Tc.type.caption,
+                                    color = Tc.colors.inkTertiary,
+                                )
                                 TcGap(8.dp)
                                 TcTierChip(state.reputation.tier)
                             }
@@ -224,13 +247,22 @@ fun BorrowContent(
                     TcGap(12.dp)
                     TcInsetPanel {
                         Text(
-                            state.nextTierNote,
+                            state.reputation.tier.next?.let {
+                                stringResource(
+                                    Res.string.borrow_next_tier_note,
+                                    state.reputation.pointsToNextTier,
+                                    it.label,
+                                )
+                            } ?: stringResource(Res.string.borrow_top_tier_note),
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
                     }
                     TcGap(14.dp)
-                    TcCardHeader("Recent score signals", note = "last 30 days")
+                    TcCardHeader(
+                        stringResource(Res.string.borrow_recent_signals),
+                        note = stringResource(Res.string.borrow_last_30_days),
+                    )
                     TcGap(12.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         state.reputation.signals.take(4).forEach { signal ->
@@ -252,7 +284,7 @@ fun BorrowContent(
             TcCard(onClick = { nav.toTab(TopLevelTab.PORTFOLIO) }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(
-                        "View your active loans",
+                        stringResource(Res.string.borrow_view_active_loans),
                         style = Tc.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                         color = Tc.colors.brand,
                     )
@@ -291,7 +323,7 @@ private fun TierRow(tier: Tier, currentTier: Tier) {
             modifier = Modifier.weight(1f),
         )
         if (current) {
-            Text("← you are here", style = Tc.type.chip, color = Tc.colors.brand)
+            Text(stringResource(Res.string.borrow_you_are_here), style = Tc.type.chip, color = Tc.colors.brand)
             Spacer(Modifier.size(8.dp))
         }
         Text(
@@ -309,21 +341,23 @@ private fun TierRow(tier: Tier, currentTier: Tier) {
  * about whether $250 is a convenient shortcut. `Max` carries no amount; the ViewModel resolves it
  * against the live credit line.
  */
-private data class BorrowPreset(val label: String, val amount: String)
+private data class BorrowPreset(val label: String?, val amount: String)
 
 private val borrowPresets = listOf(
     BorrowPreset("$250", "250"),
     BorrowPreset("$500", "500"),
     BorrowPreset("$1,000", "1000"),
-    BorrowPreset("Max", "max"),
+    BorrowPreset(null, "max"),
 )
 
 /** The rule is domain's; how it reads is the screen's. */
+@Composable
 private fun BorrowRejection.readable(): String = when (this) {
-    BorrowRejection.ZeroOrLess -> "Enter an amount above $0"
-    BorrowRejection.CreditFrozen -> "Your credit line is frozen"
-    is BorrowRejection.AboveCredit -> "Above your available credit of ${available.whole()}"
+    BorrowRejection.ZeroOrLess -> stringResource(Res.string.borrow_error_zero)
+    BorrowRejection.CreditFrozen -> stringResource(Res.string.borrow_error_frozen)
+    is BorrowRejection.AboveCredit -> stringResource(Res.string.borrow_error_above_credit, available.whole())
     is BorrowRejection.AboveRateLimit ->
-        "Above today's rate limit — ${remaining.whole()} left" +
-            (resetsAt?.let { ", resets in ${it.untilLabel()}" } ?: "")
+        resetsAt
+            ?.let { stringResource(Res.string.borrow_error_rate_limit_resets, remaining.whole(), it.untilLabel()) }
+            ?: stringResource(Res.string.borrow_error_rate_limit, remaining.whole())
 }

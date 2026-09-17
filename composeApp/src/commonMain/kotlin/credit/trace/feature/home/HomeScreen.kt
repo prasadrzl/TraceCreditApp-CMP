@@ -42,7 +42,6 @@ import credit.trace.design.TcTone
 import credit.trace.design.TcTripleStat
 import credit.trace.design.TcUtilisationRail
 import credit.trace.domain.model.AtRiskPosition
-import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.Tier
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
@@ -57,10 +56,12 @@ import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
+import credit.trace.resources.*
 import credit.trace.ui.TcOverflowAction
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatusLine
 import credit.trace.ui.TcTopBar
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -126,11 +127,13 @@ fun HomeContent(
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             TcTopBar(
-                title = "Dashboard",
+                title = stringResource(Res.string.home_title),
                 statusLine = {
                     TcStatusLine(
-                        status = "All systems operational",
-                        detail = state.stats.lastBlock?.let { "· #$it" }.orEmpty(),
+                        status = stringResource(Res.string.home_all_operational),
+                        detail = state.stats.lastBlock?.let {
+                            stringResource(Res.string.home_block_detail, it)
+                        }.orEmpty(),
                     )
                 },
                 actions = { TcOverflowAction { nav.openMore() } },
@@ -140,33 +143,33 @@ fun HomeContent(
                 // ── Stat tiles, 2×2 ──────────────────────────────────────────────
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TcStatTile(
-                        "Total value locked",
+                        stringResource(Res.string.home_tvl),
                         state.stats.tvl.compact(),
                         Modifier.weight(1f),
-                        state.stats.available.compact() + " available",
+                        stringResource(Res.string.home_available_sub, state.stats.available.compact()),
                         deltaTone = TcTone.NEUTRAL,
                     )
                     TcStatTile(
-                        "Total borrowed",
+                        stringResource(Res.string.home_total_borrowed),
                         state.stats.borrowed.compact(),
                         Modifier.weight(1f),
-                        state.stats.utilisationLabel() + " utilised",
+                        stringResource(Res.string.home_utilised_sub, state.stats.utilisationBps.bpsPercent()),
                         deltaTone = TcTone.NEUTRAL,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TcStatTile(
-                        "Active borrowers",
+                        stringResource(Res.string.home_active_borrowers),
                         state.stats.activeBorrowers.toString(),
                         Modifier.weight(1f),
-                        "of ${state.stats.totalBorrowers} total",
+                        stringResource(Res.string.home_of_total, state.stats.totalBorrowers),
                         deltaTone = TcTone.NEUTRAL,
                     )
                     TcStatTile(
-                        "Average score",
+                        stringResource(Res.string.home_average_score),
                         state.stats.averageScore.toString(),
                         Modifier.weight(1f),
-                        Tier.of(state.stats.averageScore).label + " tier",
+                        stringResource(Res.string.home_tier_sub, Tier.of(state.stats.averageScore).label),
                         deltaTone = TcTone.NEUTRAL,
                     )
                 }
@@ -179,11 +182,21 @@ fun HomeContent(
                         Alignment.Bottom,
                     ) {
                         Column {
-                            Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-                            Text(state.stats.utilisationLabel(), style = Tc.type.hero, color = Tc.colors.ink)
+                            Text(
+                                stringResource(Res.string.home_pool_utilisation_caps),
+                                style = Tc.type.microLabel,
+                                color = Tc.colors.inkTertiary,
+                            )
+                            Text(state.stats.utilisationBps.bpsPercent(), style = Tc.type.hero, color = Tc.colors.ink)
                         }
                         Text(
-                            if (state.stats.belowKink) "Below kink — healthy" else "Above kink",
+                            if (state.stats.belowKink) {
+                                stringResource(
+                                    Res.string.home_below_kink,
+                                )
+                            } else {
+                                stringResource(Res.string.home_above_kink)
+                            },
                             style = Tc.type.caption,
                             color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
                         )
@@ -192,25 +205,37 @@ fun HomeContent(
                     TcUtilisationRail(
                         fraction = state.stats.utilisation,
                         markers = listOf(
-                            RailMarker(state.stats.kinkBps / 10_000f, "KINK · 70%", Tc.colors.warning),
-                            RailMarker(state.stats.capBps / 10_000f, "CAP · 90%", Tc.colors.danger),
+                            RailMarker(
+                                state.stats.kinkBps / 10_000f,
+                                stringResource(Res.string.home_kink_marker, state.stats.kinkBps.bpsPercent(0)),
+                                Tc.colors.warning,
+                            ),
+                            RailMarker(
+                                state.stats.capBps / 10_000f,
+                                stringResource(Res.string.home_cap_marker, state.stats.capBps.bpsPercent(0)),
+                                Tc.colors.danger,
+                            ),
                         ),
                     )
                     TcGap(10.dp)
                     TcTripleStat(
                         listOf(
-                            "Supplied" to state.stats.tvl.compact(),
-                            "Borrowed" to state.stats.borrowed.compact(),
-                            "Available" to state.stats.available.compact(),
+                            stringResource(Res.string.label_supplied) to state.stats.tvl.compact(),
+                            stringResource(Res.string.label_borrowed) to state.stats.borrowed.compact(),
+                            stringResource(Res.string.label_available) to state.stats.available.compact(),
                         ),
                     )
                 }
 
                 // ── Volume ───────────────────────────────────────────────────────
                 TcCard {
-                    TcCardHeader("Borrow vs repay volume") {
+                    TcCardHeader(stringResource(Res.string.home_volume_title)) {
                         TcSegmentedControl(
-                            options = listOf("7D", "30D", "90D"),
+                            options = listOf(
+                                stringResource(Res.string.range_7d),
+                                stringResource(Res.string.range_30d),
+                                stringResource(Res.string.range_90d),
+                            ),
                             selectedIndex = volumeRange,
                             onSelect = { onEvent(HomeEvent.SelectVolumeRange(it)) },
                             modifier = Modifier.width(150.dp),
@@ -222,14 +247,22 @@ fun HomeContent(
                     TcGap(8.dp)
                     TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
                     TcGap(12.dp)
-                    TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
+                    TcLegend(
+                        listOf(
+                            stringResource(Res.string.label_borrow) to Tc.colors.brand,
+                            stringResource(Res.string.label_repay) to Tc.colors.success,
+                        ),
+                    )
                 }
 
                 // ── At-risk positions ────────────────────────────────────────────
                 TcCard {
-                    TcCardHeader("At-risk positions") {
+                    TcCardHeader(stringResource(Res.string.home_at_risk_title)) {
                         TcSegmentedControl(
-                            options = listOf("At-risk", "Recent"),
+                            options = listOf(
+                                stringResource(Res.string.home_tab_at_risk),
+                                stringResource(Res.string.home_tab_recent),
+                            ),
                             selectedIndex = atRiskTab,
                             onSelect = { onEvent(HomeEvent.SelectAtRiskTab(it)) },
                             modifier = Modifier.width(140.dp),
@@ -237,7 +270,7 @@ fun HomeContent(
                         )
                     }
                     Text(
-                        "Health factor below 1.15",
+                        stringResource(Res.string.home_at_risk_note),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
@@ -251,7 +284,7 @@ fun HomeContent(
 
                 // ── Live activity ────────────────────────────────────────────────
                 TcCard {
-                    TcCardHeader("Live activity") { TcLiveBadge() }
+                    TcCardHeader(stringResource(Res.string.home_live_activity)) { TcLiveBadge() }
                     TcGap(14.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         state.activity.forEach { item ->
@@ -269,12 +302,17 @@ fun HomeContent(
                     }
                     TcGap(12.dp)
                     // Markets holds the protocol-wide borrow and liquidation lists.
-                    TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.MARKETS) }
+                    TcSectionLink(stringResource(Res.string.action_view_all_activity)) {
+                        nav.toOverflow(OverflowDestination.MARKETS)
+                    }
                 }
 
                 // ── Borrowers by tier ────────────────────────────────────────────
                 TcCard {
-                    TcCardHeader("Borrowers by tier", note = "${state.stats.activeBorrowers} active")
+                    TcCardHeader(
+                        stringResource(Res.string.home_borrowers_by_tier),
+                        note = stringResource(Res.string.home_active_count, state.stats.activeBorrowers),
+                    )
                     TcGap(14.dp)
                     TcStackedBar(
                         state.stats.borrowersByTier.map { (tier, count) ->
@@ -310,7 +348,7 @@ fun HomeContent(
                 // ── Protocol health, collapsed by default ────────────────────────
                 TcCard {
                     TcDisclosureHeader(
-                        title = "All systems operational",
+                        title = stringResource(Res.string.home_all_operational),
                         expanded = healthExpanded,
                         onToggle = { onEvent(HomeEvent.ToggleHealth) },
                     )
@@ -328,13 +366,19 @@ fun HomeContent(
                                             .background(if (ok) Tc.colors.success else Tc.colors.danger),
                                     )
                                     Text(
-                                        service,
+                                        stringResource(service),
                                         style = Tc.type.body,
                                         color = Tc.colors.ink,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
-                                        if (ok) "Operational" else "Degraded",
+                                        if (ok) {
+                                            stringResource(
+                                                Res.string.health_operational,
+                                            )
+                                        } else {
+                                            stringResource(Res.string.health_degraded)
+                                        },
                                         style = Tc.type.numericMicro,
                                         color = if (ok) Tc.colors.success else Tc.colors.danger,
                                     )
@@ -386,14 +430,8 @@ private fun AtRiskRow(position: AtRiskPosition) {
 // the way through, and only the last step turns it into "$12.42M".
 
 private val protocolServices = listOf(
-    "Oracle (Pyth)" to true,
-    "Liquidation engine" to true,
-    "Score updates" to true,
-    "WebSocket feed" to true,
+    Res.string.service_oracle to true,
+    Res.string.service_liquidation_engine to true,
+    Res.string.service_score_updates to true,
+    Res.string.service_websocket to true,
 )
-
-private fun PoolStats.utilisationLabel(): String {
-    val whole = utilisationBps / 100
-    val frac = (utilisationBps % 100) / 10
-    return "$whole.$frac%"
-}

@@ -18,6 +18,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
 import credit.trace.domain.model.Tier
+import credit.trace.feature.readable
+import credit.trace.resources.*
+import credit.trace.wallet.WalletError
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -68,24 +72,24 @@ fun OnboardingScreen(
             if (page != 1) {
                 TcButton(
                     label = when (page) {
-                        0 -> "Get started"
-                        2 -> "Continue"
-                        3 -> "Stake 50 USDC & mint"
-                        else -> "Go to dashboard"
+                        0 -> stringResource(Res.string.onboarding_get_started)
+                        2 -> stringResource(Res.string.action_continue)
+                        3 -> stringResource(Res.string.onboarding_stake_and_mint)
+                        else -> stringResource(Res.string.onboarding_go_to_dashboard)
                     },
                     onClick = { if (page >= 4) onDone() else page++ },
                 )
                 Text(
                     when (page) {
-                        0 -> "I already have an SBT"
-                        4 -> "Add attestation source"
+                        0 -> stringResource(Res.string.onboarding_already_have_sbt)
+                        4 -> stringResource(Res.string.onboarding_add_attestation_source)
                         else -> ""
                     },
                     style = Tc.type.body,
                     color = Tc.colors.inkSecondary,
                 )
             } else if (connecting) {
-                Text("Cancel", style = Tc.type.body, color = Tc.colors.inkSecondary)
+                Text(stringResource(Res.string.action_cancel), style = Tc.type.body, color = Tc.colors.inkSecondary)
             }
         }
     }
@@ -98,16 +102,16 @@ private fun Landing() {
             Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(Tc.colors.brand),
             contentAlignment = Alignment.Center,
         ) { Text("T", style = Tc.type.chip, color = Tc.colors.card) }
-        Text("TraceCredit", style = Tc.type.sectionTitle, color = Tc.colors.brand)
+        Text(stringResource(Res.string.app_name), style = Tc.type.sectionTitle, color = Tc.colors.brand)
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
-            "Borrow USDC with your reputation, not your collateral.",
+            stringResource(Res.string.onboarding_landing_title),
             style = Tc.type.hero.copy(fontFamily = Tc.type.uiFamily),
             color = Tc.colors.ink,
         )
         Text(
-            "Your on-chain history earns you a credit line. No over-collateralisation, no liquidation of your assets.",
+            stringResource(Res.string.onboarding_landing_body),
             style = Tc.type.emphasis,
             color = Tc.colors.inkSecondary,
         )
@@ -119,25 +123,25 @@ private fun Landing() {
                     Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tone.toneColors().second),
                     contentAlignment = Alignment.Center,
                 ) { Text(icon, style = Tc.type.caption, color = tone.toneColors().first) }
-                Text(text, style = Tc.type.emphasis, color = Tc.colors.ink)
+                Text(stringResource(text), style = Tc.type.emphasis, color = Tc.colors.ink)
             }
         }
     }
 }
 
 @Composable
-private fun ConnectWallet(connecting: Boolean, error: String?, onSelect: () -> Unit) {
+private fun ConnectWallet(connecting: Boolean, error: WalletError?, onSelect: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Connect your wallet", style = Tc.type.screenTitle, color = Tc.colors.ink)
+        Text(stringResource(Res.string.onboarding_connect_title), style = Tc.type.screenTitle, color = Tc.colors.ink)
         Text(
-            "TraceCredit reads your on-chain history to calculate your reputation score. We never take custody of your funds or keys.",
+            stringResource(Res.string.onboarding_connect_body),
             style = Tc.type.emphasis,
             color = Tc.colors.inkSecondary,
         )
     }
     error?.let {
         TcInsetPanel(background = Tc.colors.dangerSubtle) {
-            Text(it, style = Tc.type.caption, color = Tc.colors.danger)
+            Text(it.readable(), style = Tc.type.caption, color = Tc.colors.danger)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +162,11 @@ private fun ConnectWallet(connecting: Boolean, error: String?, onSelect: () -> U
                     Column(Modifier.weight(1f)) {
                         Text(name, style = Tc.type.emphasis, color = Tc.colors.ink)
                         if (active) {
-                            Text("Waiting for $name…", style = Tc.type.numericMicro, color = Tc.colors.brand)
+                            Text(
+                                stringResource(Res.string.onboarding_waiting_for, name),
+                                style = Tc.type.numericMicro,
+                                color = Tc.colors.brand,
+                            )
                         }
                     }
                     Text(if (active) "◌" else "›", style = Tc.type.body, color = Tc.colors.inkTertiary)
@@ -167,7 +175,7 @@ private fun ConnectWallet(connecting: Boolean, error: String?, onSelect: () -> U
         }
     }
     Text(
-        "You'll approve the connection in your wallet app and return here automatically.",
+        stringResource(Res.string.onboarding_connect_footnote),
         style = Tc.type.caption,
         color = Tc.colors.inkTertiary,
     )
@@ -176,7 +184,7 @@ private fun ConnectWallet(connecting: Boolean, error: String?, onSelect: () -> U
 @Composable
 private fun SbtIntro() {
     Text(
-        "Your reputation lives in a soulbound token",
+        stringResource(Res.string.onboarding_sbt_title),
         style = Tc.type.screenTitle,
         color = Tc.colors.ink,
     )
@@ -187,7 +195,7 @@ private fun SbtIntro() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("590", style = Tc.type.hero, color = Tc.colors.brand)
-            Text("SCORE", style = Tc.type.microLabel, color = Tc.colors.brand)
+            Text(stringResource(Res.string.label_score_caps), style = Tc.type.microLabel, color = Tc.colors.brand)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -198,8 +206,8 @@ private fun SbtIntro() {
                     contentAlignment = Alignment.Center,
                 ) { Text("◈", style = Tc.type.caption, color = Tc.colors.brand) }
                 Column {
-                    Text(bold, style = Tc.type.emphasis, color = Tc.colors.ink)
-                    Text(rest, style = Tc.type.body, color = Tc.colors.inkSecondary)
+                    Text(stringResource(bold), style = Tc.type.emphasis, color = Tc.colors.ink)
+                    Text(stringResource(rest), style = Tc.type.body, color = Tc.colors.inkSecondary)
                 }
             }
         }
@@ -209,25 +217,27 @@ private fun SbtIntro() {
 @Composable
 private fun StakeAndMint() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Stake 50 USDC to mint your SBT", style = Tc.type.screenTitle, color = Tc.colors.ink)
+        Text(stringResource(Res.string.onboarding_stake_title), style = Tc.type.screenTitle, color = Tc.colors.ink)
         Text(
-            "The stake is locked while your SBT is active and returned in full when you unstake, after a 30-day delay. It exists to make reputation costly to farm.",
+            stringResource(Res.string.onboarding_stake_body),
             style = Tc.type.emphasis,
             color = Tc.colors.inkSecondary,
         )
     }
     TcCard {
         TcInsetPanel {
-            TcKeyValueRow("Stake amount", "50.00 USDC")
-            TcKeyValueRow("Wallet balance", WALLET_BALANCE)
-            TcKeyValueRow("Unlock delay", "30 days")
-            TcKeyValueRow("Starting tier", "", trailing = { TcTierChip(Tier.BRONZE, compact = true) })
-            TcKeyValueRow("Starting limit", "$0")
+            TcKeyValueRow(stringResource(Res.string.onboarding_stake_amount), "50.00 USDC")
+            TcKeyValueRow(stringResource(Res.string.onboarding_wallet_balance), WALLET_BALANCE)
+            TcKeyValueRow(stringResource(Res.string.label_unlock_delay), "30 days")
+            TcKeyValueRow(stringResource(Res.string.onboarding_starting_tier), "", trailing = {
+                TcTierChip(Tier.BRONZE, compact = true)
+            })
+            TcKeyValueRow(stringResource(Res.string.onboarding_starting_limit), "$0")
         }
     }
     TcInsetPanel(background = Tc.colors.warningSubtle) {
         Text(
-            "Bronze tier starts at $0 credit. Your first attestations will raise it.",
+            stringResource(Res.string.onboarding_bronze_note),
             style = Tc.type.caption,
             color = Tc.colors.warning,
         )
@@ -242,7 +252,11 @@ private fun Success() {
                 Modifier.size(72.dp).clip(CircleShape).background(Tc.colors.successSubtle),
                 contentAlignment = Alignment.Center,
             ) { Text("✓", style = Tc.type.gaugeValue, color = Tc.colors.success) }
-            Text("Your SBT is live", style = Tc.type.screenTitle, color = Tc.colors.ink)
+            Text(
+                stringResource(Res.string.onboarding_success_title),
+                style = Tc.type.screenTitle,
+                color = Tc.colors.ink,
+            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -253,9 +267,17 @@ private fun Success() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text("0", style = Tc.type.hero, color = Tc.colors.brand)
-                    Text("SCORE", style = Tc.type.microLabel, color = Tc.colors.brand)
+                    Text(
+                        stringResource(Res.string.label_score_caps),
+                        style = Tc.type.microLabel,
+                        color = Tc.colors.brand,
+                    )
                 }
-                Text("Token ID #1,205", style = Tc.type.numericCaption, color = Tc.colors.inkSecondary)
+                Text(
+                    stringResource(Res.string.onboarding_success_token_id),
+                    style = Tc.type.numericCaption,
+                    color = Tc.colors.inkSecondary,
+                )
             }
         }
     }
@@ -266,7 +288,7 @@ private fun Success() {
                     Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Tc.colors.surface),
                     contentAlignment = Alignment.Center,
                 ) { Text("→", style = Tc.type.caption, color = Tc.colors.inkSecondary) }
-                Text(step, style = Tc.type.body, color = Tc.colors.ink)
+                Text(stringResource(step), style = Tc.type.body, color = Tc.colors.ink)
             }
         }
     }
@@ -277,9 +299,9 @@ private fun Success() {
 // it rather than in the domain model or the design system.
 
 private val landingPoints = listOf(
-    Triple("Up to $100,000 credit at Diamond tier", "\u25ae", TcTone.BRAND),
-    Triple("Rates from 7% APR", "%", TcTone.SUCCESS),
-    Triple("Your score is a soulbound token you own", "\u25c8", TcTone.BRAND),
+    Triple(Res.string.onboarding_point_credit, "\u25ae", TcTone.BRAND),
+    Triple(Res.string.onboarding_point_rates, "%", TcTone.SUCCESS),
+    Triple(Res.string.onboarding_point_sbt, "\u25c8", TcTone.BRAND),
 )
 
 private val walletOptions = listOf(
@@ -290,15 +312,15 @@ private val walletOptions = listOf(
 )
 
 private val sbtPoints = listOf(
-    "Non-transferable" to "it can't be sold, bought, or borrowed",
-    "ERC-5192" to "permanently bound to your wallet",
-    "Guardian-protected" to "a 3-of-5 multisig can freeze it if your wallet is compromised",
+    Res.string.onboarding_sbt_non_transferable to Res.string.onboarding_sbt_non_transferable_body,
+    Res.string.onboarding_sbt_erc to Res.string.onboarding_sbt_erc_body,
+    Res.string.onboarding_sbt_guardian to Res.string.onboarding_sbt_guardian_body,
 )
 
 private val successNextSteps = listOf(
-    "Connect an attestation source to earn your first points",
-    "Bronze \u2192 Silver at 201 pts unlocks $500",
-    "Track your score any time from the Reputation tab",
+    Res.string.onboarding_next_attestation,
+    Res.string.onboarding_next_silver,
+    Res.string.onboarding_next_track,
 )
 
 /**

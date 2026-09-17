@@ -36,9 +36,11 @@ import credit.trace.feature.toDollars
 import credit.trace.feature.whole
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.resources.*
 import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -83,10 +85,10 @@ fun LendContent(
     val chain = koinInject<ChainEnv>()
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
-            title = "Lend",
-            subtitle = "Deposit USDC and earn yield from borrower interest",
+            title = stringResource(Res.string.lend_title),
+            subtitle = stringResource(Res.string.lend_subtitle),
             // Tinted for the dark band — successSubtle is a light-ground colour and vanishes here.
-            actions = { TcBarChip("ERC-4626 · ${chain.label}") },
+            actions = { TcBarChip(stringResource(Res.string.lend_vault_chip, chain.label)) },
         )
 
         TcScreenBody {
@@ -94,10 +96,14 @@ fun LendContent(
             TcCard {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
                     Column {
-                        Text("YOUR LP POSITION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                        Text(
+                            stringResource(Res.string.lend_your_position_caps),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.inkTertiary,
+                        )
                         Text(state.position.value.money(), style = Tc.type.heroPrimary, color = Tc.colors.ink)
                         Text(
-                            "${state.position.shares} LP shares",
+                            stringResource(Res.string.lend_lp_shares, state.position.shares),
                             style = Tc.type.numericMicro,
                             color = Tc.colors.inkTertiary,
                         )
@@ -107,7 +113,7 @@ fun LendContent(
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(
-                            state.terms.netApyBps.bpsPercent(2) + " net APY",
+                            stringResource(Res.string.lend_net_apy_chip, state.terms.netApyBps.bpsPercent(2)),
                             style = Tc.type.numericCaption,
                             color = Tc.colors.success,
                         )
@@ -122,31 +128,51 @@ fun LendContent(
                 )
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    Text("Your shares", style = Tc.type.micro, color = Tc.colors.inkSecondary)
                     Text(
-                        "${state.position.poolSharePercent}% of pool",
+                        stringResource(Res.string.lend_your_shares),
+                        style = Tc.type.micro,
+                        color = Tc.colors.inkSecondary,
+                    )
+                    Text(
+                        stringResource(Res.string.lend_of_pool, state.position.poolSharePercent.toString()),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
                 }
                 TcGap(14.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniTile("Est. daily", state.position.dailyYield.money(), Modifier.weight(1f))
-                    MiniTile("Est. annual", state.position.annualYield.money(), Modifier.weight(1f))
-                    MiniTile("Pending", state.position.pendingYield.money(), Modifier.weight(1f), TcTone.SUCCESS)
+                    MiniTile(
+                        stringResource(Res.string.lend_est_daily),
+                        state.position.dailyYield.money(),
+                        Modifier.weight(1f),
+                    )
+                    MiniTile(
+                        stringResource(Res.string.lend_est_annual),
+                        state.position.annualYield.money(),
+                        Modifier.weight(1f),
+                    )
+                    MiniTile(
+                        stringResource(Res.string.label_pending),
+                        state.position.pendingYield.money(),
+                        Modifier.weight(1f),
+                        TcTone.SUCCESS,
+                    )
                 }
             }
 
             // ── Deposit / Withdraw ───────────────────────────────────────────
             TcCard {
                 TcSegmentedControl(
-                    options = listOf("Deposit", "Withdraw"),
+                    options = listOf(
+                        stringResource(Res.string.label_deposit),
+                        stringResource(Res.string.label_withdraw),
+                    ),
                     selectedIndex = mode,
                     onSelect = { onEvent(LendEvent.SelectMode(it)) },
                     tone = TcTone.SUCCESS,
                 )
                 TcGap(12.dp)
-                Text("Amount", style = Tc.type.caption, color = Tc.colors.inkSecondary)
+                Text(stringResource(Res.string.label_amount), style = Tc.type.caption, color = Tc.colors.inkSecondary)
                 TcGap(6.dp)
                 if (depositing) {
                     TcAmountField(
@@ -163,12 +189,18 @@ fun LendContent(
                     )
                     TcGap(12.dp)
                     TcInsetPanel {
-                        TcKeyValueRow("USDC deposited", money(amountValue))
-                        TcKeyValueRow("LP shares received", sharesFor(amountValue, state.terms.sharePrice))
-                        TcKeyValueRow("Share price", state.terms.sharePrice.sharePrice())
-                        TcKeyValueRow("New pool share", poolShareAfter(state, amountValue))
+                        TcKeyValueRow(stringResource(Res.string.lend_usdc_deposited), money(amountValue))
                         TcKeyValueRow(
-                            "Est. annual yield",
+                            stringResource(Res.string.lend_shares_received),
+                            sharesFor(amountValue, state.terms.sharePrice),
+                        )
+                        TcKeyValueRow(stringResource(Res.string.label_share_price), state.terms.sharePrice.sharePrice())
+                        TcKeyValueRow(
+                            stringResource(Res.string.lend_new_pool_share),
+                            poolShareAfter(state, amountValue),
+                        )
+                        TcKeyValueRow(
+                            stringResource(Res.string.lend_est_annual_yield),
                             money(amountValue * state.terms.netApyBps / 10_000.0),
                             valueColor = Tc.colors.success,
                         )
@@ -177,22 +209,24 @@ fun LendContent(
                     TcAmountField(
                         value = state.position.shares,
                         onValueChange = {},
-                        unit = "shares",
+                        unit = stringResource(Res.string.unit_shares),
                         tone = TcTone.SUCCESS,
                         trailing = { TcMaxChip(TcTone.SUCCESS) },
                     )
                     TcGap(12.dp)
                     TcInsetPanel {
-                        TcKeyValueRow("Shares redeemed", state.position.shares)
-                        TcKeyValueRow("USDC received", state.position.value.money())
-                        TcKeyValueRow("Pool share after", "0.00%")
-                        TcKeyValueRow("Available liquidity", state.stats.available.compact())
+                        TcKeyValueRow(stringResource(Res.string.lend_shares_redeemed), state.position.shares)
+                        TcKeyValueRow(stringResource(Res.string.lend_usdc_received), state.position.value.money())
+                        TcKeyValueRow(stringResource(Res.string.lend_pool_share_after), "0.00%")
+                        TcKeyValueRow(
+                            stringResource(Res.string.label_available_liquidity),
+                            state.stats.available.compact(),
+                        )
                     }
                     TcGap(12.dp)
                     TcInsetPanel {
                         Text(
-                            "Withdrawing everything ends your yield. " +
-                                "Pending ${state.position.pendingYield.money()} is paid out with this redemption.",
+                            stringResource(Res.string.lend_withdraw_all_note, state.position.pendingYield.money()),
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
@@ -202,11 +236,11 @@ fun LendContent(
 
             // ── APY breakdown ────────────────────────────────────────────────
             TcCard {
-                TcCardHeader("APY breakdown")
+                TcCardHeader(stringResource(Res.string.lend_apy_breakdown))
                 TcGap(11.dp)
-                TcKeyValueRow("Gross APY", state.terms.grossApyBps.bpsPercent(2))
+                TcKeyValueRow(stringResource(Res.string.lend_gross_apy), state.terms.grossApyBps.bpsPercent(2))
                 TcKeyValueRow(
-                    "Reserve cut (${state.terms.reserveFactorBps.bpsPercent(0)})",
+                    stringResource(Res.string.lend_reserve_cut, state.terms.reserveFactorBps.bpsPercent(0)),
                     "−" + (state.terms.grossApyBps - state.terms.netApyBps).bpsPercent(2),
                     valueColor = Tc.colors.danger,
                 )
@@ -214,7 +248,7 @@ fun LendContent(
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
                 TcGap(11.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("Net LP APY", style = Tc.type.emphasis, color = Tc.colors.ink)
+                    Text(stringResource(Res.string.lend_net_apy), style = Tc.type.emphasis, color = Tc.colors.ink)
                     Text(state.terms.netApyBps.bpsPercent(2), style = Tc.type.tileValue, color = Tc.colors.success)
                 }
             }
@@ -223,11 +257,21 @@ fun LendContent(
             TcCard {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                     Column {
-                        Text("POOL UTILISATION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                        Text(
+                            stringResource(Res.string.home_pool_utilisation_caps),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.inkTertiary,
+                        )
                         Text(state.stats.utilisationBps.bpsPercent(), style = Tc.type.hero, color = Tc.colors.ink)
                     }
                     Text(
-                        if (state.stats.belowKink) "below kink · healthy" else "above kink",
+                        if (state.stats.belowKink) {
+                            stringResource(
+                                Res.string.lend_below_kink,
+                            )
+                        } else {
+                            stringResource(Res.string.lend_above_kink)
+                        },
                         style = Tc.type.caption,
                         color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
                     )
@@ -238,10 +282,14 @@ fun LendContent(
                     markers = listOf(
                         RailMarker(
                             state.stats.kinkBps / 10_000f,
-                            "${state.stats.kinkBps / 100}% kink",
+                            stringResource(Res.string.lend_kink_marker, state.stats.kinkBps.bpsPercent(0)),
                             Tc.colors.warning,
                         ),
-                        RailMarker(state.stats.capBps / 10_000f, "${state.stats.capBps / 100}% cap", Tc.colors.danger),
+                        RailMarker(
+                            state.stats.capBps / 10_000f,
+                            stringResource(Res.string.lend_cap_marker, state.stats.capBps.bpsPercent(0)),
+                            Tc.colors.danger,
+                        ),
                     ),
                     fill = Tc.colors.success,
                 )
@@ -251,51 +299,57 @@ fun LendContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Violet here on purpose: this is the borrow side of the pool.
                     MiniTile(
-                        "Borrow APR",
-                        state.borrowAprRange,
+                        stringResource(Res.string.lend_borrow_apr),
+                        state.borrowAprRange?.let { (lo, hi) ->
+                            stringResource(Res.string.lend_apr_range, lo.bpsPercent(), hi.bpsPercent())
+                        } ?: "\u2014",
                         Modifier.weight(1f),
                         TcTone.BRAND,
-                        "by tier",
+                        stringResource(Res.string.lend_by_tier),
                     )
                     MiniTile(
-                        "Max utilisation",
-                        "${state.stats.capBps / 100}%",
+                        stringResource(Res.string.lend_max_utilisation),
+                        state.stats.capBps.bpsPercent(0),
                         Modifier.weight(1f),
                         TcTone.WARNING,
-                        "borrowing halts above this",
+                        stringResource(Res.string.lend_halts_above),
                     )
                 }
                 TcGap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniTile(
-                        "Gross pool APY",
+                        stringResource(Res.string.lend_gross_pool_apy),
                         state.terms.grossApyBps.bpsPercent(2),
                         Modifier.weight(1f),
-                        sub = "before reserve cut",
+                        sub = stringResource(Res.string.lend_before_reserve_cut),
                     )
                     MiniTile(
-                        "Reserve factor",
+                        stringResource(Res.string.lend_reserve_factor),
                         state.terms.reserveFactorBps.bpsPercent(0),
                         Modifier.weight(1f),
-                        sub = "absorbs bad debt",
+                        sub = stringResource(Res.string.lend_absorbs_bad_debt),
                     )
                 }
                 TcGap(8.dp)
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                         Text(
-                            "Reserve fund balance ${state.terms.reserveFund.compact()}",
+                            stringResource(Res.string.lend_reserve_fund_balance, state.terms.reserveFund.compact()),
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                         )
-                        Text("10% of TVL", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                        Text(
+                            stringResource(Res.string.lend_reserve_share_of_tvl),
+                            style = Tc.type.micro,
+                            color = Tc.colors.inkTertiary,
+                        )
                     }
                 }
             }
 
             // ── 7-day yield and volume ───────────────────────────────────────
             TcCard {
-                TcCardHeader("${state.yieldSeries.size}-day yield & volume")
+                TcCardHeader(stringResource(Res.string.lend_yield_title, state.yieldSeries.size))
                 TcGap(14.dp)
                 TcGroupedBars(
                     state.yieldSeries.map { it.yieldShare to it.borrowShare },
@@ -306,18 +360,27 @@ fun LendContent(
                 TcGap(8.dp)
                 TcAxisLabels(state.yieldSeries.map { it.date.shortDate() }.axisTicks(count = 7))
                 TcGap(12.dp)
-                TcLegend(listOf("Daily yield" to Tc.colors.success, "Borrow volume" to Tc.colors.brand))
+                TcLegend(
+                    listOf(
+                        stringResource(Res.string.lend_daily_yield) to Tc.colors.success,
+                        stringResource(Res.string.lend_borrow_volume) to Tc.colors.brand,
+                    ),
+                )
                 TcGap(12.dp)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
                 TcGap(12.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text(
-                        "${state.yieldSeries.size}-day avg APY: ${state.averageApyBps.bpsPercent(2)}",
+                        stringResource(
+                            Res.string.lend_avg_apy,
+                            state.yieldSeries.size,
+                            state.averageApyBps.bpsPercent(2),
+                        ),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkSecondary,
                     )
                     Text(
-                        "≈ ${money(state.dailyYieldAtAverage)}/day",
+                        stringResource(Res.string.lend_per_day, money(state.dailyYieldAtAverage)),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkSecondary,
                     )
@@ -326,12 +389,18 @@ fun LendContent(
 
             // ── Transaction history ──────────────────────────────────────────
             TcCard {
-                TcCardHeader("Transaction history")
+                TcCardHeader(stringResource(Res.string.lend_transaction_history))
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.transactions.forEach { tx ->
                         TcIconRow(
-                            title = if (tx.inbound) "Deposit" else "Withdrawal",
+                            title = if (tx.inbound) {
+                                stringResource(
+                                    Res.string.label_deposit,
+                                )
+                            } else {
+                                stringResource(Res.string.label_withdrawal)
+                            },
                             subtitle = tx.txHash?.let { TxHash(it).short() } ?: "\u2014",
                             icon = if (tx.inbound) "↑" else "↓",
                             tone = if (tx.inbound) TcTone.SUCCESS else TcTone.NEUTRAL,
@@ -342,7 +411,9 @@ fun LendContent(
                     }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all transactions", tone = TcTone.SUCCESS) { nav.toTab(TopLevelTab.PORTFOLIO) }
+                TcSectionLink(stringResource(Res.string.lend_view_all_transactions), tone = TcTone.SUCCESS) {
+                    nav.toTab(TopLevelTab.PORTFOLIO)
+                }
             }
         }
     }
