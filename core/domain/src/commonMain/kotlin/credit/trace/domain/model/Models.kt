@@ -344,3 +344,6 @@ data class YieldBar(val date: Instant, val yieldShare: Float, val borrowShare: F
 
 /** What a tier unlocks, from /pool/config. */
 data class TierTerms(val tier: Tier, val creditLimit: Usdc, val interestRateBps: Int)
+
+/** How the app picks its palette. SYSTEM follows the OS setting. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }

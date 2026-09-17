@@ -18,6 +18,7 @@ import credit.trace.domain.model.RateLimit
 import credit.trace.domain.model.Reputation
 import credit.trace.domain.model.ScoreEvent
 import credit.trace.domain.model.SeriesPoint
+import credit.trace.domain.model.ThemeMode
 import credit.trace.domain.model.TierTerms
 import credit.trace.domain.model.VaultTerms
 import credit.trace.domain.model.VolumeBar
@@ -93,4 +94,10 @@ interface WalletController {
     val connecting: Flow<Boolean>
     suspend fun connect(): Result<Address>
     suspend fun disconnect()
+}
+
+/** User preferences that survive restarts. Kept off [SessionRepository]: not every screen should see them. */
+interface SettingsRepository {
+    val themeMode: Flow<ThemeMode>
+    suspend fun setThemeMode(mode: ThemeMode)
 }
