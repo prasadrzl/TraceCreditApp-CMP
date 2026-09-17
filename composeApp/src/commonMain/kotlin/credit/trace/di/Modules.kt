@@ -36,6 +36,7 @@ import credit.trace.data.repository.FakeSessionRepository
 import credit.trace.data.repository.FakeWalletController
 import credit.trace.data.repository.PoolConfigCache
 import credit.trace.data.repository.PortfolioCache
+import credit.trace.data.repository.SettingsStore
 import credit.trace.data.repository.WalletSessionRepository
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
@@ -44,6 +45,7 @@ import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.PortfolioRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.domain.repository.SettingsRepository
 import credit.trace.domain.repository.WalletController
 import credit.trace.domain.usecase.BuildReputation
 import credit.trace.domain.usecase.FoldSignals
@@ -59,6 +61,7 @@ import credit.trace.feature.onboarding.OnboardingViewModel
 import credit.trace.feature.portfolio.PortfolioViewModel
 import credit.trace.feature.reputation.ReputationViewModel
 import credit.trace.feature.scorelog.ScoreHistoryViewModel
+import credit.trace.feature.settings.ThemeViewModel
 import credit.trace.feature.tx.TxViewModel
 import credit.trace.nav.NavigationViewModel
 import credit.trace.wallet.WalletConfig
@@ -123,6 +126,9 @@ fun appModules(
         // Chain — RPC is used only for the pre-approve allowance check
         single { JsonRpcClient(get(), config.rpcUrl) }
         single { TxBuilder(get(), get()) }
+
+        // Preferences persist regardless of where screen data comes from.
+        single { SettingsStore(get()) } bind SettingsRepository::class
     },
     useCaseModule,
     repositoryModule(dataSource, devWallet),
@@ -184,6 +190,7 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
  */
 val viewModelModule = module {
     viewModelOf(::NavigationViewModel)
+    viewModelOf(::ThemeViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModel { TxViewModel(get(), get(), get()) }
