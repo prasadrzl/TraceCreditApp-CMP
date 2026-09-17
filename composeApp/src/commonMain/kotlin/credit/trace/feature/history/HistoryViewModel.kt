@@ -31,20 +31,20 @@ data class HistoryUiState(val loans: List<Loan>, val filter: HistoryFilter) {
  * An `Int` here would let the screen and the ViewModel disagree about what "2" means; an enum that
  * carries its own predicate cannot drift, and adding a filter is one line in one place.
  */
-enum class HistoryFilter(val label: String) {
-    ALL("All") {
+enum class HistoryFilter {
+    ALL {
         override fun matches(loan: Loan) = true
     },
-    ACTIVE("Active") {
+    ACTIVE {
         override fun matches(loan: Loan) = loan.state == LoanState.ACTIVE
     },
-    GRACE("Grace") {
+    GRACE {
         override fun matches(loan: Loan) = loan.state == LoanState.GRACE
     },
-    REPAID("Repaid") {
+    REPAID {
         override fun matches(loan: Loan) = loan.state == LoanState.REPAID
     },
-    DEFAULTED("Defaulted") {
+    DEFAULTED {
         override fun matches(loan: Loan) = loan.state == LoanState.DEFAULTED || loan.state == LoanState.LIQUIDATED
     }, ;
 

@@ -19,8 +19,10 @@ import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.toChartPoints
 import credit.trace.feature.tone
+import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -57,9 +59,13 @@ fun ScoreHistoryContent(
     var range by remember { mutableIntStateOf(1) }
 
     Column(modifier.verticalScroll(rememberScrollState())) {
-        TcDetailBar(title = "Score history", subtitle = "Every on-chain reputation signal", onBack = onBack)
+        TcDetailBar(
+            title = stringResource(Res.string.reputation_score_history),
+            subtitle = stringResource(Res.string.scorelog_subtitle),
+            onBack = onBack,
+        )
         TcFilterChipRow(
-            ScoreFilter.entries.map { it.label },
+            ScoreFilter.entries.map { it.label() },
             ScoreFilter.entries.indexOf(state.filter),
             { onFilter(ScoreFilter.entries[it]) },
             modifier = Modifier.padding(horizontal = Tc.dimens.gutter),
@@ -77,23 +83,35 @@ fun ScoreHistoryContent(
                         TcTierChip(state.reputation.tier)
                     }
                     Text(
-                        "30d change ${state.reputation.change30d.signedPoints()}",
+                        stringResource(Res.string.portfolio_30d_change, state.reputation.change30d.signedPoints()),
                         style = Tc.type.numericCaption,
                         color = Tc.colors.success,
                     )
                 }
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile("Peak", state.reputation.peakScore.toString(), Modifier.weight(1f))
-                    Tile("Signals", state.reputation.signalCount.toString(), Modifier.weight(1f))
-                    Tile("Events", state.events.size.toString(), Modifier.weight(1f))
+                    Tile(
+                        stringResource(Res.string.scorelog_peak),
+                        state.reputation.peakScore.toString(),
+                        Modifier.weight(1f),
+                    )
+                    Tile(
+                        stringResource(Res.string.reputation_tab_signals),
+                        state.reputation.signalCount.toString(),
+                        Modifier.weight(1f),
+                    )
+                    Tile(stringResource(Res.string.scorelog_events), state.events.size.toString(), Modifier.weight(1f))
                 }
             }
 
             TcCard {
-                TcCardHeader("Trend") {
+                TcCardHeader(stringResource(Res.string.scorelog_trend)) {
                     TcSegmentedControl(
-                        listOf("30D", "90D", "All"),
+                        listOf(
+                            stringResource(Res.string.range_30d),
+                            stringResource(Res.string.range_90d),
+                            stringResource(Res.string.range_all),
+                        ),
                         range,
                         { range = it },
                         modifier = Modifier.width(160.dp),
@@ -108,17 +126,33 @@ fun ScoreHistoryContent(
                         height = 158.dp,
                     )
                     TcScrubReadout(
-                        caption = "May 9 · drag to scrub",
+                        caption = stringResource(Res.string.portfolio_scrub_caption, "May 9"),
                         value = "554 · −50 pts",
                         modifier = Modifier.padding(start = 120.dp, top = 20.dp),
                     )
                 }
                 TcGap(8.dp)
-                TcAxisLabels(listOf(if (range == 0) "D-29" else "D-89", "Today"))
+                TcAxisLabels(
+                    listOf(
+                        stringResource(
+                            if (range ==
+                                0
+                            ) {
+                                Res.string.axis_d29
+                            } else {
+                                Res.string.axis_d89
+                            },
+                        ),
+                        stringResource(Res.string.axis_today),
+                    ),
+                )
             }
 
             TcCard {
-                TcCardHeader("Signal breakdown", note = "log₂ gain curve")
+                TcCardHeader(
+                    stringResource(Res.string.reputation_signal_breakdown),
+                    note = stringResource(Res.string.reputation_gain_curve),
+                )
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.reputation.signals.forEach { signal ->
@@ -134,24 +168,32 @@ fun ScoreHistoryContent(
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
                 TcGap(12.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("Net score", style = Tc.type.emphasis, color = Tc.colors.ink)
-                    Text("${state.reputation.netSignalPoints} pts", style = Tc.type.tileValue, color = Tc.colors.ink)
+                    Text(
+                        stringResource(Res.string.reputation_net_score),
+                        style = Tc.type.emphasis,
+                        color = Tc.colors.ink,
+                    )
+                    Text(
+                        stringResource(Res.string.points_count, state.reputation.netSignalPoints),
+                        style = Tc.type.tileValue,
+                        color = Tc.colors.ink,
+                    )
                 }
                 Text(
-                    "Base ${state.reputation.baseScore} + current tier bonus = ${state.reputation.score} displayed",
+                    stringResource(Res.string.reputation_base_note, state.reputation.baseScore, state.reputation.score),
                     style = Tc.type.numericMicro,
                     color = Tc.colors.inkTertiary,
                 )
             }
 
             TcCard {
-                TcCardHeader("Events")
+                TcCardHeader(stringResource(Res.string.scorelog_events))
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.visible.forEach { e ->
                         TcIconRow(
                             title = e.title,
-                            subtitle = "${e.detail} · → ${e.resultingScore}",
+                            subtitle = stringResource(Res.string.scorelog_event_detail, e.detail, e.resultingScore),
                             icon = e.kind.glyph(),
                             tone = e.kind.tone(),
                             trailingPrimary = e.points.signedPoints(),
@@ -172,3 +214,14 @@ private fun Tile(label: String, value: String, modifier: Modifier = Modifier) {
         Text(value, style = Tc.type.tileValue, color = Tc.colors.ink)
     }
 }
+
+@Composable
+private fun ScoreFilter.label(): String = stringResource(
+    when (this) {
+        ScoreFilter.ALL -> Res.string.scorelog_filter_all
+        ScoreFilter.REPAYMENTS -> Res.string.scorelog_filter_repayments
+        ScoreFilter.ATTESTATIONS -> Res.string.scorelog_filter_attestations
+        ScoreFilter.PENALTIES -> Res.string.scorelog_filter_penalties
+        ScoreFilter.DECAY -> Res.string.scorelog_filter_decay
+    },
+)

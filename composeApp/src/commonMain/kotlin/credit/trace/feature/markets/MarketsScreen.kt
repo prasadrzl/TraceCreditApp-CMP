@@ -42,10 +42,12 @@ import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
 import credit.trace.feature.whole
+import credit.trace.resources.*
 import credit.trace.ui.TcBarChip
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatStrip
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -82,27 +84,30 @@ fun MarketsContent(
     val chain = koinInject<ChainEnv>()
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
-            title = "Markets",
+            title = stringResource(Res.string.markets_title),
             onBack = onBack,
-            actions = { TcBarChip("USDC · ${chain.label}") },
+            actions = { TcBarChip(stringResource(Res.string.markets_chain_chip, chain.label)) },
         )
         TcStatStrip(
             listOf(
-                "TVL" to state.stats.tvl.compact(),
-                "Borrowed" to state.stats.borrowed.compact(),
-                "Utilisation" to state.stats.utilisationBps.bpsPercent(),
-                "Avg score" to state.stats.averageScore.toString(),
-                "Borrowers" to state.stats.activeBorrowers.toString(),
+                stringResource(Res.string.markets_tvl) to state.stats.tvl.compact(),
+                stringResource(Res.string.label_borrowed) to state.stats.borrowed.compact(),
+                stringResource(Res.string.markets_utilisation) to state.stats.utilisationBps.bpsPercent(),
+                stringResource(Res.string.markets_avg_score) to state.stats.averageScore.toString(),
+                stringResource(Res.string.markets_borrowers) to state.stats.activeBorrowers.toString(),
             ),
         )
         TcGap(12.dp)
 
         TcScreenBody {
-            TcSegmentedControl(marketTabs, chart, onSelectChart, compact = true)
+            TcSegmentedControl(marketTabs.map { stringResource(it) }, chart, onSelectChart, compact = true)
 
             when (chart) {
                 0 -> TcCard {
-                    TcCardHeader("Interest rate curve", note = "APR vs utilisation")
+                    TcCardHeader(
+                        stringResource(Res.string.markets_rate_curve),
+                        note = stringResource(Res.string.markets_apr_vs_utilisation),
+                    )
                     TcGap(12.dp)
                     Box {
                         TcRateCurve(
@@ -111,8 +116,12 @@ fun MarketsContent(
                             currentFraction = state.stats.utilisation,
                         )
                         TcScrubReadout(
-                            caption = "drag to explore the curve",
-                            value = "${state.stats.utilisationBps.bpsPercent()} util · 14.00% APR",
+                            caption = stringResource(Res.string.markets_drag_curve),
+                            value = stringResource(
+                                Res.string.markets_curve_readout,
+                                state.stats.utilisationBps.bpsPercent(),
+                                "14.00%",
+                            ),
                             modifier = Modifier.padding(start = 40.dp, top = 40.dp),
                         )
                     }
@@ -121,47 +130,73 @@ fun MarketsContent(
                     TcGap(10.dp)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
                         Text(
-                            "KINK ${state.stats.kinkBps / 100}%",
+                            stringResource(Res.string.markets_kink_caps, state.stats.kinkBps.bpsPercent(0)),
                             style = Tc.type.microLabel,
                             color = Tc.colors.warning,
                         )
-                        Text("CAP ${state.stats.capBps / 100}%", style = Tc.type.microLabel, color = Tc.colors.danger)
+                        Text(
+                            stringResource(Res.string.markets_cap_caps, state.stats.capBps.bpsPercent(0)),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.danger,
+                        )
                     }
                 }
 
                 1 -> TcCard {
-                    TcCardHeader("Pool depth", note = "30 days")
+                    TcCardHeader(
+                        stringResource(Res.string.markets_pool_depth),
+                        note = stringResource(Res.string.note_30_days),
+                    )
                     TcGap(12.dp)
                     TcAreaStack(state.depth.supplied, state.depth.borrowed)
                     TcGap(8.dp)
                     TcAxisLabels(
                         state.depth.dates.map {
                             it.shortDate()
-                        }.axisTicks(count = 4).ifEmpty { listOf("D-29", "Today") },
+                        }.axisTicks(count = 4).ifEmpty {
+                            listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today))
+                        },
                     )
                     TcGap(12.dp)
                     TcLegend(
                         listOf(
-                            "Supplied ${state.depth.latestSupplied?.millions() ?: state.stats.tvl.compact()}" to
+                            stringResource(
+                                Res.string.markets_supplied_legend,
+                                state.depth.latestSupplied?.millions() ?: state.stats.tvl.compact(),
+                            ) to
                                 Tc.colors.success,
-                            "Borrowed ${state.depth.latestBorrowed?.millions() ?: state.stats.borrowed.compact()}" to
+                            stringResource(
+                                Res.string.markets_borrowed_legend,
+                                state.depth.latestBorrowed?.millions() ?: state.stats.borrowed.compact(),
+                            ) to
                                 Tc.colors.brand,
                         ),
                     )
                 }
 
                 2 -> TcCard {
-                    TcCardHeader("Borrow & repay volume", note = "30 days")
+                    TcCardHeader(
+                        stringResource(Res.string.markets_volume_title),
+                        note = stringResource(Res.string.note_30_days),
+                    )
                     TcGap(14.dp)
                     TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 140.dp)
                     TcGap(8.dp)
                     TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
                     TcGap(12.dp)
-                    TcLegend(listOf("Borrow" to Tc.colors.brand, "Repay" to Tc.colors.success))
+                    TcLegend(
+                        listOf(
+                            stringResource(Res.string.label_borrow) to Tc.colors.brand,
+                            stringResource(Res.string.label_repay) to Tc.colors.success,
+                        ),
+                    )
                 }
 
                 else -> TcCard {
-                    TcCardHeader("Score distribution", note = "50-pt buckets")
+                    TcCardHeader(
+                        stringResource(Res.string.markets_score_distribution),
+                        note = stringResource(Res.string.markets_buckets_note),
+                    )
                     TcGap(12.dp)
                     Box {
                         TcHistogram(
@@ -171,7 +206,7 @@ fun MarketsContent(
                             markerFraction = state.stats.averageScore / 1000f,
                         )
                         TcScrubReadout(
-                            caption = "average",
+                            caption = stringResource(Res.string.markets_average),
                             value = state.stats.averageScore.toString(),
                             modifier = Modifier.padding(start = 150.dp),
                         )
@@ -198,7 +233,7 @@ fun MarketsContent(
 
             // Both lists sit under every chart, matching the design's shared TcMarketLists.
             TcCard {
-                TcCardHeader("Recent borrows")
+                TcCardHeader(stringResource(Res.string.markets_recent_borrows))
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.recentBorrows.forEach { item ->
@@ -214,13 +249,17 @@ fun MarketsContent(
             }
 
             TcCard {
-                TcCardHeader("Recent liquidations")
+                TcCardHeader(stringResource(Res.string.markets_recent_liquidations))
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.recentLiquidations.forEach { l ->
                         TcIconRow(
-                            title = "Loan ${l.loanId} · ${l.borrower.short()}",
-                            subtitle = "recovered ${l.recovered.whole()} · written off ${l.writtenOff.whole()}",
+                            title = stringResource(Res.string.markets_loan_of, l.loanId, l.borrower.short()),
+                            subtitle = stringResource(
+                                Res.string.markets_liquidation_detail,
+                                l.recovered.whole(),
+                                l.writtenOff.whole(),
+                            ),
                             icon = "!",
                             tone = TcTone.DANGER,
                             trailingTertiary = l.occurredAt.ago(),
@@ -232,7 +271,14 @@ fun MarketsContent(
     }
 }
 
-private fun Float.millions(): String = "$" + ((this * 100).toInt() / 100.0) + "M"
+@Composable
+private fun Float.millions(): String =
+    stringResource(Res.string.markets_millions, ((this * 100).toInt() / 100.0).toString())
 
 /** Chart tabs and axis ticks are UI copy, so they live with the screen, not in the domain. */
-private val marketTabs = listOf("Rates", "Depth", "Volume", "Distribution")
+private val marketTabs = listOf(
+    Res.string.markets_tab_rates,
+    Res.string.markets_tab_depth,
+    Res.string.markets_tab_volume,
+    Res.string.markets_tab_distribution,
+)

@@ -23,12 +23,12 @@ data class ScoreLogUiState(
     val visible: List<ScoreEvent> get() = events.filter(filter::matches)
 }
 
-enum class ScoreFilter(val label: String, private val kinds: Set<SignalKind>?) {
-    ALL("All", null),
-    REPAYMENTS("Repayments", setOf(SignalKind.REPAYMENT)),
-    ATTESTATIONS("Attestations", setOf(SignalKind.ATTESTATION, SignalKind.GOVERNANCE)),
-    PENALTIES("Penalties", setOf(SignalKind.PENALTY)),
-    DECAY("Decay", setOf(SignalKind.DECAY)),
+enum class ScoreFilter(private val kinds: Set<SignalKind>?) {
+    ALL(null),
+    REPAYMENTS(setOf(SignalKind.REPAYMENT)),
+    ATTESTATIONS(setOf(SignalKind.ATTESTATION, SignalKind.GOVERNANCE)),
+    PENALTIES(setOf(SignalKind.PENALTY)),
+    DECAY(setOf(SignalKind.DECAY)),
     ;
 
     fun matches(event: ScoreEvent): Boolean = kinds == null || event.kind in kinds

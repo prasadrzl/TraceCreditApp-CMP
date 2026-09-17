@@ -22,8 +22,10 @@ import credit.trace.feature.compact
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.whole
+import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -57,14 +59,30 @@ fun LiquidationsContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
-        TcDetailBar(title = "Liquidations", subtitle = "Keeper-driven default recovery", onBack = onBack)
+        TcDetailBar(
+            title = stringResource(Res.string.liquidations_title),
+            subtitle = stringResource(Res.string.liquidations_subtitle),
+            onBack = onBack,
+        )
 
         TcScreenBody {
             val tiles = listOf(
-                Triple("Total liquidations", state.stats.total.toString(), TcTone.NEUTRAL),
-                Triple("Total recovered", state.stats.recovered.compact(), TcTone.SUCCESS),
-                Triple("Written off", state.stats.writtenOff.whole(), TcTone.DANGER),
-                Triple("Last 24h", state.stats.last24h.toString(), TcTone.NEUTRAL),
+                Triple(stringResource(Res.string.liquidations_total), state.stats.total.toString(), TcTone.NEUTRAL),
+                Triple(
+                    stringResource(Res.string.liquidations_total_recovered),
+                    state.stats.recovered.compact(),
+                    TcTone.SUCCESS,
+                ),
+                Triple(
+                    stringResource(Res.string.liquidations_written_off),
+                    state.stats.writtenOff.whole(),
+                    TcTone.DANGER,
+                ),
+                Triple(
+                    stringResource(Res.string.liquidations_last_24h),
+                    state.stats.last24h.toString(),
+                    TcTone.NEUTRAL,
+                ),
             )
             tiles.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -90,7 +108,13 @@ fun LiquidationsContent(
                             .background(if (keeperActive) Tc.colors.success else Tc.colors.inkTertiary),
                     )
                     Text(
-                        if (keeperActive) "Keeper active" else "Keeper offline",
+                        if (keeperActive) {
+                            stringResource(
+                                Res.string.liquidations_keeper_active,
+                            )
+                        } else {
+                            stringResource(Res.string.liquidations_keeper_offline)
+                        },
                         style = Tc.type.sectionTitle,
                         color = Tc.colors.ink,
                     )
@@ -98,9 +122,9 @@ fun LiquidationsContent(
                 TcGap(6.dp)
                 Text(
                     if (keeperActive) {
-                        "Scanning every block for positions below threshold."
+                        stringResource(Res.string.liquidations_keeper_scanning)
                     } else {
-                        "The liquidation keeper is paused until contracts are deployed to Base Sepolia."
+                        stringResource(Res.string.liquidations_keeper_paused)
                     },
                     style = Tc.type.caption,
                     color = Tc.colors.inkSecondary,
@@ -112,15 +136,24 @@ fun LiquidationsContent(
                     Modifier.alpha(if (keeperActive) 1f else 0.45f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    TcKeyValueRow("Last run", if (keeperActive) "42s ago" else "—")
-                    TcKeyValueRow("Positions scanned", if (keeperActive) state.atRisk.size.toString() else "—")
-                    TcKeyValueRow("Executed today", if (keeperActive) state.stats.last24h.toString() else "—")
+                    TcKeyValueRow(
+                        stringResource(Res.string.liquidations_last_run),
+                        if (keeperActive) "42s ago" else "—",
+                    )
+                    TcKeyValueRow(
+                        stringResource(Res.string.liquidations_positions_scanned),
+                        if (keeperActive) state.atRisk.size.toString() else "—",
+                    )
+                    TcKeyValueRow(
+                        stringResource(Res.string.liquidations_executed_today),
+                        if (keeperActive) state.stats.last24h.toString() else "—",
+                    )
                 }
                 if (!keeperActive) {
                     TcGap(14.dp)
                     TcInsetPanel(background = Tc.colors.warningSubtle) {
                         Text(
-                            "At-risk positions are still tracked. Liquidations will resume automatically when the keeper is re-enabled.",
+                            stringResource(Res.string.liquidations_paused_note),
                             style = Tc.type.caption,
                             color = Tc.colors.warning,
                         )
@@ -129,28 +162,48 @@ fun LiquidationsContent(
             }
 
             TcCard {
-                Text("RESERVE FUND", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(Res.string.liquidations_reserve_fund_caps),
+                    style = Tc.type.microLabel,
+                    color = Tc.colors.inkTertiary,
+                )
                 Text(reserveFund.compact(), style = Tc.type.hero, color = Tc.colors.ink)
-                Text("10% of TVL · DAO-governed", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(Res.string.liquidations_reserve_note),
+                    style = Tc.type.numericMicro,
+                    color = Tc.colors.inkTertiary,
+                )
                 TcGap(13.dp)
                 TcProgressRail(0.83f, fill = Tc.colors.success)
                 TcGap(13.dp)
                 TcInsetPanel {
-                    TcKeyValueRow("Bad debt absorbed", state.stats.writtenOff.whole(), valueColor = Tc.colors.danger)
-                    TcKeyValueRow("Coverage ratio", "5.8×", valueColor = Tc.colors.success)
+                    TcKeyValueRow(
+                        stringResource(Res.string.liquidations_bad_debt_absorbed),
+                        state.stats.writtenOff.whole(),
+                        valueColor = Tc.colors.danger,
+                    )
+                    TcKeyValueRow(
+                        stringResource(Res.string.liquidations_coverage_ratio),
+                        "5.8×",
+                        valueColor = Tc.colors.success,
+                    )
                 }
             }
 
             TcCard {
-                TcCardHeader("Liquidations")
+                TcCardHeader(stringResource(Res.string.liquidations_title))
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.recent.forEach { l ->
                         TcLoanCard(
                             id = l.loanId,
-                            state = "Liquidated",
+                            state = stringResource(Res.string.loan_state_liquidated),
                             stateTone = TcTone.DANGER,
-                            meta = "${l.borrower.short()} · ${TxHash(l.txHash).short()}",
+                            meta = stringResource(
+                                Res.string.liquidations_meta,
+                                l.borrower.short(),
+                                TxHash(l.txHash).short(),
+                            ),
                             principal = l.recovered.whole(),
                             trailing = l.occurredAt.ago(),
                             repaidFraction = 1f,
@@ -161,7 +214,7 @@ fun LiquidationsContent(
             }
 
             TcCard {
-                TcCardHeader("Where recovered funds go")
+                TcCardHeader(stringResource(Res.string.liquidations_where_funds_go))
                 TcGap(13.dp)
                 TcStackedBar(
                     state.stats.recoverySplit.mapIndexed { i, (_, pct) ->
@@ -175,7 +228,11 @@ fun LiquidationsContent(
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(tone.toneColors().first))
                             Text(label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.weight(1f))
-                            Text("$pct%", style = Tc.type.numericCaption, color = Tc.colors.ink)
+                            Text(
+                                stringResource(Res.string.percent_value, pct),
+                                style = Tc.type.numericCaption,
+                                color = Tc.colors.ink,
+                            )
                         }
                     }
                 }

@@ -50,10 +50,12 @@ import credit.trace.feature.TcLoanRow
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
 import credit.trace.feature.amountLabel
+import credit.trace.feature.bpsPercent
 import credit.trace.feature.detail
 import credit.trace.feature.glyph
 import credit.trace.feature.money
 import credit.trace.feature.remainingLabel
+import credit.trace.feature.signed
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -64,9 +66,11 @@ import credit.trace.feature.whole
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.resources.*
 import credit.trace.ui.TcBarButton
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -95,12 +99,14 @@ fun PortfolioScreen(
 fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcTopBar(
-            title = "Portfolio",
-            subtitle = "Your position across borrowing, lending, and reputation",
+            title = stringResource(Res.string.portfolio_title),
+            subtitle = stringResource(Res.string.portfolio_subtitle),
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    TcBarButton("Borrow", filled = false) { nav.toTab(TopLevelTab.BORROW) }
-                    TcBarButton("Deposit", filled = true) { nav.toTab(TopLevelTab.LEND) }
+                    TcBarButton(stringResource(Res.string.label_borrow), filled = false) {
+                        nav.toTab(TopLevelTab.BORROW)
+                    }
+                    TcBarButton(stringResource(Res.string.label_deposit), filled = true) { nav.toTab(TopLevelTab.LEND) }
                 }
             },
         )
@@ -108,15 +114,23 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
         TcScreenBody {
             // ── Net position hero ────────────────────────────────────────────
             TcCard {
-                Text("NET PROTOCOL POSITION", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(Res.string.portfolio_net_position_caps),
+                    style = Tc.type.microLabel,
+                    color = Tc.colors.inkTertiary,
+                )
                 Text(state.net.net.whole(), style = Tc.type.heroPrimary, color = Tc.colors.ink)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
                     Text(
-                        "↗ +${state.net.yieldEarned.whole()} yield earned",
+                        stringResource(Res.string.portfolio_yield_earned, state.net.yieldEarned.whole()),
                         style = Tc.type.numericCaption,
                         color = Tc.colors.success,
                     )
-                    Text("· LP value − outstanding debt", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                    Text(
+                        stringResource(Res.string.portfolio_net_formula),
+                        style = Tc.type.micro,
+                        color = Tc.colors.inkTertiary,
+                    )
                 }
                 TcGap(14.dp)
                 Row(
@@ -124,29 +138,29 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PositionTile(
-                        "LP position",
+                        stringResource(Res.string.portfolio_lp_position),
                         state.position.value.money(),
-                        "${state.position.netApyBps / 100.0}% APY",
+                        stringResource(Res.string.portfolio_apy, state.position.netApyBps.bpsPercent(2)),
                         Tc.colors.surface,
                     )
                     PositionTile(
-                        "Outstanding debt",
+                        stringResource(Res.string.portfolio_outstanding_debt),
                         "−" + state.net.debt.whole(),
-                        "${state.activeLoans.size} active loans",
+                        stringResource(Res.string.portfolio_active_loans, state.activeLoans.size),
                         Tc.colors.dangerSubtle,
                         Tc.colors.danger,
                     )
                     PositionTile(
-                        "Pending yield",
+                        stringResource(Res.string.portfolio_pending_yield),
                         state.position.pendingYield.money(),
-                        "est. ${state.position.dailyYield.money()} / day",
+                        stringResource(Res.string.portfolio_est_per_day, state.position.dailyYield.money()),
                         Tc.colors.successSubtle,
                         Tc.colors.success,
                     )
                     PositionTile(
-                        "SBT stake locked",
+                        stringResource(Res.string.portfolio_sbt_stake_locked),
                         state.reputation.sbt.stake.whole(),
-                        "${state.reputation.sbt.unlockDelayDays}-day unlock delay",
+                        stringResource(Res.string.portfolio_unlock_delay, state.reputation.sbt.unlockDelayDays),
                         Tc.colors.surface,
                     )
                 }
@@ -157,26 +171,48 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TcStatChip("Rep score", state.reputation.score.toString(), sub = state.reputation.tier.label)
                 TcStatChip(
-                    "Credit used",
-                    (state.credit.usedFraction * 1000).toInt().let { "${it / 10}.${it % 10}%" },
-                    sub = "${state.credit.used.whole()} of ${state.credit.limit.whole()}",
+                    stringResource(Res.string.portfolio_rep_score),
+                    state.reputation.score.toString(),
+                    sub = state.reputation.tier.label,
                 )
                 TcStatChip(
-                    "Health",
-                    if (state.reputation.history.defaults == 0) "Good" else "At risk",
+                    stringResource(Res.string.label_credit_used),
+                    (state.credit.usedFraction * 1000).toInt().let { "${it / 10}.${it % 10}%" },
+                    sub = stringResource(
+                        Res.string.portfolio_used_of,
+                        state.credit.used.whole(),
+                        state.credit.limit.whole(),
+                    ),
+                )
+                TcStatChip(
+                    stringResource(Res.string.portfolio_health),
+                    if (state.reputation.history.defaults ==
+                        0
+                    ) {
+                        stringResource(Res.string.portfolio_health_good)
+                    } else {
+                        stringResource(Res.string.portfolio_health_at_risk)
+                    },
                     valueTone = if (state.reputation.history.defaults == 0) TcTone.SUCCESS else TcTone.DANGER,
-                    sub = "${state.reputation.history.defaults} defaults · " +
-                        "${state.reputation.history.repaidOnTime} repaid",
+                    sub = stringResource(
+                        Res.string.portfolio_defaults_repaid,
+                        state.reputation.history.defaults,
+                        state.reputation.history.repaidOnTime,
+                    ),
                 )
                 state.urgentLoan?.let {
-                    TcStatChip("Urgent", "1 loan", sub = "Grace · ${it.remainingLabel()}", emphasised = true)
+                    TcStatChip(
+                        stringResource(Res.string.portfolio_urgent),
+                        stringResource(Res.string.portfolio_one_loan),
+                        sub = stringResource(Res.string.portfolio_grace_remaining, it.remainingLabel()),
+                        emphasised = true,
+                    )
                 }
                 TcStatChip(
-                    "Next limit up",
-                    "${state.credit.limitIncreaseDays}d",
-                    sub = "${state.reputation.tier.label} · 60-day lockup",
+                    stringResource(Res.string.portfolio_next_limit_up),
+                    stringResource(Res.string.portfolio_days_short, state.credit.limitIncreaseDays),
+                    sub = stringResource(Res.string.portfolio_tier_lockup, state.reputation.tier.label),
                 )
             }
 
@@ -184,39 +220,59 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
             // The loudest element on the screen, and only present when a loan actually needs it.
             state.urgentLoan?.let { loan ->
                 TcAlertBanner(
-                    title = "Loan ${loan.id} is in grace period.",
-                    body = "Expires in ${loan.remainingLabel()}. Repay ${loan.outstanding.money()} " +
-                        "to avoid −200 pts and a 12-month credit freeze.",
+                    title = stringResource(Res.string.portfolio_grace_title, loan.id),
+                    body = stringResource(
+                        Res.string.portfolio_grace_body,
+                        loan.remainingLabel(),
+                        loan.outstanding.money(),
+                    ),
                     tone = TcTone.WARNING,
-                    action = { PillButton("Repay now", TcTone.WARNING, filled = true) { nav.toLoan(loan.id) } },
+                    action = {
+                        PillButton(stringResource(Res.string.portfolio_repay_now), TcTone.WARNING, filled = true) {
+                            nav.toLoan(loan.id)
+                        }
+                    },
                 )
             }
 
             // ── Borrow positions ─────────────────────────────────────────────
             TcCard {
                 TcCardHeader(
-                    "Borrow positions",
-                    note = "${state.activeLoans.size} open · ${state.closedLoans.size} historical",
+                    stringResource(Res.string.portfolio_borrow_positions),
+                    note = stringResource(
+                        Res.string.portfolio_open_historical,
+                        state.activeLoans.size,
+                        state.closedLoans.size,
+                    ),
                 )
                 TcGap(12.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.activeLoans.forEach { loan -> TcLoanRow(loan, onClick = { nav.toLoan(loan.id) }) }
                 }
                 TcGap(14.dp)
-                Text("HISTORICAL LOANS", style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(Res.string.portfolio_historical_loans_caps),
+                    style = Tc.type.microLabel,
+                    color = Tc.colors.inkTertiary,
+                )
                 TcGap(12.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.closedLoans.take(2).forEach { loan -> TcLoanRow(loan, onClick = { nav.toLoan(loan.id) }) }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all ${state.reputation.history.loansTotal} loans") {
+                TcSectionLink(
+                    stringResource(Res.string.portfolio_view_all_loans, state.reputation.history.loansTotal),
+                ) {
                     nav.toOverflow(OverflowDestination.HISTORY)
                 }
             }
 
             // ── Net position over time ───────────────────────────────────────
             TcCard {
-                TcCardHeader("Net position over time", note = "30 days")
+                TcCardHeader(
+                    stringResource(Res.string.portfolio_net_over_time),
+                    note = stringResource(Res.string.note_30_days),
+                )
                 TcGap(12.dp)
                 Box {
                     TcAreaChart(
@@ -227,34 +283,34 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     )
                     // Pinned rather than hover-triggered: there is no pointer-over on a phone.
                     TcScrubReadout(
-                        caption = "May 18 · drag to scrub",
+                        caption = stringResource(Res.string.portfolio_scrub_caption, "May 18"),
                         value = "Net $7,120",
                         detail = "LP $10,401 · debt $3,281",
                         modifier = Modifier.padding(start = 90.dp, top = 6.dp),
                     )
                 }
                 TcGap(8.dp)
-                TcAxisLabels(listOf("D-29", "Today"))
+                TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
                 TcGap(12.dp)
                 TcLegend(
                     listOf(
-                        "LP value" to Tc.colors.success,
-                        "Debt" to Tc.colors.danger,
-                        "Net" to Tc.colors.brand,
+                        stringResource(Res.string.portfolio_lp_value) to Tc.colors.success,
+                        stringResource(Res.string.portfolio_debt) to Tc.colors.danger,
+                        stringResource(Res.string.portfolio_net) to Tc.colors.brand,
                     ),
                 )
             }
 
             // ── LP position ──────────────────────────────────────────────────
             TcCard {
-                TcCardHeader("LP position") {
+                TcCardHeader(stringResource(Res.string.portfolio_lp_position)) {
                     TcTapTarget(
                         onClick = { nav.toTab(TopLevelTab.LEND) },
                         minWidth = 64.dp,
                         minHeight = 40.dp,
                     ) {
                         Text(
-                            "Manage",
+                            stringResource(Res.string.action_manage),
                             style = Tc.type.caption.copy(fontWeight = FontWeight.SemiBold),
                             color = Tc.colors.success,
                         )
@@ -262,33 +318,40 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 }
                 TcGap(13.dp)
                 TcIconRow(
-                    title = "USDC vault · ERC-4626",
-                    subtitle = "${state.position.shares} LP shares · ${state.position.poolSharePercent}% of pool",
+                    title = stringResource(Res.string.portfolio_vault_title),
+                    subtitle = stringResource(
+                        Res.string.portfolio_shares_of_pool,
+                        state.position.shares,
+                        state.position.poolSharePercent.toString(),
+                    ),
                     icon = "▤",
                     tone = TcTone.SUCCESS,
                     trailingPrimary = state.position.value.money(),
                     trailingPrimaryTone = TcTone.NEUTRAL,
-                    trailingSecondary = "+${state.net.yieldEarned.money()} since deposit",
+                    trailingSecondary = stringResource(
+                        Res.string.portfolio_since_deposit,
+                        state.net.yieldEarned.money(),
+                    ),
                 )
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PositionTile(
-                        "Net APY",
-                        "${state.position.netApyBps / 100.0}%",
+                        stringResource(Res.string.portfolio_net_apy),
+                        state.position.netApyBps.bpsPercent(2),
                         null,
                         Tc.colors.surface,
                         Tc.colors.success,
                         Modifier.weight(1f),
                     )
                     PositionTile(
-                        "Daily yield",
+                        stringResource(Res.string.portfolio_daily_yield),
                         state.position.dailyYield.money(),
                         null,
                         Tc.colors.surface,
                         modifier = Modifier.weight(1f),
                     )
                     PositionTile(
-                        "Pending",
+                        stringResource(Res.string.label_pending),
                         state.position.pendingYield.money(),
                         null,
                         Tc.colors.surface,
@@ -298,7 +361,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TcOutlineButton(
-                        "Withdraw",
+                        stringResource(Res.string.label_withdraw),
                         {
                             nav.openSheet(
                                 TxSheetState.WithdrawConfirm(
@@ -310,7 +373,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         },
                         Modifier.weight(1f),
                     )
-                    TcButton("Deposit more", {
+                    TcButton(stringResource(Res.string.portfolio_deposit_more), {
                         nav.toTab(TopLevelTab.LEND)
                     }, Modifier.weight(1f), tone = TcTone.SUCCESS)
                 }
@@ -318,7 +381,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
 
             // ── Reputation snapshot ──────────────────────────────────────────
             TcCard {
-                TcCardHeader("Reputation snapshot")
+                TcCardHeader(stringResource(Res.string.portfolio_reputation_snapshot))
                 TcGap(14.dp)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -338,18 +401,25 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                                 style = Tc.type.tileValue,
                                 color = Tc.colors.ink,
                             )
-                            Text("out of 1,000", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                            Text(
+                                stringResource(Res.string.borrow_out_of_1000),
+                                style = Tc.type.micro,
+                                color = Tc.colors.inkTertiary,
+                            )
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                             Text(
-                                "To ${state.reputation.tier.next?.label ?: "the top"}",
+                                stringResource(
+                                    Res.string.portfolio_to_tier,
+                                    state.reputation.tier.next?.label ?: stringResource(Res.string.reputation_the_top),
+                                ),
                                 style = Tc.type.caption,
                                 color = Tc.colors.inkSecondary,
                             )
                             Text(
-                                "+${state.reputation.pointsToNextTier} pts needed",
+                                stringResource(Res.string.reputation_pts_needed, state.reputation.pointsToNextTier),
                                 style = Tc.type.numericCaption,
                                 color = Tc.colors.brand,
                             )
@@ -361,7 +431,10 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         ) {
                             TcTierChip(state.reputation.tier, compact = true)
                             Text(
-                                "30d change ${state.reputation.change30d.signedPoints()}",
+                                stringResource(
+                                    Res.string.portfolio_30d_change,
+                                    state.reputation.change30d.signedPoints(),
+                                ),
                                 style = Tc.type.numericMicro,
                                 color = Tc.colors.success,
                             )
@@ -395,7 +468,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                                 fill = if (points >= 0) Tc.colors.success else Tc.colors.danger,
                             )
                             Text(
-                                (if (points >= 0) "+" else "−") + kotlin.math.abs(points),
+                                points.signed(),
                                 style = Tc.type.numericCaption,
                                 color = if (points >= 0) Tc.colors.success else Tc.colors.danger,
                                 modifier = Modifier.width(42.dp),
@@ -405,12 +478,17 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     }
                 }
                 TcGap(14.dp)
-                TcButton("View full reputation", { nav.toTab(TopLevelTab.REPUTATION) }, tone = TcTone.BRAND)
+                TcButton(stringResource(Res.string.portfolio_view_full_reputation), {
+                    nav.toTab(TopLevelTab.REPUTATION)
+                }, tone = TcTone.BRAND)
             }
 
             // ── Recent activity ──────────────────────────────────────────────
             TcCard {
-                TcCardHeader("Recent activity", note = "all positions")
+                TcCardHeader(
+                    stringResource(Res.string.portfolio_recent_activity),
+                    note = stringResource(Res.string.portfolio_all_positions),
+                )
                 TcGap(14.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.activity.forEach { item ->
@@ -426,7 +504,9 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     }
                 }
                 TcGap(12.dp)
-                TcSectionLink("View all activity") { nav.toOverflow(OverflowDestination.HISTORY) }
+                TcSectionLink(stringResource(Res.string.action_view_all_activity)) {
+                    nav.toOverflow(OverflowDestination.HISTORY)
+                }
             }
         }
     }

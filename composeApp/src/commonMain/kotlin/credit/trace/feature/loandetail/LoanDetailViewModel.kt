@@ -21,14 +21,6 @@ data class LoanDetailUiState(val loan: Loan, val credit: CreditLine, val reputat
      * place and no reader could tell.
      */
     val tierProgress: Float get() = reputation.tierProgress
-
-    /** Why the projected score change is what it is — stated, not left as a bare number. */
-    val scoreNote: String
-        get() = when {
-            loan.needsAttention -> "Default penalty · 12-month credit freeze"
-            loan.isSettled -> "Awarded on repayment"
-            else -> "Log-scaled · awarded when the loan closes on time"
-        }
 }
 
 /**

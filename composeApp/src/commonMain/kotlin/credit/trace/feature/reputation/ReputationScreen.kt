@@ -64,8 +64,10 @@ import credit.trace.feature.tone
 import credit.trace.feature.whole
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
+import credit.trace.resources.*
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -101,8 +103,8 @@ fun ReputationContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        TcTopBar(title = "Reputation")
-        TcSubTabBar(reputationTabs, tab, { onEvent(ReputationEvent.SelectTab(it)) })
+        TcTopBar(title = stringResource(Res.string.reputation_title))
+        TcSubTabBar(reputationTabs.map { stringResource(it) }, tab, { onEvent(ReputationEvent.SelectTab(it)) })
 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
             when (tab) {
@@ -116,7 +118,12 @@ fun ReputationContent(
 }
 
 /** Sub-tab labels — UI copy, so they live with the screen rather than in the domain. */
-private val reputationTabs = listOf("Score", "Signals", "Attestations", "Decay")
+private val reputationTabs = listOf(
+    Res.string.reputation_tab_score,
+    Res.string.reputation_tab_signals,
+    Res.string.reputation_tab_attestations,
+    Res.string.reputation_tab_decay,
+)
 
 // ── Score ─────────────────────────────────────────────────────────────────────
 
@@ -133,7 +140,11 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                         style = Tc.type.gaugeValue,
                         color = Tc.colors.ink,
                     )
-                    Text("out of 1,000", style = Tc.type.caption, color = Tc.colors.inkTertiary)
+                    Text(
+                        stringResource(Res.string.borrow_out_of_1000),
+                        style = Tc.type.caption,
+                        color = Tc.colors.inkTertiary,
+                    )
                     TcGap(8.dp)
                     TcTierChip(state.reputation.tier)
                 }
@@ -148,9 +159,14 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
     }
 
     TcCard {
-        TcCardHeader("Progress to ${state.reputation.tier.next?.label ?: "the top"}") {
+        TcCardHeader(
+            stringResource(
+                Res.string.reputation_progress_to,
+                state.reputation.tier.next?.label ?: stringResource(Res.string.reputation_the_top),
+            ),
+        ) {
             Text(
-                "+${state.reputation.pointsToNextTier} pts needed",
+                stringResource(Res.string.reputation_pts_needed, state.reputation.pointsToNextTier),
                 style = Tc.type.numericBody,
                 color = Tc.colors.brand,
             )
@@ -161,18 +177,37 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         TcGap(8.dp)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             val tier = state.reputation.tier
-            Text("${tier.label} · ${tier.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
-            Text("You · ${state.reputation.score}", style = Tc.type.numericMicro, color = Tc.colors.ink)
+            Text(
+                stringResource(Res.string.reputation_tier_floor, tier.label, tier.range.first),
+                style = Tc.type.numericMicro,
+                color = Tc.colors.inkTertiary,
+            )
+            Text(
+                stringResource(Res.string.reputation_you_at, state.reputation.score),
+                style = Tc.type.numericMicro,
+                color = Tc.colors.ink,
+            )
             tier.next?.let {
-                Text("${it.label} · ${it.range.first}", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(Res.string.reputation_tier_floor, it.label, it.range.first),
+                    style = Tc.type.numericMicro,
+                    color = Tc.colors.inkTertiary,
+                )
             }
         }
         TcGap(12.dp)
         TcTripleStat(
             listOf(
-                "Unlocks" to (state.nextTierTerms?.creditLimit?.whole() ?: "—"),
-                "Rate" to (state.nextTierTerms?.interestRateBps?.bpsPercent(decimals = 0)?.plus(" APR") ?: "—"),
-                "Lockup" to "${state.reputation.sbt.unlockDelayDays} days",
+                stringResource(Res.string.reputation_unlocks) to (state.nextTierTerms?.creditLimit?.whole() ?: "—"),
+                stringResource(Res.string.label_rate) to
+                    (
+                        state.nextTierTerms?.interestRateBps?.let {
+                            stringResource(Res.string.apr_value, it.bpsPercent(decimals = 0))
+                        }
+                            ?: "—"
+                        ),
+                stringResource(Res.string.reputation_lockup) to
+                    stringResource(Res.string.days_count, state.reputation.sbt.unlockDelayDays),
             ),
         )
     }
@@ -193,11 +228,15 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                     style = Tc.type.tileValue,
                     color = Tc.colors.brand,
                 )
-                Text("SCORE", style = Tc.type.microLabel, color = Tc.colors.brand)
+                Text(stringResource(Res.string.label_score_caps), style = Tc.type.microLabel, color = Tc.colors.brand)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Soulbound Token", style = Tc.type.sectionTitle, color = Tc.colors.ink)
-                TcStateChip("Non-transferable · ERC-5192", TcTone.BRAND)
+                Text(
+                    stringResource(Res.string.reputation_soulbound_token),
+                    style = Tc.type.sectionTitle,
+                    color = Tc.colors.ink,
+                )
+                TcStateChip(stringResource(Res.string.reputation_non_transferable_chip), TcTone.BRAND)
                 Text(
                     state.reputation.wallet.short(),
                     style = Tc.type.numericCaption,
@@ -208,19 +247,37 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         TcGap(12.dp)
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
         TcGap(12.dp)
-        TcKeyValueRow("Token ID", state.reputation.sbt.tokenId ?: "\u2014")
+        TcKeyValueRow(stringResource(Res.string.reputation_token_id), state.reputation.sbt.tokenId ?: "\u2014")
         TcGap(9.dp)
-        TcKeyValueRow("Minted", state.reputation.sbt.mintedLabel())
-        TcGap(9.dp)
-        TcKeyValueRow("Stake locked", state.reputation.sbt.stake.whole() + " USDC")
+        TcKeyValueRow(stringResource(Res.string.reputation_minted), state.reputation.sbt.mintedLabel())
         TcGap(9.dp)
         TcKeyValueRow(
-            "Status",
-            if (state.reputation.sbt.frozen) "Frozen" else "Active",
+            stringResource(Res.string.reputation_stake_locked),
+            stringResource(Res.string.usdc_amount, state.reputation.sbt.stake.whole()),
+        )
+        TcGap(9.dp)
+        TcKeyValueRow(
+            stringResource(Res.string.label_status),
+            if (state.reputation.sbt.frozen) {
+                stringResource(
+                    Res.string.reputation_frozen,
+                )
+            } else {
+                stringResource(Res.string.label_active)
+            },
             valueColor = if (state.reputation.sbt.frozen) Tc.colors.danger else Tc.colors.success,
         )
         TcGap(9.dp)
-        TcKeyValueRow("Frozen", if (state.reputation.sbt.frozen) "Yes" else "No")
+        TcKeyValueRow(
+            stringResource(Res.string.reputation_frozen),
+            if (state.reputation.sbt.frozen) {
+                stringResource(
+                    Res.string.label_yes,
+                )
+            } else {
+                stringResource(Res.string.label_no)
+            },
+        )
         TcGap(14.dp)
         Box(
             Modifier
@@ -231,7 +288,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "Request SBT freeze",
+                stringResource(Res.string.reputation_request_freeze),
                 style = Tc.type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = Tc.colors.danger,
             )
@@ -240,30 +297,55 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
 
     // ── Credit snapshot ──────────────────────────────────────────────────────
     TcCard {
-        TcCardHeader("Credit snapshot")
+        TcCardHeader(stringResource(Res.string.reputation_credit_snapshot))
         TcGap(12.dp)
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            TcKeyValueRow("Current tier", "", trailing = { TcTierChip(state.reputation.tier, compact = true) })
-            TcKeyValueRow("Credit limit", state.credit.limit.whole())
-            TcKeyValueRow("Used", state.credit.used.whole(), valueColor = Tc.colors.warning)
-            TcKeyValueRow("Available", state.credit.available.whole())
-            TcKeyValueRow("Interest rate", state.credit.interestRateBps.bpsPercent(decimals = 0) + " APR")
-            TcKeyValueRow("Limit increase", "In ${state.credit.limitIncreaseDays} days")
-            TcKeyValueRow("Active loans", state.reputation.history.activeLoans.toString())
+            TcKeyValueRow(stringResource(Res.string.reputation_current_tier), "", trailing = {
+                TcTierChip(state.reputation.tier, compact = true)
+            })
+            TcKeyValueRow(stringResource(Res.string.reputation_credit_limit), state.credit.limit.whole())
             TcKeyValueRow(
-                "Loans repaid",
-                "${state.reputation.history.repaidOnTime} on time",
+                stringResource(Res.string.label_used),
+                state.credit.used.whole(),
+                valueColor = Tc.colors.warning,
+            )
+            TcKeyValueRow(stringResource(Res.string.label_available), state.credit.available.whole())
+            TcKeyValueRow(
+                stringResource(Res.string.label_interest_rate),
+                stringResource(Res.string.apr_value, state.credit.interestRateBps.bpsPercent(decimals = 0)),
+            )
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_limit_increase),
+                stringResource(Res.string.reputation_in_days, state.credit.limitIncreaseDays),
+            )
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_active_loans),
+                state.reputation.history.activeLoans.toString(),
+            )
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_loans_repaid),
+                stringResource(Res.string.reputation_on_time, state.reputation.history.repaidOnTime),
                 valueColor = Tc.colors.success,
             )
-            TcKeyValueRow("Defaults", state.reputation.history.defaults.toString())
-            TcKeyValueRow("Last activity", state.reputation.history.lastActivityAt?.ago() ?: "\u2014")
+            TcKeyValueRow(stringResource(Res.string.reputation_defaults), state.reputation.history.defaults.toString())
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_last_activity),
+                state.reputation.history.lastActivityAt?.ago() ?: "\u2014",
+            )
         }
         TcGap(12.dp)
         TcInsetPanel(background = Tc.colors.brandSubtle) {
-            Text("SBT PROTECTION", style = Tc.type.microLabel, color = Tc.colors.brand)
-            TcKeyValueRow("Guardian set", state.reputation.sbt.guardianSet)
-            TcKeyValueRow("Stake vault", state.reputation.sbt.stake.whole() + " USDC locked")
-            TcKeyValueRow("Unlock delay", "${state.reputation.sbt.unlockDelayDays} days")
+            Text(
+                stringResource(Res.string.reputation_sbt_protection_caps),
+                style = Tc.type.microLabel,
+                color = Tc.colors.brand,
+            )
+            TcKeyValueRow(stringResource(Res.string.reputation_guardian_set), state.reputation.sbt.guardianSet)
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_stake_vault),
+                stringResource(Res.string.reputation_usdc_locked, state.reputation.sbt.stake.whole()),
+            )
+            TcKeyValueRow("Unlock delay", stringResource(Res.string.days_count, state.reputation.sbt.unlockDelayDays))
         }
     }
 }
@@ -311,21 +393,40 @@ private fun TierPip(tier: Tier, currentTier: Tier, modifier: Modifier = Modifier
 @Composable
 private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenBody {
     TcCard {
-        TcCardHeader("Score history", note = "30 days")
+        TcCardHeader(
+            stringResource(Res.string.reputation_score_history),
+            note = stringResource(Res.string.note_30_days),
+        )
         TcGap(12.dp)
         TcLineChart(state.history.toChartPoints(), height = 150.dp)
         TcGap(8.dp)
-        TcAxisLabels(listOf("D-29", "Today"))
+        TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
         TcGap(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallTile("30d change", state.reputation.change30d.signedPoints(), Modifier.weight(1f), Tc.colors.success)
-            SmallTile("Peak score", state.reputation.peakScore.toString(), Modifier.weight(1f))
-            SmallTile("Signals", state.reputation.signalCount.toString(), Modifier.weight(1f))
+            SmallTile(
+                stringResource(Res.string.reputation_30d_change),
+                state.reputation.change30d.signedPoints(),
+                Modifier.weight(1f),
+                Tc.colors.success,
+            )
+            SmallTile(
+                stringResource(Res.string.reputation_peak_score),
+                state.reputation.peakScore.toString(),
+                Modifier.weight(1f),
+            )
+            SmallTile(
+                stringResource(Res.string.reputation_tab_signals),
+                state.reputation.signalCount.toString(),
+                Modifier.weight(1f),
+            )
         }
     }
 
     TcCard {
-        TcCardHeader("Signal breakdown", note = "log₂ gain curve")
+        TcCardHeader(
+            stringResource(Res.string.reputation_signal_breakdown),
+            note = stringResource(Res.string.reputation_gain_curve),
+        )
         TcGap(14.dp)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.reputation.signals.forEach { signal ->
@@ -341,24 +442,30 @@ private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenB
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
         TcGap(12.dp)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("Net score", style = Tc.type.emphasis, color = Tc.colors.ink)
-            Text("${state.reputation.netSignalPoints} pts", style = Tc.type.tileValue, color = Tc.colors.ink)
+            Text(stringResource(Res.string.reputation_net_score), style = Tc.type.emphasis, color = Tc.colors.ink)
+            Text(
+                stringResource(Res.string.points_count, state.reputation.netSignalPoints),
+                style = Tc.type.tileValue,
+                color = Tc.colors.ink,
+            )
         }
         Text(
-            "Base ${state.reputation.baseScore} + current tier bonus = ${state.reputation.score} displayed",
+            stringResource(Res.string.reputation_base_note, state.reputation.baseScore, state.reputation.score),
             style = Tc.type.numericMicro,
             color = Tc.colors.inkTertiary,
         )
     }
 
     TcCard {
-        TcCardHeader("Recent events")
+        TcCardHeader(stringResource(Res.string.reputation_recent_events))
         TcGap(14.dp)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             state.events.take(4).forEach { event -> ScoreEventRow(event) }
         }
         TcGap(12.dp)
-        TcSectionLink("View all ScoreUpdated events") { nav.toOverflow(OverflowDestination.SCORE_HISTORY) }
+        TcSectionLink(stringResource(Res.string.reputation_view_all_events)) {
+            nav.toOverflow(OverflowDestination.SCORE_HISTORY)
+        }
     }
 }
 
@@ -386,8 +493,8 @@ private fun SmallTile(
 @Composable
 private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody {
     TcCard {
-        TcCardHeader("Attestation sources") {
-            TcStateChip("Quorum: 3-of-5", TcTone.BRAND)
+        TcCardHeader(stringResource(Res.string.reputation_attestation_sources)) {
+            TcStateChip(stringResource(Res.string.reputation_quorum_chip), TcTone.BRAND)
         }
         TcGap(14.dp)
         attestations.forEachIndexed { index, source ->
@@ -425,7 +532,7 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
                                 }
                             }
                             Text(
-                                "$count/${source.quorum} attested",
+                                stringResource(Res.string.reputation_attested_count, count, source.quorum),
                                 style = Tc.type.micro,
                                 color = Tc.colors.inkSecondary,
                             )
@@ -444,8 +551,7 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
 
     TcInsetPanel(background = Tc.colors.brandSubtle) {
         Text(
-            "Three of five sources must attest before a signal counts toward your score. " +
-                "Adding ENS raises your quorum coverage.",
+            stringResource(Res.string.reputation_quorum_note),
             style = Tc.type.caption,
             color = Tc.colors.inkSecondary,
         )
@@ -457,8 +563,12 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
 @Composable
 private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("Signal decay schedule", style = Tc.type.sectionTitle, color = Tc.colors.ink)
-        Text("Active penalties and expiries", style = Tc.type.caption, color = Tc.colors.inkSecondary)
+        Text(stringResource(Res.string.reputation_decay_title), style = Tc.type.sectionTitle, color = Tc.colors.ink)
+        Text(
+            stringResource(Res.string.reputation_decay_subtitle),
+            style = Tc.type.caption,
+            color = Tc.colors.inkSecondary,
+        )
     }
 
     // The web version is a four-column table; at 390pt each entry becomes its own card.
@@ -473,7 +583,7 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(item.signal, style = Tc.type.emphasis, color = Tc.colors.ink)
-                    if (item.atRisk) TcStateChip("at risk", TcTone.WARNING)
+                    if (item.atRisk) TcStateChip(stringResource(Res.string.reputation_at_risk_chip), TcTone.WARNING)
                 }
                 Text(
                     item.points.signedPoints(),
@@ -483,7 +593,12 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
             }
             TcGap(7.dp)
             Text(
-                "${item.startsAt.longDate()} \u2192 ${item.endsAt.longDate()} \u00b7 ${item.windowMonths()} mo",
+                stringResource(
+                    Res.string.reputation_decay_window,
+                    item.startsAt.longDate(),
+                    item.endsAt.longDate(),
+                    item.windowMonths(),
+                ),
                 style = Tc.type.numericMicro,
                 color = if (item.atRisk) Tc.colors.warning else Tc.colors.inkTertiary,
             )
@@ -501,8 +616,11 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
             if (item.atRisk && item.points > 0) {
                 TcGap(8.dp)
                 Text(
-                    "Re-attest before ${item.endsAt.shortDate()} to keep these points. " +
-                        "Expiry removes ${item.points.signedPoints()} from your score.",
+                    stringResource(
+                        Res.string.reputation_reattest_note,
+                        item.endsAt.shortDate(),
+                        item.points.signedPoints(),
+                    ),
                     style = Tc.type.caption,
                     color = Tc.colors.inkSecondary,
                 )
@@ -513,7 +631,7 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
 
 // ── Presentation mapping ──────────────────────────────────────────────────────
 // Domain states become labels and tones here, at the UI edge. `AttestationStatus.EXPIRING` is a
-// protocol fact; that it reads "Expiring soon" in amber is a design decision, and keeping the two
+// protocol fact; that it reads stringResource(Res.string.attestation_expiring) in amber is a design decision, and keeping the two
 // apart is what lets the copy change without touching the model.
 
 @Composable
@@ -525,30 +643,33 @@ private fun ScoreEventRow(event: ScoreEvent) {
         tone = event.kind.tone(),
         trailingPrimary = event.points.signedPoints(),
         trailingPrimaryTone = if (event.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
-        trailingSecondary = "→ ${event.resultingScore}",
+        trailingSecondary = stringResource(Res.string.reputation_resulting_score, event.resultingScore),
         trailingTertiary = event.occurredAt.ago(),
     )
 }
 
+@Composable
 private fun SbtToken.mintedLabel(): String = when {
-    !minted -> "Not minted"
+    !minted -> stringResource(Res.string.reputation_not_minted)
     mintedAt != null -> mintedAt!!.longDate()
-    else -> "Minted"
+    else -> stringResource(Res.string.reputation_minted)
 }
 
 /** "Last signal: 2d ago · 3 signals" */
+@Composable
 private fun Attestation.detail(): String = when {
-    lastSignalAt == null -> "No signals yet"
-    attested == null -> "Last signal: ${lastSignalAt!!.ago()}"
-    else -> "Last attestation: ${lastSignalAt!!.ago()} · $attested signals"
+    lastSignalAt == null -> stringResource(Res.string.reputation_no_signals)
+    attested == null -> stringResource(Res.string.reputation_last_signal, lastSignalAt!!.ago())
+    else -> stringResource(Res.string.reputation_last_attestation, lastSignalAt!!.ago(), attested!!)
 }
 
 private fun DecayEntry.windowMonths(): Int = ((endsAt - startsAt).inWholeDays / 30).toInt().coerceAtLeast(1)
 
+@Composable
 private fun AttestationStatus.label(): String = when (this) {
-    AttestationStatus.ACTIVE -> "Active"
-    AttestationStatus.EXPIRING -> "Expiring soon"
-    AttestationStatus.ABSENT -> "Not attested"
+    AttestationStatus.ACTIVE -> stringResource(Res.string.label_active)
+    AttestationStatus.EXPIRING -> stringResource(Res.string.attestation_expiring)
+    AttestationStatus.ABSENT -> stringResource(Res.string.attestation_not_attested)
 }
 
 private fun AttestationStatus.tone(): TcTone = when (this) {

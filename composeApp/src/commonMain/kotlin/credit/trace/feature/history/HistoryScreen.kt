@@ -15,9 +15,11 @@ import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.whole
+import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcStatStrip
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -52,19 +54,24 @@ fun HistoryContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
-        TcDetailBar(title = "History", subtitle = "Your complete loan record", onBack = onBack)
+        TcDetailBar(
+            title = stringResource(Res.string.history_title),
+            subtitle = stringResource(Res.string.history_subtitle),
+            onBack = onBack,
+        )
         TcStatStrip(
             listOf(
-                "Total borrowed" to state.totalBorrowed.whole(),
-                "Total repaid" to state.totalRepaid.whole(),
-                "On-time" to "${state.onTime} of ${state.loans.size}",
-                "Avg loan" to state.averageLoan.whole(),
-                "Score from loans" to state.scoreFromLoans.signedPoints(),
+                stringResource(Res.string.home_total_borrowed) to state.totalBorrowed.whole(),
+                stringResource(Res.string.history_total_repaid) to state.totalRepaid.whole(),
+                stringResource(Res.string.history_on_time) to
+                    stringResource(Res.string.history_on_time_of, state.onTime, state.loans.size),
+                stringResource(Res.string.history_avg_loan) to state.averageLoan.whole(),
+                stringResource(Res.string.history_score_from_loans) to state.scoreFromLoans.signedPoints(),
             ),
         )
         TcGap(12.dp)
         TcFilterChipRow(
-            HistoryFilter.entries.map { it.label },
+            HistoryFilter.entries.map { it.label() },
             HistoryFilter.entries.indexOf(state.filter),
             { onFilter(HistoryFilter.entries[it]) },
             modifier = Modifier.padding(horizontal = Tc.dimens.gutter),
@@ -76,9 +83,13 @@ fun HistoryContent(
                 TcCard {
                     TcEmptyState(
                         icon = "\u2630",
-                        title = "No ${state.filter.label.lowercase()} loans",
-                        body = "You've never defaulted on a loan. Keep it that way.",
-                        action = { TcSectionLink("Clear filter") { onFilter(HistoryFilter.ALL) } },
+                        title = stringResource(Res.string.history_empty_title, state.filter.label().lowercase()),
+                        body = stringResource(Res.string.history_empty_body),
+                        action = {
+                            TcSectionLink(stringResource(Res.string.history_clear_filter)) {
+                                onFilter(HistoryFilter.ALL)
+                            }
+                        },
                     )
                 }
             } else {
@@ -97,3 +108,14 @@ fun HistoryContent(
         }
     }
 }
+
+@Composable
+private fun HistoryFilter.label(): String = stringResource(
+    when (this) {
+        HistoryFilter.ALL -> Res.string.history_filter_all
+        HistoryFilter.ACTIVE -> Res.string.loan_state_active
+        HistoryFilter.GRACE -> Res.string.loan_step_grace
+        HistoryFilter.REPAID -> Res.string.loan_state_repaid
+        HistoryFilter.DEFAULTED -> Res.string.loan_state_defaulted
+    },
+)
