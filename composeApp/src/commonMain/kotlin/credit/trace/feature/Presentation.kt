@@ -9,6 +9,8 @@ import credit.trace.domain.model.ActivityKind
 import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
 import credit.trace.domain.model.SignalKind
+import credit.trace.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * One loan, rendered the same way everywhere.
@@ -34,13 +36,16 @@ fun TcLoanRow(loan: Loan, onClick: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
-fun LoanState.label(): String = when (this) {
-    LoanState.ACTIVE -> "Active"
-    LoanState.GRACE -> "Grace period"
-    LoanState.REPAID -> "Repaid"
-    LoanState.DEFAULTED -> "Defaulted"
-    LoanState.LIQUIDATED -> "Liquidated"
-}
+@Composable
+fun LoanState.label(): String = stringResource(
+    when (this) {
+        LoanState.ACTIVE -> Res.string.loan_state_active
+        LoanState.GRACE -> Res.string.loan_state_grace
+        LoanState.REPAID -> Res.string.loan_state_repaid
+        LoanState.DEFAULTED -> Res.string.loan_state_defaulted
+        LoanState.LIQUIDATED -> Res.string.loan_state_liquidated
+    },
+)
 
 fun LoanState.tone(): TcTone = when (this) {
     LoanState.ACTIVE -> TcTone.SUCCESS
@@ -61,40 +66,49 @@ fun ActivityKind.glyph(): String = when (this) {
 }
 
 /** "Repaid $21,402" — the live-feed headline. */
+@Composable
 fun ActivityItem.headline(): String = listOfNotNull(kind.verb(), amount?.compact()).joinToString(" ")
 
 /** "Loan #38 · +22 pts" — what the event was about. */
+@Composable
 fun ActivityItem.detail(): String = listOfNotNull(
-    reference?.let { if (it.startsWith("#")) "Loan $it" else it },
+    reference?.let { if (it.startsWith("#")) stringResource(Res.string.loan_ref, it) else it },
     scoreDelta?.signedPoints(),
 ).joinToString(" · ").ifEmpty { kind.title() }
 
 /** "−$3,148" or "Score +12" — the trailing figure on a portfolio row. */
+@Composable
 fun ActivityItem.amountLabel(): String? = amount?.let { (if (kind.outflow) "−" else "+") + it.whole() }
-    ?: scoreDelta?.let { "Score " + (if (it >= 0) "+" else "−") + kotlin.math.abs(it) }
+    ?: scoreDelta?.let { stringResource(Res.string.score_delta, it.signed()) }
 
 private val ActivityKind.outflow: Boolean
     get() = this == ActivityKind.REPAID || this == ActivityKind.WITHDRAWN || this == ActivityKind.LIQUIDATED
 
-fun ActivityKind.verb(): String = when (this) {
-    ActivityKind.REPAID -> "Repaid"
-    ActivityKind.BORROWED -> "Borrowed"
-    ActivityKind.DEPOSITED -> "Deposited"
-    ActivityKind.WITHDRAWN -> "Withdrew"
-    ActivityKind.LIQUIDATED -> "Liquidated"
-    ActivityKind.ATTESTATION -> "Attested"
-    ActivityKind.PENALTY -> "Penalised"
-}
+@Composable
+fun ActivityKind.verb(): String = stringResource(
+    when (this) {
+        ActivityKind.REPAID -> Res.string.activity_verb_repaid
+        ActivityKind.BORROWED -> Res.string.activity_verb_borrowed
+        ActivityKind.DEPOSITED -> Res.string.activity_verb_deposited
+        ActivityKind.WITHDRAWN -> Res.string.activity_verb_withdrew
+        ActivityKind.LIQUIDATED -> Res.string.activity_verb_liquidated
+        ActivityKind.ATTESTATION -> Res.string.activity_verb_attested
+        ActivityKind.PENALTY -> Res.string.activity_verb_penalised
+    },
+)
 
-fun ActivityKind.title(): String = when (this) {
-    ActivityKind.REPAID -> "Loan repaid"
-    ActivityKind.BORROWED -> "Borrow"
-    ActivityKind.DEPOSITED -> "LP deposit"
-    ActivityKind.WITHDRAWN -> "LP withdrawal"
-    ActivityKind.LIQUIDATED -> "Liquidation"
-    ActivityKind.ATTESTATION -> "Attestation"
-    ActivityKind.PENALTY -> "Late penalty"
-}
+@Composable
+fun ActivityKind.title(): String = stringResource(
+    when (this) {
+        ActivityKind.REPAID -> Res.string.activity_title_repaid
+        ActivityKind.BORROWED -> Res.string.activity_title_borrow
+        ActivityKind.DEPOSITED -> Res.string.activity_title_deposit
+        ActivityKind.WITHDRAWN -> Res.string.activity_title_withdrawal
+        ActivityKind.LIQUIDATED -> Res.string.activity_title_liquidation
+        ActivityKind.ATTESTATION -> Res.string.activity_title_attestation
+        ActivityKind.PENALTY -> Res.string.activity_title_penalty
+    },
+)
 
 fun ActivityKind.tone(): TcTone = when (this) {
     ActivityKind.REPAID, ActivityKind.DEPOSITED, ActivityKind.ATTESTATION -> TcTone.SUCCESS

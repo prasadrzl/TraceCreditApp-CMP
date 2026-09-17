@@ -1,10 +1,13 @@
 package credit.trace.feature
 
+import androidx.compose.runtime.Composable
 import credit.trace.chain.Usdc
 import credit.trace.design.ChartPoint
 import credit.trace.design.MarkerStyle
 import credit.trace.domain.model.PointEmphasis
 import credit.trace.domain.model.SeriesPoint
+import credit.trace.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * USDC → display string.
@@ -54,7 +57,11 @@ fun Int.bpsPercent(decimals: Int = 1): String {
 /** "$1.0417" — USDC per LP share, four decimals. */
 fun Double.sharePrice(): String = "$" + trim(this, 4)
 
-fun Int.signedPoints(): String = (if (this >= 0) "+" else "−") + kotlin.math.abs(this) + " pts"
+/** "+22", "−50" — a signed delta without a unit. */
+fun Int.signed(): String = (if (this >= 0) "+" else "−") + kotlin.math.abs(this)
+
+@Composable
+fun Int.signedPoints(): String = stringResource(Res.string.points_signed, signed())
 
 /** Same shape as [Usdc.money], for a figure still being typed rather than one held on-chain. */
 fun money(value: Double): String {

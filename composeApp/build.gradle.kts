@@ -41,6 +41,7 @@ kotlin {
             api(projects.core.chain)
             api(projects.core.wallet)
 
+            implementation(compose.components.resources)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
@@ -117,4 +118,9 @@ ktlint {
 
 tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask>().configureEach {
     exclude { it.file.absolutePath.contains("/build/") }
+}
+
+compose.resources {
+    packageOfResClass = "credit.trace.resources"
+    generateResClass = always
 }
