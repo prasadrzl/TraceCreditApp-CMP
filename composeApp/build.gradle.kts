@@ -111,6 +111,10 @@ android {
     }
 }
 
+ktlint {
+    filter { exclude { it.file.absolutePath.contains("/build/") } }
+}
+
 tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask>().configureEach {
     exclude { it.file.absolutePath.contains("/build/") }
 }

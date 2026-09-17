@@ -5,6 +5,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
+import org.jlleitschuh.gradle.ktlint.KtlintExtension
 import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -36,8 +37,11 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             sourceSets.all { languageSettings.optIn("kotlin.time.ExperimentalTime") }
         }
 
-        // The Kotlin-script task walks the whole project dir and sweeps up generated Compose
-        // resource classes under build/, which are not ours to style.
+        // Generated Compose resource classes under build/ are not ours to style. The extension
+        // filter covers the format tasks; the task-level exclude covers the Kotlin-script task.
+        extensions.configure<KtlintExtension> {
+            filter { exclude { it.file.absolutePath.contains("/build/") } }
+        }
         tasks.withType<BaseKtLintCheckTask>().configureEach {
             exclude { it.file.absolutePath.contains("/build/") }
         }
