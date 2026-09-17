@@ -48,8 +48,11 @@ import credit.trace.nav.OverflowDestination
 import credit.trace.nav.Route
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
+import credit.trace.resources.*
 import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -151,7 +154,7 @@ fun App() {
 }
 
 /**
- * The app-bar overflow — a direct port of the web navbar's "More" dropdown.
+ * The app-bar overflow — a direct port of the web navbar's stringResource(Res.string.more_title) dropdown.
  *
  * Markets lives here rather than in the tab bar: it is the most browse-oriented screen and the
  * least tied to an action, so it loses its slot to Reputation, which is the product's thesis.
@@ -178,13 +181,13 @@ private fun OverflowSheet(
                 .padding(Tc.dimens.gutter),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("More", style = Tc.type.screenTitle, color = Tc.colors.ink)
+            Text(stringResource(Res.string.more_title), style = Tc.type.screenTitle, color = Tc.colors.ink)
             OverflowDestination.entries.forEach { dest ->
                 TcCard(onClick = { onSelect(dest) }, padding = 14.dp) {
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(dest.label, style = Tc.type.emphasis, color = Tc.colors.ink)
-                            Text(dest.subtitle, style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                            Text(stringResource(dest.label), style = Tc.type.emphasis, color = Tc.colors.ink)
+                            Text(stringResource(dest.subtitle), style = Tc.type.micro, color = Tc.colors.inkTertiary)
                         }
                         Text("›", style = Tc.type.body, color = Tc.colors.inkTertiary)
                     }
@@ -193,11 +196,19 @@ private fun OverflowSheet(
             TcCard(padding = 14.dp) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Appearance", style = Tc.type.emphasis, color = Tc.colors.ink)
-                        Text("Light, dark, or follow the device", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                        Text(
+                            stringResource(Res.string.more_appearance),
+                            style = Tc.type.emphasis,
+                            color = Tc.colors.ink,
+                        )
+                        Text(
+                            stringResource(Res.string.more_appearance_subtitle),
+                            style = Tc.type.micro,
+                            color = Tc.colors.inkTertiary,
+                        )
                     }
                     TcSegmentedControl(
-                        options = ThemeMode.entries.map { it.label() },
+                        options = ThemeMode.entries.map { stringResource(it.label()) },
                         selectedIndex = themeMode.ordinal,
                         onSelect = { onThemeMode(ThemeMode.entries[it]) },
                         modifier = Modifier.width(170.dp),
@@ -209,8 +220,8 @@ private fun OverflowSheet(
     }
 }
 
-private fun ThemeMode.label(): String = when (this) {
-    ThemeMode.SYSTEM -> "Auto"
-    ThemeMode.LIGHT -> "Light"
-    ThemeMode.DARK -> "Dark"
+private fun ThemeMode.label(): StringResource = when (this) {
+    ThemeMode.SYSTEM -> Res.string.theme_auto
+    ThemeMode.LIGHT -> Res.string.theme_light
+    ThemeMode.DARK -> Res.string.theme_dark
 }

@@ -14,13 +14,17 @@ import androidx.compose.ui.unit.dp
 import credit.trace.chain.TxHash
 import credit.trace.chain.Usdc
 import credit.trace.design.*
+import credit.trace.domain.model.Tier
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.longDate
 import credit.trace.feature.money
+import credit.trace.feature.readable
 import credit.trace.feature.sharePrice
 import credit.trace.feature.signedPoints
 import credit.trace.feature.whole
+import credit.trace.resources.*
 import credit.trace.wallet.WalletError
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
 /**
@@ -121,18 +125,26 @@ fun TxSheet(
 
         when (state) {
             is TxSheetState.BorrowConfirm -> {
-                Header("Confirm borrow")
+                Header(stringResource(Res.string.tx_confirm_borrow))
                 Text(state.amount.usdc(), style = Tc.type.hero, color = Tc.colors.ink)
-                TcKeyValueRow("APR", state.aprBps.bpsPercent())
-                TcKeyValueRow("Term", "30 days")
-                TcKeyValueRow("Interest", state.interest.money())
-                TcKeyValueRow("Total due", state.total.money())
-                TcKeyValueRow("Deadline", state.deadline?.longDate() ?: "\u2014")
+                TcKeyValueRow(stringResource(Res.string.label_apr), state.aprBps.bpsPercent())
+                TcKeyValueRow(stringResource(Res.string.tx_term), stringResource(Res.string.note_30_days))
+                TcKeyValueRow(stringResource(Res.string.label_interest), state.interest.money())
+                TcKeyValueRow(stringResource(Res.string.label_total_due), state.total.money())
+                TcKeyValueRow(stringResource(Res.string.label_deadline), state.deadline?.longDate() ?: "\u2014")
                 TcInsetPanel(background = Tc.colors.brandSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                        Text("AVAILABLE CREDIT", style = Tc.type.microLabel, color = Tc.colors.brand)
                         Text(
-                            "${state.creditBefore.whole()} → ${state.creditAfter.money()}",
+                            stringResource(Res.string.tx_available_credit_caps),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.brand,
+                        )
+                        Text(
+                            stringResource(
+                                Res.string.tx_before_after,
+                                state.creditBefore.whole(),
+                                state.creditAfter.money(),
+                            ),
                             style = Tc.type.numericBody,
                             color = Tc.colors.brand,
                         )
@@ -142,17 +154,25 @@ fun TxSheet(
             }
 
             is TxSheetState.DepositConfirm -> {
-                Header("Confirm deposit")
+                Header(stringResource(Res.string.tx_confirm_deposit))
                 Text(state.amount.usdc(), style = Tc.type.hero, color = Tc.colors.ink)
-                TcKeyValueRow("LP shares received", state.shares)
-                TcKeyValueRow("Share price", state.sharePrice.sharePrice())
-                TcKeyValueRow("New pool share", "${state.poolSharePercent}%")
-                TcKeyValueRow("Est. annual yield", state.annualYield.money(), valueColor = Tc.colors.success)
+                TcKeyValueRow(stringResource(Res.string.lend_shares_received), state.shares)
+                TcKeyValueRow(stringResource(Res.string.label_share_price), state.sharePrice.sharePrice())
+                TcKeyValueRow(stringResource(Res.string.lend_new_pool_share), "${state.poolSharePercent}%")
+                TcKeyValueRow(
+                    stringResource(Res.string.lend_est_annual_yield),
+                    state.annualYield.money(),
+                    valueColor = Tc.colors.success,
+                )
                 TcInsetPanel(background = Tc.colors.successSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                        Text("LP POSITION", style = Tc.type.microLabel, color = Tc.colors.success)
                         Text(
-                            "${state.lpBefore.whole()} → ${state.lpAfter.money()}",
+                            stringResource(Res.string.tx_lp_position_caps),
+                            style = Tc.type.microLabel,
+                            color = Tc.colors.success,
+                        )
+                        Text(
+                            stringResource(Res.string.tx_before_after, state.lpBefore.whole(), state.lpAfter.money()),
                             style = Tc.type.numericBody,
                             color = Tc.colors.success,
                         )
@@ -162,35 +182,47 @@ fun TxSheet(
             }
 
             is TxSheetState.RepayConfirm -> {
-                Header("Confirm repayment")
+                Header(stringResource(Res.string.tx_confirm_repayment))
                 Text(state.amount.usdc(), style = Tc.type.hero, color = Tc.colors.ink)
-                TcKeyValueRow("Loan", state.loanId)
-                TcKeyValueRow("Principal", state.principal.whole())
-                TcKeyValueRow("Interest", state.interest.money())
+                TcKeyValueRow(stringResource(Res.string.label_loan), state.loanId)
+                TcKeyValueRow(stringResource(Res.string.label_principal), state.principal.whole())
+                TcKeyValueRow(stringResource(Res.string.label_interest), state.interest.money())
                 TcKeyValueRow(
-                    "Status",
-                    if (state.onTime) "On time" else "Late",
+                    stringResource(Res.string.label_status),
+                    if (state.onTime) stringResource(Res.string.tx_on_time) else stringResource(Res.string.tx_late),
                     valueColor = if (state.onTime) Tc.colors.success else Tc.colors.warning,
                 )
                 TcInsetPanel(background = Tc.colors.successSubtle) {
                     TcKeyValueRow(
-                        "Score",
-                        "${state.scoreDelta.signedPoints()} · ${state.scoreBefore} → ${state.scoreBefore + state.scoreDelta}",
+                        stringResource(Res.string.reputation_tab_score),
+                        stringResource(
+                            Res.string.tx_score_change,
+                            state.scoreDelta.signedPoints(),
+                            state.scoreBefore,
+                            state.scoreBefore + state.scoreDelta,
+                        ),
                         valueColor = if (state.scoreDelta >= 0) Tc.colors.success else Tc.colors.danger,
                     )
-                    TcKeyValueRow("Credit restored", state.principal.whole(), valueColor = Tc.colors.success)
+                    TcKeyValueRow(
+                        stringResource(Res.string.tx_credit_restored),
+                        state.principal.whole(),
+                        valueColor = Tc.colors.success,
+                    )
                 }
                 Confirm(TcTone.SUCCESS, onConfirm, onDismiss)
             }
 
             is TxSheetState.WithdrawConfirm -> {
-                Header("Confirm withdrawal")
+                Header(stringResource(Res.string.tx_confirm_withdrawal))
                 Text(state.amount.usdc(), style = Tc.type.hero, color = Tc.colors.ink)
-                TcKeyValueRow("Shares redeemed", state.shares)
-                TcKeyValueRow("Pool share after", "${state.poolShareAfterPercent}%")
-                TcKeyValueRow("Available liquidity", state.availableLiquidity?.money() ?: "\u2014")
-                TcKeyValueRow("Utilisation impact", "+0.1%", valueColor = Tc.colors.warning)
-                TcOutlineButton("Confirm & sign", onConfirm)
+                TcKeyValueRow(stringResource(Res.string.lend_shares_redeemed), state.shares)
+                TcKeyValueRow(stringResource(Res.string.lend_pool_share_after), "${state.poolShareAfterPercent}%")
+                TcKeyValueRow(
+                    stringResource(Res.string.label_available_liquidity),
+                    state.availableLiquidity?.money() ?: "\u2014",
+                )
+                TcKeyValueRow(stringResource(Res.string.tx_utilisation_impact), "+0.1%", valueColor = Tc.colors.warning)
+                TcOutlineButton(stringResource(Res.string.tx_confirm_and_sign), onConfirm)
                 Cancel(onDismiss)
             }
 
@@ -203,7 +235,7 @@ fun TxSheet(
                         Text("◌", style = Tc.type.gaugeValue, color = Tc.colors.brand)
                         Text(state.request.pendingLabel(), style = Tc.type.screenTitle, color = Tc.colors.ink)
                         Text(
-                            "Keep the app open. This usually takes 10–20 seconds.",
+                            stringResource(Res.string.tx_pending_note),
                             style = Tc.type.caption,
                             color = Tc.colors.inkSecondary,
                             textAlign = TextAlign.Center,
@@ -212,25 +244,31 @@ fun TxSheet(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     Step(
-                        "Signing",
-                        "approved in wallet",
+                        stringResource(Res.string.tx_step_signing),
+                        stringResource(Res.string.tx_step_signing_detail),
                         state.step.ordinal > 0,
                         state.step == PendingStep.SIGNING,
                         true,
                     )
                     Step(
-                        "Submitted",
-                        "broadcast to Base",
+                        stringResource(Res.string.tx_step_submitted),
+                        stringResource(Res.string.tx_step_submitted_detail),
                         state.step.ordinal > 1,
                         state.step == PendingStep.SUBMITTED,
                         true,
                     )
-                    Step("Confirming", "waiting for 1 block", false, state.step == PendingStep.CONFIRMING, false)
+                    Step(
+                        stringResource(Res.string.tx_step_confirming),
+                        stringResource(Res.string.tx_step_confirming_detail),
+                        false,
+                        state.step == PendingStep.CONFIRMING,
+                        false,
+                    )
                 }
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text(
-                            state.txHash?.short() ?: "awaiting signature",
+                            state.txHash?.short() ?: stringResource(Res.string.tx_awaiting_signature),
                             style = Tc.type.numericCaption,
                             color = Tc.colors.inkSecondary,
                         )
@@ -253,18 +291,32 @@ fun TxSheet(
                         Text(state.request.successDetail(), style = Tc.type.numericBody, color = Tc.colors.inkSecondary)
                     }
                 }
-                (state.request as? TxSheetState.RepayConfirm)?.scoreDelta?.let { delta ->
+                (state.request as? TxSheetState.RepayConfirm)?.let { repay ->
+                    val after = repay.scoreBefore + repay.scoreDelta
+                    val tier = Tier.of(after)
                     TcInsetPanel {
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                            TcArcGauge(score = 612, size = 56.dp, strokeWidth = 7.dp, showIndicator = false)
+                            TcArcGauge(score = after, size = 56.dp, strokeWidth = 7.dp, showIndicator = false)
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    "+$delta pts · 590 → 612",
+                                    stringResource(
+                                        Res.string.tx_score_change,
+                                        repay.scoreDelta.signedPoints(),
+                                        repay.scoreBefore,
+                                        after,
+                                    ),
                                     style = Tc.type.numericCaption,
                                     color = Tc.colors.success,
                                 )
                                 Text(
-                                    "Gold tier · 11 pts from Platinum",
+                                    tier.next?.let {
+                                        stringResource(
+                                            Res.string.tx_tier_progress,
+                                            tier.label,
+                                            it.range.first - after,
+                                            it.label,
+                                        )
+                                    } ?: stringResource(Res.string.tx_top_tier, tier.label),
                                     style = Tc.type.micro,
                                     color = Tc.colors.inkSecondary,
                                 )
@@ -272,10 +324,10 @@ fun TxSheet(
                         }
                     }
                 }
-                TcButton("View in Portfolio", onDismiss, tone = TcTone.BRAND)
-                Cancel(onDismiss, "Done")
+                TcButton(stringResource(Res.string.tx_view_in_portfolio), onDismiss, tone = TcTone.BRAND)
+                Cancel(onDismiss, stringResource(Res.string.action_done))
                 Text(
-                    "View on BaseScan · ${state.txHash.short()}",
+                    stringResource(Res.string.tx_view_on_explorer, state.txHash.short()),
                     style = Tc.type.numericMicro,
                     color = Tc.colors.brand,
                     modifier = Modifier.fillMaxWidth(),
@@ -293,7 +345,11 @@ fun TxSheet(
                             Modifier.size(64.dp).clip(CircleShape).background(Tc.colors.dangerSubtle),
                             contentAlignment = Alignment.Center,
                         ) { Text("!", style = Tc.type.gaugeValue, color = Tc.colors.danger) }
-                        Text("Transaction failed", style = Tc.type.screenTitle, color = Tc.colors.ink)
+                        Text(
+                            stringResource(Res.string.tx_failed_title),
+                            style = Tc.type.screenTitle,
+                            color = Tc.colors.ink,
+                        )
                     }
                 }
                 // Plain language, never a raw revert string — the reason has to tell the user
@@ -301,7 +357,7 @@ fun TxSheet(
                 TcInsetPanel(background = Tc.colors.dangerSubtle) {
                     Text(state.cause.readable(), style = Tc.type.body, color = Tc.colors.ink)
                 }
-                TcButton("Try again", onConfirm, tone = TcTone.BRAND)
+                TcButton(stringResource(Res.string.action_try_again), onConfirm, tone = TcTone.BRAND)
                 Cancel(onDismiss)
             }
         }
@@ -312,18 +368,18 @@ fun TxSheet(
 private fun Header(title: String) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
         Text(title, style = Tc.type.screenTitle, color = Tc.colors.ink)
-        Text("USDC · Base", style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
+        Text(stringResource(Res.string.tx_header_chip), style = Tc.type.numericMicro, color = Tc.colors.inkTertiary)
     }
 }
 
 @Composable
 private fun Confirm(tone: TcTone, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    TcButton("Confirm & sign", onConfirm, tone = tone)
+    TcButton(stringResource(Res.string.tx_confirm_and_sign), onConfirm, tone = tone)
     Cancel(onDismiss)
 }
 
 @Composable
-private fun Cancel(onDismiss: () -> Unit, label: String = "Cancel") {
+private fun Cancel(onDismiss: () -> Unit, label: String = stringResource(Res.string.action_cancel)) {
     Text(
         label,
         style = Tc.type.body,
@@ -367,42 +423,36 @@ private fun Step(label: String, detail: String, done: Boolean, active: Boolean, 
     }
 }
 
-private fun Usdc.usdc() = money() + " USDC"
+@Composable
+private fun Usdc.usdc() = stringResource(Res.string.usdc_amount, money())
 
+@Composable
 private fun TxSheetState.Confirm.pendingLabel(): String = when (this) {
-    is TxSheetState.BorrowConfirm -> "Borrowing ${amount.usdc()}"
-    is TxSheetState.DepositConfirm -> "Depositing ${amount.usdc()}"
-    is TxSheetState.RepayConfirm -> "Repaying ${amount.usdc()}"
-    is TxSheetState.WithdrawConfirm -> "Withdrawing ${amount.usdc()}"
+    is TxSheetState.BorrowConfirm -> stringResource(Res.string.tx_pending_borrow, amount.usdc())
+    is TxSheetState.DepositConfirm -> stringResource(Res.string.tx_pending_deposit, amount.usdc())
+    is TxSheetState.RepayConfirm -> stringResource(Res.string.tx_pending_repay, amount.usdc())
+    is TxSheetState.WithdrawConfirm -> stringResource(Res.string.tx_pending_withdraw, amount.usdc())
 }
 
+@Composable
 private fun TxSheetState.Confirm.successTitle(): String = when (this) {
-    is TxSheetState.BorrowConfirm -> "Borrow complete"
-    is TxSheetState.DepositConfirm -> "Deposit complete"
-    is TxSheetState.RepayConfirm -> "Repayment complete"
-    is TxSheetState.WithdrawConfirm -> "Withdrawal complete"
+    is TxSheetState.BorrowConfirm -> stringResource(Res.string.tx_success_borrow)
+    is TxSheetState.DepositConfirm -> stringResource(Res.string.tx_success_deposit)
+    is TxSheetState.RepayConfirm -> stringResource(Res.string.tx_success_repay)
+    is TxSheetState.WithdrawConfirm -> stringResource(Res.string.tx_success_withdraw)
 }
 
+@Composable
 private fun TxSheetState.Confirm.successDetail(): String = when (this) {
-    is TxSheetState.BorrowConfirm -> "${amount.usdc()} sent to your wallet"
-    is TxSheetState.DepositConfirm -> "$shares LP shares received"
-    is TxSheetState.RepayConfirm -> "Loan $loanId closed"
-    is TxSheetState.WithdrawConfirm -> "${amount.usdc()} returned to your wallet"
+    is TxSheetState.BorrowConfirm -> stringResource(Res.string.tx_detail_borrow, amount.usdc())
+    is TxSheetState.DepositConfirm -> stringResource(Res.string.tx_detail_deposit, shares)
+    is TxSheetState.RepayConfirm -> stringResource(Res.string.tx_detail_repay, loanId)
+    is TxSheetState.WithdrawConfirm -> stringResource(Res.string.tx_detail_withdraw, amount.usdc())
 }
 
-/** Plain language, never a raw revert string — the reason has to say what to do next. */
+@Composable
 private fun TxFailure.readable(): String = when (this) {
-    TxFailure.NoWallet -> "Connect a wallet before sending a transaction."
-    is TxFailure.Wallet -> when (val e = error) {
-        WalletError.UserRejected -> "You cancelled the request in your wallet."
-        WalletError.NoWalletInstalled ->
-            "No compatible wallet found. Install MetaMask, Rainbow, or Coinbase Wallet to continue."
-        WalletError.SessionExpired -> "Your wallet session expired. Reconnect to continue."
-        is WalletError.WrongChain -> "Your wallet is on another network. TraceCredit runs on Base."
-        WalletError.InsufficientGas ->
-            "Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction."
-        is WalletError.Reverted -> e.reason ?: "The network rejected the transaction. Nothing was charged."
-        is WalletError.Unknown -> "Something went wrong talking to your wallet. Try again."
-    }
-    is TxFailure.Other -> message ?: "The wallet rejected the request."
+    TxFailure.NoWallet -> stringResource(Res.string.tx_error_no_wallet)
+    is TxFailure.Wallet -> error.readable()
+    is TxFailure.Other -> message ?: stringResource(Res.string.tx_error_generic)
 }

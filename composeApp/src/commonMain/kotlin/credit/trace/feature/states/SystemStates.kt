@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.resources.*
 import credit.trace.ui.TcScreenBody
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The screens between happy paths.
@@ -23,7 +25,7 @@ import credit.trace.ui.TcScreenBody
  */
 @Composable
 fun WalletNotConnected(
-    message: String = "Connect to view your credit line and borrow.",
+    message: String = stringResource(Res.string.state_no_wallet_message),
     modifier: Modifier = Modifier,
     onConnect: () -> Unit = {},
 ) {
@@ -36,16 +38,16 @@ fun WalletNotConnected(
             Modifier.size(72.dp).clip(RoundedCornerShape(50)).background(Tc.colors.surface),
             contentAlignment = Alignment.Center,
         ) { Text("▤", style = Tc.type.gaugeValue, color = Tc.colors.inkTertiary) }
-        Text("Connect your wallet", style = Tc.type.sectionTitle, color = Tc.colors.ink)
+        Text(stringResource(Res.string.onboarding_connect_title), style = Tc.type.sectionTitle, color = Tc.colors.ink)
         Text(
             message,
             style = Tc.type.body,
             color = Tc.colors.inkSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        TcButton("Connect wallet", onConnect)
+        TcButton(stringResource(Res.string.action_connect_wallet), onConnect)
         Text(
-            "Home and Markets stay available without a wallet.",
+            stringResource(Res.string.state_no_wallet_note),
             style = Tc.type.micro,
             color = Tc.colors.inkTertiary,
         )
@@ -99,16 +101,20 @@ fun NoSbtYet(modifier: Modifier = Modifier, onMint: () -> Unit = {}) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("—", style = Tc.type.hero, color = Tc.colors.brand.copy(alpha = 0.35f))
-            Text("SCORE", style = Tc.type.microLabel, color = Tc.colors.brand.copy(alpha = 0.5f))
+            Text(
+                stringResource(Res.string.label_score_caps),
+                style = Tc.type.microLabel,
+                color = Tc.colors.brand.copy(alpha = 0.5f),
+            )
         }
-        Text("No reputation token yet", style = Tc.type.sectionTitle, color = Tc.colors.ink)
+        Text(stringResource(Res.string.state_no_sbt_title), style = Tc.type.sectionTitle, color = Tc.colors.ink)
         Text(
-            "Mint your SBT to start earning a credit line. It takes a 50 USDC stake.",
+            stringResource(Res.string.state_no_sbt_body),
             style = Tc.type.body,
             color = Tc.colors.inkSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        TcButton("Mint SBT", onMint)
+        TcButton(stringResource(Res.string.action_mint_sbt), onMint)
     }
 }
 
@@ -124,14 +130,14 @@ fun NetworkError(modifier: Modifier = Modifier, onRetry: () -> Unit = {}) {
             Modifier.size(72.dp).clip(RoundedCornerShape(50)).background(Tc.colors.surface),
             contentAlignment = Alignment.Center,
         ) { Text("⚠", style = Tc.type.gaugeValue, color = Tc.colors.inkTertiary) }
-        Text("Can't reach TraceCredit", style = Tc.type.sectionTitle, color = Tc.colors.ink)
+        Text(stringResource(Res.string.state_network_error_title), style = Tc.type.sectionTitle, color = Tc.colors.ink)
         Text(
-            "Check your connection and try again.",
+            stringResource(Res.string.state_network_error_body),
             style = Tc.type.body,
             color = Tc.colors.inkSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        TcOutlineButton("Retry", onRetry)
+        TcOutlineButton(stringResource(Res.string.action_retry), onRetry)
     }
 }
 
@@ -144,8 +150,8 @@ fun NetworkError(modifier: Modifier = Modifier, onRetry: () -> Unit = {}) {
 @Composable
 fun FrozenSbtBanner(modifier: Modifier = Modifier) {
     TcAlertBanner(
-        title = "Your SBT is frozen",
-        body = "Borrowing is disabled while your token is frozen. Contact the guardian set to restore access.",
+        title = stringResource(Res.string.state_frozen_title),
+        body = stringResource(Res.string.state_frozen_body),
         tone = TcTone.DANGER,
         modifier = modifier,
     )
@@ -154,12 +160,12 @@ fun FrozenSbtBanner(modifier: Modifier = Modifier) {
 /** Offline strip — shown above stale cached data rather than blanking the screen. */
 @Composable
 fun OfflineBar(modifier: Modifier = Modifier) =
-    TcSystemBar("Offline — showing last known data", TcTone.WARNING, modifier)
+    TcSystemBar(stringResource(Res.string.state_offline), TcTone.WARNING, modifier)
 
 /** Wrong chain — the wallet is connected but on the wrong network. */
 @Composable
 fun WrongNetworkBar(modifier: Modifier = Modifier, onSwitch: () -> Unit = {}) = TcSystemBar(
-    message = "You're on Ethereum. TraceCredit runs on Base.",
+    message = stringResource(Res.string.state_wrong_network),
     tone = TcTone.WARNING,
     modifier = modifier,
     action = {
@@ -167,7 +173,7 @@ fun WrongNetworkBar(modifier: Modifier = Modifier, onSwitch: () -> Unit = {}) = 
             Modifier.clip(RoundedCornerShape(8.dp)).background(Tc.colors.warning)
                 .padding(horizontal = 11.dp, vertical = 7.dp),
         ) {
-            Text("Switch network", style = Tc.type.chip, color = Tc.colors.card)
+            Text(stringResource(Res.string.action_switch_network), style = Tc.type.chip, color = Tc.colors.card)
         }
     },
 )

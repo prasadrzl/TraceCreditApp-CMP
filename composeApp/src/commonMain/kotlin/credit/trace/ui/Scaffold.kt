@@ -35,6 +35,8 @@ import credit.trace.design.TcTone
 import credit.trace.design.TcTopAppBar
 import credit.trace.design.TcTopBarStatus
 import credit.trace.nav.TopLevelTab
+import credit.trace.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * App-level chrome, thin wrappers over the design-system bars.
@@ -63,7 +65,7 @@ fun TcTopBar(
 /** Overflow affordance, pre-tinted for the dark bar. */
 @Composable
 fun TcOverflowAction(onClick: () -> Unit) {
-    TcAppBarIcon(TcIcons.Overflow, contentDescription = "More", onClick = onClick)
+    TcAppBarIcon(TcIcons.Overflow, contentDescription = stringResource(Res.string.more_title), onClick = onClick)
 }
 
 /** Pushed-screen bar: back affordance, optional state chip. */
@@ -81,7 +83,7 @@ fun TcDetailBar(
         modifier = modifier,
         subtitle = subtitle,
         navigationIcon = {
-            TcAppBarIcon(TcIcons.Back, contentDescription = "Back", onClick = onBack)
+            TcAppBarIcon(TcIcons.Back, contentDescription = stringResource(Res.string.action_back), onClick = onBack)
         },
         actions = {
             chip?.invoke()
@@ -140,7 +142,7 @@ fun TcBottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit, modifier
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 icon = tab.icon(),
-                label = tab.label,
+                label = stringResource(tab.label),
             )
         }
     }

@@ -13,7 +13,9 @@ import credit.trace.feature.lend.LendViewModel
 import credit.trace.feature.loandetail.LoanDetailUiState
 import credit.trace.feature.loandetail.LoanDetailViewModel
 import credit.trace.feature.tx.TxSheetState
+import credit.trace.resources.*
 import credit.trace.ui.TcStickyAction
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -37,9 +39,9 @@ fun BorrowStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: BorrowVie
     val interest = value * (content.credit.interestRateBps / 10_000.0) * 30 / 365
 
     TcStickyAction(
-        label = "Borrow ${money(value)} USDC",
+        label = stringResource(Res.string.sticky_borrow, money(value)),
         tone = TcTone.BRAND,
-        caption = "SBT verified · whitelist checked · rate limit checked",
+        caption = stringResource(Res.string.sticky_borrow_caption),
         onClick = {
             onOpenSheet(
                 TxSheetState.BorrowConfirm(
@@ -62,9 +64,9 @@ fun LendStickyAction(onOpenSheet: (TxSheetState) -> Unit, viewModel: LendViewMod
     val value = amount.toDoubleOrNull()?.takeIf { it > 0.0 } ?: return
 
     TcStickyAction(
-        label = "Deposit ${money(value)} USDC",
+        label = stringResource(Res.string.sticky_deposit, money(value)),
         tone = TcTone.SUCCESS,
-        caption = "ERC-4626 vault · no lock-up · withdraw anytime",
+        caption = stringResource(Res.string.sticky_deposit_caption),
         onClick = {
             onOpenSheet(
                 TxSheetState.DepositConfirm(
@@ -93,7 +95,7 @@ fun RepayStickyAction(
     if (loan.isSettled) return
 
     TcStickyAction(
-        label = "Repay ${loan.outstanding.money()}",
+        label = stringResource(Res.string.sticky_repay, loan.outstanding.money()),
         tone = TcTone.SUCCESS,
         onClick = {
             onOpenSheet(

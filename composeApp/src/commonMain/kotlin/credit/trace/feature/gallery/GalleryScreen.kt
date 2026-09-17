@@ -30,9 +30,12 @@ import credit.trace.feature.tx.PendingStep
 import credit.trace.feature.tx.TxFailure
 import credit.trace.feature.tx.TxSheet
 import credit.trace.feature.tx.TxSheetState
+import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
 import credit.trace.wallet.WalletError
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -62,7 +65,7 @@ fun GalleryScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
                     .clickable { showing = null }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
-                Text("‹ Gallery", style = Tc.type.chip, color = Tc.colors.ground)
+                Text(stringResource(Res.string.gallery_back), style = Tc.type.chip, color = Tc.colors.ground)
             }
         }
         return
@@ -70,19 +73,23 @@ fun GalleryScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         TcDetailBar(
-            title = "Design gallery",
-            subtitle = "${GalleryEntry.entries.size} states from the design set",
+            title = stringResource(Res.string.gallery_title),
+            subtitle = stringResource(Res.string.gallery_subtitle, GalleryEntry.entries.size),
             onBack = onBack,
         )
         TcScreenBody {
             GallerySection.entries.forEach { section ->
-                Text(section.label.uppercase(), style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
+                Text(
+                    stringResource(section.label).uppercase(),
+                    style = Tc.type.microLabel,
+                    color = Tc.colors.inkTertiary,
+                )
                 GalleryEntry.entries.filter { it.section == section }.forEach { entry ->
                     TcCard(onClick = { showing = entry }, padding = 14.dp) {
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(entry.label, style = Tc.type.emphasis, color = Tc.colors.ink)
-                                Text(entry.note, style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                                Text(stringResource(entry.label), style = Tc.type.emphasis, color = Tc.colors.ink)
+                                Text(stringResource(entry.note), style = Tc.type.micro, color = Tc.colors.inkTertiary)
                             }
                             Text("›", style = Tc.type.body, color = Tc.colors.inkTertiary)
                         }
@@ -93,33 +100,41 @@ fun GalleryScreen(modifier: Modifier = Modifier, onBack: () -> Unit = {}) {
     }
 }
 
-enum class GallerySection(val label: String) {
-    FLOWS("Flows"),
-    TRANSACTION_SHEETS("Transaction sheets"),
-    SYSTEM_STATES("System states"),
-    VARIANTS("Screen variants"),
+enum class GallerySection(val label: StringResource) {
+    FLOWS(Res.string.gallery_section_flows),
+    TRANSACTION_SHEETS(Res.string.gallery_section_tx),
+    SYSTEM_STATES(Res.string.gallery_section_states),
+    VARIANTS(Res.string.gallery_section_variants),
 }
 
-enum class GalleryEntry(val section: GallerySection, val label: String, val note: String) {
-    ONBOARDING(GallerySection.FLOWS, "Onboarding", "Five pages plus the connecting state"),
+enum class GalleryEntry(val section: GallerySection, val label: StringResource, val note: StringResource) {
+    ONBOARDING(GallerySection.FLOWS, Res.string.gallery_onboarding, Res.string.gallery_onboarding_note),
 
-    TX_BORROW(GallerySection.TRANSACTION_SHEETS, "Borrow confirm", "Violet — borrowing"),
-    TX_DEPOSIT(GallerySection.TRANSACTION_SHEETS, "Deposit confirm", "Green — lending"),
-    TX_REPAY(GallerySection.TRANSACTION_SHEETS, "Repay confirm", "Green, with score projection"),
-    TX_WITHDRAW(GallerySection.TRANSACTION_SHEETS, "Withdraw confirm", "Outline confirm"),
-    TX_PENDING(GallerySection.TRANSACTION_SHEETS, "Pending", "Not dismissable — no grab handle"),
-    TX_SUCCESS(GallerySection.TRANSACTION_SHEETS, "Success", "Score delta and gauge"),
-    TX_FAILED(GallerySection.TRANSACTION_SHEETS, "Failed", "Plain language, never a revert string"),
+    TX_BORROW(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_borrow, Res.string.gallery_tx_borrow_note),
+    TX_DEPOSIT(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_deposit, Res.string.gallery_tx_deposit_note),
+    TX_REPAY(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_repay, Res.string.gallery_tx_repay_note),
+    TX_WITHDRAW(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_withdraw, Res.string.gallery_tx_withdraw_note),
+    TX_PENDING(GallerySection.TRANSACTION_SHEETS, Res.string.label_pending, Res.string.gallery_tx_pending_note),
+    TX_SUCCESS(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_success, Res.string.gallery_tx_success_note),
+    TX_FAILED(GallerySection.TRANSACTION_SHEETS, Res.string.gallery_tx_failed, Res.string.gallery_tx_failed_note),
 
-    NO_WALLET(GallerySection.SYSTEM_STATES, "Wallet not connected", "Tab bar stays live"),
-    SKELETON(GallerySection.SYSTEM_STATES, "Loading skeleton", "Geometry-matched, never a spinner"),
-    NO_SBT(GallerySection.SYSTEM_STATES, "No SBT yet", "Dashed empty badge"),
-    NETWORK_ERROR(GallerySection.SYSTEM_STATES, "Network error", "No cached data to fall back on"),
-    OFFLINE(GallerySection.SYSTEM_STATES, "Offline bar", "Stale data still shown"),
-    WRONG_NETWORK(GallerySection.SYSTEM_STATES, "Wrong network", "Switch-chain prompt"),
-    FROZEN_SBT(GallerySection.SYSTEM_STATES, "Frozen SBT", "Borrowing disabled"),
+    NO_WALLET(GallerySection.SYSTEM_STATES, Res.string.gallery_no_wallet, Res.string.gallery_no_wallet_note),
+    SKELETON(GallerySection.SYSTEM_STATES, Res.string.gallery_skeleton, Res.string.gallery_skeleton_note),
+    NO_SBT(GallerySection.SYSTEM_STATES, Res.string.gallery_no_sbt, Res.string.gallery_no_sbt_note),
+    NETWORK_ERROR(
+        GallerySection.SYSTEM_STATES,
+        Res.string.gallery_network_error,
+        Res.string.gallery_network_error_note,
+    ),
+    OFFLINE(GallerySection.SYSTEM_STATES, Res.string.gallery_offline, Res.string.gallery_offline_note),
+    WRONG_NETWORK(
+        GallerySection.SYSTEM_STATES,
+        Res.string.gallery_wrong_network,
+        Res.string.gallery_wrong_network_note,
+    ),
+    FROZEN_SBT(GallerySection.SYSTEM_STATES, Res.string.gallery_frozen, Res.string.gallery_frozen_note),
 
-    KEEPER_ACTIVE(GallerySection.VARIANTS, "Liquidations · keeper active", "The online variant"),
+    KEEPER_ACTIVE(GallerySection.VARIANTS, Res.string.gallery_keeper_active, Res.string.gallery_keeper_active_note),
 }
 
 private val hash = TxHash("0x8d41000000000000000000000000000000000000000000000000000000000b2e7")
