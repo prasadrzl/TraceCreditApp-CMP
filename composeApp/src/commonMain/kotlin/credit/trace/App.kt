@@ -2,6 +2,7 @@ package credit.trace
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.Tc
 import credit.trace.design.TcCard
+import credit.trace.design.TcSegmentedControl
 import credit.trace.design.TcTheme
+import credit.trace.domain.model.ThemeMode
 import credit.trace.feature.BorrowStickyAction
 import credit.trace.feature.LendStickyAction
 import credit.trace.feature.RepayStickyAction
@@ -36,6 +40,7 @@ import credit.trace.feature.onboarding.OnboardingScreen
 import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
+import credit.trace.feature.settings.ThemeViewModel
 import credit.trace.feature.tx.TxSheetHost
 import credit.trace.feature.tx.TxViewModel
 import credit.trace.nav.NavigationViewModel
@@ -60,7 +65,15 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun App() {
-    TcTheme {
+    val theme: ThemeViewModel = koinViewModel()
+    val mode by theme.mode.collectAsStateWithLifecycle()
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    TcTheme(darkTheme = dark) {
         val navigation: NavigationViewModel = koinViewModel()
         val txViewModel: TxViewModel = koinViewModel()
         val state by navigation.state.collectAsStateWithLifecycle()
@@ -127,6 +140,8 @@ fun App() {
 
             if (state.moreOpen) {
                 OverflowSheet(
+                    themeMode = mode,
+                    onThemeMode = theme::setMode,
                     onDismiss = navigation::closeMore,
                     onSelect = { navigation.push(it.route) },
                 )
@@ -142,7 +157,12 @@ fun App() {
  * least tied to an action, so it loses its slot to Reputation, which is the product's thesis.
  */
 @Composable
-private fun OverflowSheet(onDismiss: () -> Unit, onSelect: (OverflowDestination) -> Unit) {
+private fun OverflowSheet(
+    themeMode: ThemeMode,
+    onThemeMode: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+    onSelect: (OverflowDestination) -> Unit,
+) {
     Box(
         Modifier
             .fillMaxSize()
@@ -170,6 +190,27 @@ private fun OverflowSheet(onDismiss: () -> Unit, onSelect: (OverflowDestination)
                     }
                 }
             }
+            TcCard(padding = 14.dp) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Appearance", style = Tc.type.emphasis, color = Tc.colors.ink)
+                        Text("Light, dark, or follow the device", style = Tc.type.micro, color = Tc.colors.inkTertiary)
+                    }
+                    TcSegmentedControl(
+                        options = ThemeMode.entries.map { it.label() },
+                        selectedIndex = themeMode.ordinal,
+                        onSelect = { onThemeMode(ThemeMode.entries[it]) },
+                        modifier = Modifier.width(170.dp),
+                        compact = true,
+                    )
+                }
+            }
         }
     }
+}
+
+private fun ThemeMode.label(): String = when (this) {
+    ThemeMode.SYSTEM -> "Auto"
+    ThemeMode.LIGHT -> "Light"
+    ThemeMode.DARK -> "Dark"
 }
