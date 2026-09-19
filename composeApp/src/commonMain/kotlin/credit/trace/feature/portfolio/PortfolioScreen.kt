@@ -54,7 +54,9 @@ import credit.trace.feature.bpsPercent
 import credit.trace.feature.detail
 import credit.trace.feature.glyph
 import credit.trace.feature.money
+import credit.trace.feature.now
 import credit.trace.feature.percent
+import credit.trace.feature.shortDate
 import credit.trace.feature.remainingLabel
 import credit.trace.feature.signed
 import credit.trace.feature.signedPoints
@@ -282,13 +284,20 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         debt = state.series.third,
                         height = 152.dp,
                     )
-                    // Pinned rather than hover-triggered: there is no pointer-over on a phone.
-                    TcScrubReadout(
-                        caption = stringResource(Res.string.portfolio_scrub_caption, "May 18"),
-                        value = "Net $7,120",
-                        detail = "LP $10,401 · debt $3,281",
-                        modifier = Modifier.padding(start = 90.dp, top = 6.dp),
-                    )
+                    // Pinned rather than hover-triggered: there is no pointer-over on a phone, so
+                    // it reads the newest point rather than one the user picked.
+                    state.latestPoint?.let { point ->
+                        TcScrubReadout(
+                            caption = stringResource(Res.string.portfolio_scrub_caption, now().shortDate()),
+                            value = stringResource(Res.string.portfolio_scrub_value, money(point.net.toDouble())),
+                            detail = stringResource(
+                                Res.string.portfolio_scrub_detail,
+                                money(point.lp.toDouble()),
+                                money(point.debt.toDouble()),
+                            ),
+                            modifier = Modifier.padding(start = 90.dp, top = 6.dp),
+                        )
+                    }
                 }
                 TcGap(8.dp)
                 TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))

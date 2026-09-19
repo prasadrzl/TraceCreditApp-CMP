@@ -32,9 +32,21 @@ data class PortfolioUiState(
     /** The loan the grace-period banner is about. Null means no banner, not an empty banner. */
     val urgentLoan: Loan? get() = loans.firstOrNull { it.needsAttention }
 
+    /** The newest point on the net-position chart — what the pinned readout describes. */
+    val latestPoint: SeriesReadout?
+        get() {
+            val net = series.first.lastOrNull() ?: return null
+            val lp = series.second.lastOrNull() ?: return null
+            val debt = series.third.lastOrNull() ?: return null
+            return SeriesReadout(net, lp, debt)
+        }
+
     /** The four largest score contributions — the full breakdown lives on Reputation. */
     val topSignals: List<ScoreSignal> get() = reputation.signals.sortedByDescending { it.magnitude }.take(4)
 }
+
+/** One day of the net-position chart, in whole USDC. */
+data class SeriesReadout(val net: Float, val lp: Float, val debt: Float)
 
 sealed interface PortfolioEvent {
     data object Refresh : PortfolioEvent
