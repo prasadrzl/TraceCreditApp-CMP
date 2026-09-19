@@ -28,6 +28,7 @@ import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.money
+import credit.trace.feature.percent
 import credit.trace.feature.sharePrice
 import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
@@ -134,7 +135,7 @@ fun LendContent(
                         color = Tc.colors.inkSecondary,
                     )
                     Text(
-                        stringResource(Res.string.lend_of_pool, state.position.poolSharePercent.toString()),
+                        stringResource(Res.string.lend_of_pool, state.position.poolSharePercent.percent()),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )

@@ -54,6 +54,7 @@ import credit.trace.feature.bpsPercent
 import credit.trace.feature.detail
 import credit.trace.feature.glyph
 import credit.trace.feature.money
+import credit.trace.feature.percent
 import credit.trace.feature.remainingLabel
 import credit.trace.feature.signed
 import credit.trace.feature.signedPoints
@@ -322,7 +323,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     subtitle = stringResource(
                         Res.string.portfolio_shares_of_pool,
                         state.position.shares,
-                        state.position.poolSharePercent.toString(),
+                        state.position.poolSharePercent.percent(),
                     ),
                     icon = "▤",
                     tone = TcTone.SUCCESS,

@@ -54,6 +54,11 @@ fun Int.bpsPercent(decimals: Int = 1): String {
     return if (decimals == 0) "$whole%" else "$whole." + ((this % 100) / 10) + "%"
 }
 
+/** A plain percentage figure: 0.08 → "0.08%". The unit belongs to the number, not the sentence. */
+fun Double.percent(decimals: Int = 2): String = trim(this, decimals) + "%"
+
+fun Int.percent(): String = "$this%"
+
 /** "$1.0417" — USDC per LP share, four decimals. */
 fun Double.sharePrice(): String = "$" + trim(this, 4)
 

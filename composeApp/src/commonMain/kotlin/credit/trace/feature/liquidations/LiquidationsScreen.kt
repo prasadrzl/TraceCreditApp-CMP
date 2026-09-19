@@ -19,6 +19,7 @@ import credit.trace.design.*
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
 import credit.trace.feature.compact
+import credit.trace.feature.percent
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.whole
@@ -229,7 +230,7 @@ fun LiquidationsContent(
                             Box(Modifier.size(6.dp).clip(CircleShape).background(tone.toneColors().first))
                             Text(label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.weight(1f))
                             Text(
-                                stringResource(Res.string.percent_value, pct),
+                                pct.percent(),
                                 style = Tc.type.numericCaption,
                                 color = Tc.colors.ink,
                             )

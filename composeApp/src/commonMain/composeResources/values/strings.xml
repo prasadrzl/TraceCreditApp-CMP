@@ -188,7 +188,7 @@
     <string name="lend_net_apy">Net LP APY</string>
     <string name="lend_net_apy_chip">%1$s net APY</string>
     <string name="lend_new_pool_share">New pool share</string>
-    <string name="lend_of_pool">%1$s% of pool</string>
+    <string name="lend_of_pool">%1$s of pool</string>
     <string name="lend_per_day">≈ %1$s/day</string>
     <string name="lend_pool_share_after">Pool share after</string>
     <string name="lend_reserve_cut">Reserve cut (%1$s)</string>
@@ -344,13 +344,12 @@
     <string name="onboarding_success_token_id">Token ID #1,205</string>
     <string name="onboarding_waiting_for">Waiting for %1$s…</string>
     <string name="onboarding_wallet_balance">Wallet balance</string>
-    <string name="percent_value">%1$d%</string>
     <string name="points_count">%1$d pts</string>
     <string name="points_signed">%1$s pts</string>
     <string name="portfolio_30d_change">30d change %1$s</string>
     <string name="portfolio_active_loans">%1$d active loans</string>
     <string name="portfolio_all_positions">all positions</string>
-    <string name="portfolio_apy">%1$s% APY</string>
+    <string name="portfolio_apy">%1$s APY</string>
     <string name="portfolio_borrow_positions">Borrow positions</string>
     <string name="portfolio_daily_yield">Daily yield</string>
     <string name="portfolio_days_short">%1$dd</string>
@@ -383,7 +382,7 @@
     <string name="portfolio_reputation_snapshot">Reputation snapshot</string>
     <string name="portfolio_sbt_stake_locked">SBT stake locked</string>
     <string name="portfolio_scrub_caption">%1$s · drag to scrub</string>
-    <string name="portfolio_shares_of_pool">%1$s LP shares · %2$s% of pool</string>
+    <string name="portfolio_shares_of_pool">%1$s LP shares · %2$s of pool</string>
     <string name="portfolio_since_deposit">+%1$s since deposit</string>
     <string name="portfolio_subtitle">Your position across borrowing, lending, and reputation</string>
     <string name="portfolio_tier_lockup">%1$s · 60-day lockup</string>
