@@ -14,6 +14,7 @@ import credit.trace.design.*
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
 import credit.trace.feature.glyph
+import credit.trace.feature.shortDate
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -125,11 +126,17 @@ fun ScoreHistoryContent(
                         (if (range == 0) state.trend.takeLast(30) else state.trend).toChartPoints(),
                         height = 158.dp,
                     )
-                    TcScrubReadout(
-                        caption = stringResource(Res.string.portfolio_scrub_caption, "May 9"),
-                        value = "554 · −50 pts",
-                        modifier = Modifier.padding(start = 120.dp, top = 20.dp),
-                    )
+                    state.latestEvent?.let { event ->
+                        TcScrubReadout(
+                            caption = stringResource(Res.string.portfolio_scrub_caption, event.occurredAt.shortDate()),
+                            value = stringResource(
+                                Res.string.scorelog_scrub_value,
+                                event.resultingScore,
+                                event.points.signedPoints(),
+                            ),
+                            modifier = Modifier.padding(start = 120.dp, top = 20.dp),
+                        )
+                    }
                 }
                 TcGap(8.dp)
                 TcAxisLabels(

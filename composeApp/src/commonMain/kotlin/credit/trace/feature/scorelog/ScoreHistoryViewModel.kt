@@ -21,6 +21,14 @@ data class ScoreLogUiState(
     val filter: ScoreFilter,
 ) {
     val visible: List<ScoreEvent> get() = events.filter(filter::matches)
+
+    /**
+     * The newest scored event — what the pinned trend readout describes.
+     *
+     * Taken from the event log rather than the trend series: the series carries scores but not the
+     * delta that produced them, and a readout without the delta says nothing a reader can act on.
+     */
+    val latestEvent: ScoreEvent? get() = events.maxByOrNull { it.occurredAt }
 }
 
 enum class ScoreFilter(private val kinds: Set<SignalKind>?) {
