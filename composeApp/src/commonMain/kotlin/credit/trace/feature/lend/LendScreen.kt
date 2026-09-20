@@ -340,7 +340,10 @@ fun LendContent(
                             color = Tc.colors.inkSecondary,
                         )
                         Text(
-                            stringResource(Res.string.lend_reserve_share_of_tvl),
+                            stringResource(
+                                Res.string.lend_reserve_share_of_tvl,
+                                state.terms.reserveFactorBps.bpsPercent(0),
+                            ),
                             style = Tc.type.micro,
                             color = Tc.colors.inkTertiary,
                         )
