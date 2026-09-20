@@ -117,11 +117,13 @@ fun MarketsContent(
                         )
                         TcScrubReadout(
                             caption = stringResource(Res.string.markets_drag_curve),
-                            value = stringResource(
-                                Res.string.markets_curve_readout,
-                                state.stats.utilisationBps.bpsPercent(),
-                                "14.00%",
-                            ),
+                            value = state.borrowRateRange?.let { (lo, hi) ->
+                                stringResource(
+                                    Res.string.markets_curve_readout,
+                                    state.stats.utilisationBps.bpsPercent(),
+                                    stringResource(Res.string.lend_apr_range, lo.bpsPercent(), hi.bpsPercent()),
+                                )
+                            } ?: state.stats.utilisationBps.bpsPercent(),
                             modifier = Modifier.padding(start = 40.dp, top = 40.dp),
                         )
                     }
