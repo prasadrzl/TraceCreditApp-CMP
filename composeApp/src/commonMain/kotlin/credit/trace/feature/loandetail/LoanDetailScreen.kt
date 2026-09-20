@@ -306,7 +306,13 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                     TcGap(14.dp)
                     TcIconRow(
                         title = stringResource(Res.string.loan_full_repayment),
-                        subtitle = "May 21 · block 19,512,004",
+                        // The API records no settlement date or block, so this states the term the
+                        // loan ran rather than inventing a repayment timestamp.
+                        subtitle = stringResource(
+                            Res.string.loan_term_window,
+                            loan.openedAt?.shortDate() ?: "\u2014",
+                            loan.deadline.shortDate(),
+                        ),
                         icon = "✓",
                         tone = TcTone.SUCCESS,
                         trailingPrimary = loan.principal.money(),

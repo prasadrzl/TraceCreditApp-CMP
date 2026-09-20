@@ -194,7 +194,7 @@
     <string name="lend_reserve_cut">Reserve cut (%1$s)</string>
     <string name="lend_reserve_factor">Reserve factor</string>
     <string name="lend_reserve_fund_balance">Reserve fund balance %1$s</string>
-    <string name="lend_reserve_share_of_tvl">10% of TVL</string>
+    <string name="lend_reserve_share_of_tvl">%1$s of interest</string>
     <string name="lend_shares_received">LP shares received</string>
     <string name="lend_shares_redeemed">Shares redeemed</string>
     <string name="lend_subtitle">Deposit USDC and earn yield from borrower interest</string>
@@ -209,6 +209,7 @@
     <string name="lend_your_position_caps">YOUR LP POSITION</string>
     <string name="lend_your_shares">Your shares</string>
     <string name="liquidations_bad_debt_absorbed">Bad debt absorbed</string>
+    <string name="liquidations_coverage">%1$s×</string>
     <string name="liquidations_coverage_ratio">Coverage ratio</string>
     <string name="liquidations_executed_today">Executed today</string>
     <string name="liquidations_keeper_active">Keeper active</string>
@@ -221,7 +222,7 @@
     <string name="liquidations_paused_note">At-risk positions are still tracked. Liquidations will resume automatically when the keeper is re-enabled.</string>
     <string name="liquidations_positions_scanned">Positions scanned</string>
     <string name="liquidations_reserve_fund_caps">RESERVE FUND</string>
-    <string name="liquidations_reserve_note">10% of TVL · DAO-governed</string>
+    <string name="liquidations_reserve_note">%1$s reserve factor · DAO-governed</string>
     <string name="liquidations_subtitle">Keeper-driven default recovery</string>
     <string name="liquidations_title">Liquidations</string>
     <string name="liquidations_total">Total liquidations</string>
@@ -274,6 +275,7 @@
     <string name="loan_step_grace">Grace</string>
     <string name="loan_step_requested">Requested</string>
     <string name="loan_summary">Loan summary</string>
+    <string name="loan_term_window">%1$s → %2$s</string>
     <string name="loan_title">Loan %1$s</string>
     <string name="loan_used_of_limit">%1$s / %2$s</string>
     <string name="loan_zero_payments">0 payments</string>
