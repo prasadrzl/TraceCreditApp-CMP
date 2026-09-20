@@ -19,6 +19,8 @@ import credit.trace.design.*
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
 import credit.trace.feature.compact
+import credit.trace.feature.round
+import credit.trace.feature.bpsPercent
 import credit.trace.feature.percent
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
@@ -139,7 +141,7 @@ fun LiquidationsContent(
                 ) {
                     TcKeyValueRow(
                         stringResource(Res.string.liquidations_last_run),
-                        if (keeperActive) "42s ago" else "—",
+                        if (keeperActive) state.lastKeeperRun?.ago() ?: "\u2014" else "\u2014",
                     )
                     TcKeyValueRow(
                         stringResource(Res.string.liquidations_positions_scanned),
@@ -168,9 +170,9 @@ fun LiquidationsContent(
                     style = Tc.type.microLabel,
                     color = Tc.colors.inkTertiary,
                 )
-                Text(reserveFund.compact(), style = Tc.type.hero, color = Tc.colors.ink)
+                Text(state.terms.reserveFund.compact(), style = Tc.type.hero, color = Tc.colors.ink)
                 Text(
-                    stringResource(Res.string.liquidations_reserve_note),
+                    stringResource(Res.string.liquidations_reserve_note, state.terms.reserveFactorBps.bpsPercent(0)),
                     style = Tc.type.numericMicro,
                     color = Tc.colors.inkTertiary,
                 )
@@ -185,7 +187,8 @@ fun LiquidationsContent(
                     )
                     TcKeyValueRow(
                         stringResource(Res.string.liquidations_coverage_ratio),
-                        "5.8×",
+                        state.coverageRatio?.let { stringResource(Res.string.liquidations_coverage, it.round(1)) }
+                            ?: "\u2014",
                         valueColor = Tc.colors.success,
                     )
                 }
@@ -250,5 +253,3 @@ fun LiquidationsContent(
  */
 private val splitTones = listOf(TcTone.SUCCESS, TcTone.BRAND, TcTone.WARNING)
 
-/** Reserve fund — DAO-governed, not part of the liquidation stats the keeper reports. */
-private val reserveFund = credit.trace.chain.Usdc.ofUnits("1240000")

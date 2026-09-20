@@ -59,6 +59,9 @@ fun Double.percent(decimals: Int = 2): String = trim(this, decimals) + "%"
 
 fun Int.percent(): String = "$this%"
 
+/** A plain decimal, trimmed — for ratios that carry their own unit in the sentence. */
+fun Double.round(decimals: Int = 1): String = trim(this, decimals)
+
 /** "$1.0417" — USDC per LP share, four decimals. */
 fun Double.sharePrice(): String = "$" + trim(this, 4)
 
