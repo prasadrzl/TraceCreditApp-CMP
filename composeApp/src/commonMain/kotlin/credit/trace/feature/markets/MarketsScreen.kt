@@ -218,7 +218,7 @@ fun MarketsContent(
                         Tier.entries.forEach { tier ->
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    tier.label,
+                                    tier.protocolName,
                                     style = Tc.type.micro,
                                     color = Tc.colors.tier(tier).onSubtle,
                                 )

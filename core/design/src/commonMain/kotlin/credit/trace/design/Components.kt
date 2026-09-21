@@ -85,7 +85,7 @@ fun TcTierChip(tier: Tier, modifier: Modifier = Modifier, compact: Boolean = fal
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(Modifier.size(if (compact) 5.dp else 6.dp).clip(RoundedCornerShape(50)).background(c.dot))
-        Text(tier.label, style = Tc.type.chip, color = c.onSubtle)
+        Text(tier.protocolName, style = Tc.type.chip, color = c.onSubtle)
     }
 }
 

@@ -312,11 +312,11 @@ fun TxSheet(
                                     tier.next?.let {
                                         stringResource(
                                             Res.string.tx_tier_progress,
-                                            tier.label,
+                                            tier.protocolName,
                                             it.range.first - after,
-                                            it.label,
+                                            it.protocolName,
                                         )
-                                    } ?: stringResource(Res.string.tx_top_tier, tier.label),
+                                    } ?: stringResource(Res.string.tx_top_tier, tier.protocolName),
                                     style = Tc.type.micro,
                                     color = Tc.colors.inkSecondary,
                                 )

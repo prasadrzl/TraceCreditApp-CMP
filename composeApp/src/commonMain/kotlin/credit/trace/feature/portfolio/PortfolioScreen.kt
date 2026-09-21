@@ -56,8 +56,8 @@ import credit.trace.feature.glyph
 import credit.trace.feature.money
 import credit.trace.feature.now
 import credit.trace.feature.percent
-import credit.trace.feature.shortDate
 import credit.trace.feature.remainingLabel
+import credit.trace.feature.shortDate
 import credit.trace.feature.signed
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
@@ -177,7 +177,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 TcStatChip(
                     stringResource(Res.string.portfolio_rep_score),
                     state.reputation.score.toString(),
-                    sub = state.reputation.tier.label,
+                    sub = state.reputation.tier.protocolName,
                 )
                 TcStatChip(
                     stringResource(Res.string.label_credit_used),
@@ -215,7 +215,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 TcStatChip(
                     stringResource(Res.string.portfolio_next_limit_up),
                     stringResource(Res.string.portfolio_days_short, state.credit.limitIncreaseDays),
-                    sub = stringResource(Res.string.portfolio_tier_lockup, state.reputation.tier.label),
+                    sub = stringResource(Res.string.portfolio_tier_lockup, state.reputation.tier.protocolName),
                 )
             }
 
@@ -423,7 +423,8 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                             Text(
                                 stringResource(
                                     Res.string.portfolio_to_tier,
-                                    state.reputation.tier.next?.label ?: stringResource(Res.string.reputation_the_top),
+                                    state.reputation.tier.next?.protocolName
+                                        ?: stringResource(Res.string.reputation_the_top),
                                 ),
                                 style = Tc.type.caption,
                                 color = Tc.colors.inkSecondary,

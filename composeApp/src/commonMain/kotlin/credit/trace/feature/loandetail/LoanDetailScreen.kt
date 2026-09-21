@@ -283,13 +283,13 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     val tier = state.reputation.tier
                     Text(
-                        stringResource(Res.string.reputation_tier_floor, tier.label, tier.range.first),
+                        stringResource(Res.string.reputation_tier_floor, tier.protocolName, tier.range.first),
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
                     tier.next?.let {
                         Text(
-                            stringResource(Res.string.reputation_tier_floor, it.label, it.range.first),
+                            stringResource(Res.string.reputation_tier_floor, it.protocolName, it.range.first),
                             style = Tc.type.numericMicro,
                             color = Tc.colors.inkTertiary,
                         )

@@ -28,7 +28,7 @@ fun ProtocolStatsDto.toDomain(config: PoolConfigDto?, distribution: ScoreDistrib
 /** /analytics/score-distribution already groups by tier name. */
 fun ScoreDistributionDto?.toTierCounts(): Map<Tier, Int> {
     val byName = this?.tiers.orEmpty()
-    return Tier.entries.associateWith { byName[it.label] ?: byName[it.name] ?: 0 }
+    return Tier.entries.associateWith { byName[it.protocolName] ?: byName[it.name] ?: 0 }
 }
 
 fun AtRiskDto.toDomain() = AtRiskPosition(
@@ -64,7 +64,7 @@ fun List<DailyVolumeDto>.toBars(): List<VolumeBar> {
 }
 
 fun PoolConfigDto.toTierTerms(): List<TierTerms> = Tier.entries.mapNotNull { tier ->
-    tiers[tier.label]?.let {
+    tiers[tier.protocolName]?.let {
         TierTerms(tier, Usdc.ofUnits(it.creditLimitUsdc.toString()), it.interestRateBps)
     }
 }

@@ -169,7 +169,7 @@ fun HomeContent(
                         stringResource(Res.string.home_average_score),
                         state.stats.averageScore.toString(),
                         Modifier.weight(1f),
-                        stringResource(Res.string.home_tier_sub, Tier.of(state.stats.averageScore).label),
+                        stringResource(Res.string.home_tier_sub, Tier.of(state.stats.averageScore).protocolName),
                         deltaTone = TcTone.NEUTRAL,
                     )
                 }
@@ -291,7 +291,7 @@ fun HomeContent(
                             TcIconRow(
                                 title = item.headline(),
                                 subtitle = listOfNotNull(
-                                    item.tier?.label,
+                                    item.tier?.protocolName,
                                     item.counterparty?.short(),
                                 ).joinToString(" · "),
                                 icon = item.kind.glyph(),
@@ -331,7 +331,7 @@ fun HomeContent(
                                     ) {
                                         Box(Modifier.size(6.dp).clip(CircleShape).background(Tc.colors.tier(tier).dot))
                                         Text(
-                                            tier.label,
+                                            tier.protocolName,
                                             style = Tc.type.caption,
                                             color = Tc.colors.ink,
                                             modifier = Modifier.weight(1f),

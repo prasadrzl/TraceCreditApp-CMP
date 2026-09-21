@@ -124,7 +124,7 @@ fun BorrowContent(
                             color = Tc.colors.brand,
                         )
                         Text(
-                            stringResource(Res.string.borrow_tier_rate, state.credit.tier.label),
+                            stringResource(Res.string.borrow_tier_rate, state.credit.tier.protocolName),
                             style = Tc.type.micro,
                             color = Tc.colors.inkTertiary,
                         )
@@ -251,7 +251,7 @@ fun BorrowContent(
                                 stringResource(
                                     Res.string.borrow_next_tier_note,
                                     state.reputation.pointsToNextTier,
-                                    it.label,
+                                    it.protocolName,
                                 )
                             } ?: stringResource(Res.string.borrow_top_tier_note),
                             style = Tc.type.caption,
@@ -311,7 +311,7 @@ private fun TierRow(tier: Tier, currentTier: Tier) {
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Tc.colors.tier(tier).dot))
         Text(
-            tier.label,
+            tier.protocolName,
             style = if (current) {
                 Tc.type.body.copy(
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
