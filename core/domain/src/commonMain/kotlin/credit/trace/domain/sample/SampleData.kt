@@ -362,9 +362,9 @@ object SampleData {
         writtenOff = Usdc.ofUnits("214300"),
         last24h = 3,
         recoverySplit = listOf(
-            "Pool reimbursement" to 82,
-            "Reserve top-up" to 12,
-            "Keeper incentive" to 6,
+            RecoveryShare(RecoveryDestination.POOL, 82),
+            RecoveryShare(RecoveryDestination.RESERVE, 12),
+            RecoveryShare(RecoveryDestination.KEEPER, 6),
         ),
     )
 

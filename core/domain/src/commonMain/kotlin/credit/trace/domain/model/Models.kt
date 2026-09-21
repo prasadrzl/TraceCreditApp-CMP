@@ -12,13 +12,21 @@ import kotlin.time.Instant
  * credit limits and interest rates — and only *happens* to have colours. The design module maps
  * a tier to colours; it does not own what a tier is.
  */
-enum class Tier(val label: String, val range: IntRange) {
+enum class Tier(val protocolName: String, val range: IntRange) {
     BRONZE("Bronze", 0..200),
     SILVER("Silver", 201..400),
     GOLD("Gold", 401..600),
     PLATINUM("Platinum", 601..800),
     DIAMOND("Diamond", 801..1000),
     ;
+
+    /**
+     * [protocolName] is the wire format, not display copy.
+     *
+     * The API groups by these names and `/pool/config` keys its tier table by them, so they are
+     * part of the contract and must not be translated. Screens show them as proper nouns, the way
+     * a token symbol is shown — that is a deliberate choice, not an un-extracted string.
+     */
 
     val next: Tier? get() = entries.getOrNull(ordinal + 1)
 
@@ -137,7 +145,9 @@ data class SbtToken(
     val stake: Usdc,
     val minted: Boolean = tokenId != null || mintedAt != null,
     val frozen: Boolean = false,
-    val guardianSet: String = "3-of-5 multisig",
+    /** Signatures needed to act, out of the guardians who can sign. */
+    val guardianThreshold: Int = 3,
+    val guardianCount: Int = 5,
     val unlockDelayDays: Int = 30,
 )
 
@@ -333,8 +343,13 @@ data class LiquidationStats(
     val writtenOff: Usdc,
     val last24h: Int,
     /** Where recovered value goes, in percent — pool, reserve, keeper. */
-    val recoverySplit: List<Pair<String, Int>>,
+    val recoverySplit: List<RecoveryShare>,
 )
+
+/** Where recovered value goes. The destinations are a protocol rule; their wording is not. */
+enum class RecoveryDestination { POOL, RESERVE, KEEPER }
+
+data class RecoveryShare(val destination: RecoveryDestination, val percent: Int)
 
 /** A day of borrow/repay volume. Values are 0f..1f against the busiest day. */
 data class VolumeBar(val date: Instant, val borrow: Float, val repay: Float)

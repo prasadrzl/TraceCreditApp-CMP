@@ -24,8 +24,8 @@ fun LiquidationStatsDto.toDomain() = LiquidationStats(
     last24h = last24hCount,
     // A protocol constant; the stats endpoint doesn't report it.
     recoverySplit = listOf(
-        "Pool reimbursement" to 82,
-        "Reserve top-up" to 12,
-        "Keeper incentive" to 6,
+        RecoveryShare(RecoveryDestination.POOL, 82),
+        RecoveryShare(RecoveryDestination.RESERVE, 12),
+        RecoveryShare(RecoveryDestination.KEEPER, 6),
     ),
 )

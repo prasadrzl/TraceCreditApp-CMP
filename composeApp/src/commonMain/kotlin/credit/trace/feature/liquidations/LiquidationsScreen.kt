@@ -16,12 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.TxHash
 import credit.trace.design.*
+import credit.trace.domain.model.RecoveryDestination
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
-import credit.trace.feature.compact
-import credit.trace.feature.round
 import credit.trace.feature.bpsPercent
+import credit.trace.feature.compact
 import credit.trace.feature.percent
+import credit.trace.feature.round
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.whole
@@ -221,19 +222,24 @@ fun LiquidationsContent(
                 TcCardHeader(stringResource(Res.string.liquidations_where_funds_go))
                 TcGap(13.dp)
                 TcStackedBar(
-                    state.stats.recoverySplit.mapIndexed { i, (_, pct) ->
-                        pct.toFloat() to splitTones[i % splitTones.size].toneColors().first
+                    state.stats.recoverySplit.mapIndexed { i, share ->
+                        share.percent.toFloat() to splitTones[i % splitTones.size].toneColors().first
                     },
                 )
                 TcGap(13.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    state.stats.recoverySplit.forEachIndexed { i, (label, pct) ->
+                    state.stats.recoverySplit.forEachIndexed { i, share ->
                         val tone = splitTones[i % splitTones.size]
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(tone.toneColors().first))
-                            Text(label, style = Tc.type.caption, color = Tc.colors.ink, modifier = Modifier.weight(1f))
                             Text(
-                                pct.percent(),
+                                share.destination.label(),
+                                style = Tc.type.caption,
+                                color = Tc.colors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                share.percent.percent(),
                                 style = Tc.type.numericCaption,
                                 color = Tc.colors.ink,
                             )
@@ -253,3 +259,11 @@ fun LiquidationsContent(
  */
 private val splitTones = listOf(TcTone.SUCCESS, TcTone.BRAND, TcTone.WARNING)
 
+@Composable
+private fun RecoveryDestination.label(): String = stringResource(
+    when (this) {
+        RecoveryDestination.POOL -> Res.string.liquidations_bucket_pool
+        RecoveryDestination.RESERVE -> Res.string.liquidations_bucket_reserve
+        RecoveryDestination.KEEPER -> Res.string.liquidations_bucket_keeper
+    },
+)

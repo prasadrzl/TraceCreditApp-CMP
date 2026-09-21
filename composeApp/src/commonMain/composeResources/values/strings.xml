@@ -209,6 +209,9 @@
     <string name="lend_your_position_caps">YOUR LP POSITION</string>
     <string name="lend_your_shares">Your shares</string>
     <string name="liquidations_bad_debt_absorbed">Bad debt absorbed</string>
+    <string name="liquidations_bucket_keeper">Keeper incentive</string>
+    <string name="liquidations_bucket_pool">Pool reimbursement</string>
+    <string name="liquidations_bucket_reserve">Reserve top-up</string>
     <string name="liquidations_coverage">%1$s×</string>
     <string name="liquidations_coverage_ratio">Coverage ratio</string>
     <string name="liquidations_executed_today">Executed today</string>
@@ -418,6 +421,7 @@
     <string name="reputation_defaults">Defaults</string>
     <string name="reputation_frozen">Frozen</string>
     <string name="reputation_gain_curve">log₂ gain curve</string>
+    <string name="reputation_guardian_multisig">%1$d-of-%2$d multisig</string>
     <string name="reputation_guardian_set">Guardian set</string>
     <string name="reputation_in_days">In %1$d days</string>
     <string name="reputation_last_activity">Last activity</string>
