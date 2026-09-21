@@ -162,7 +162,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         TcCardHeader(
             stringResource(
                 Res.string.reputation_progress_to,
-                state.reputation.tier.next?.label ?: stringResource(Res.string.reputation_the_top),
+                state.reputation.tier.next?.protocolName ?: stringResource(Res.string.reputation_the_top),
             ),
         ) {
             Text(
@@ -178,7 +178,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             val tier = state.reputation.tier
             Text(
-                stringResource(Res.string.reputation_tier_floor, tier.label, tier.range.first),
+                stringResource(Res.string.reputation_tier_floor, tier.protocolName, tier.range.first),
                 style = Tc.type.numericMicro,
                 color = Tc.colors.inkTertiary,
             )
@@ -189,7 +189,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
             )
             tier.next?.let {
                 Text(
-                    stringResource(Res.string.reputation_tier_floor, it.label, it.range.first),
+                    stringResource(Res.string.reputation_tier_floor, it.protocolName, it.range.first),
                     style = Tc.type.numericMicro,
                     color = Tc.colors.inkTertiary,
                 )
@@ -340,7 +340,14 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 style = Tc.type.microLabel,
                 color = Tc.colors.brand,
             )
-            TcKeyValueRow(stringResource(Res.string.reputation_guardian_set), state.reputation.sbt.guardianSet)
+            TcKeyValueRow(
+                stringResource(Res.string.reputation_guardian_set),
+                stringResource(
+                    Res.string.reputation_guardian_multisig,
+                    state.reputation.sbt.guardianThreshold,
+                    state.reputation.sbt.guardianCount,
+                ),
+            )
             TcKeyValueRow(
                 stringResource(Res.string.reputation_stake_vault),
                 stringResource(Res.string.reputation_usdc_locked, state.reputation.sbt.stake.whole()),
@@ -368,13 +375,13 @@ private fun TierPip(tier: Tier, currentTier: Tier, modifier: Modifier = Modifier
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                if (passed) "✓" else tier.label.take(1),
+                if (passed) "✓" else tier.protocolName.take(1),
                 style = Tc.type.chip,
                 color = if (passed || current) Tc.colors.card else Tc.colors.tier(tier).onSubtle,
             )
         }
         Text(
-            tier.label,
+            tier.protocolName,
             style = Tc.type.micro.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium),
             color = if (current) Tc.colors.tier(tier).onSubtle else Tc.colors.ink,
             textAlign = TextAlign.Center,
