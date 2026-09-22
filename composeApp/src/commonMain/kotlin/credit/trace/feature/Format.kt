@@ -18,15 +18,28 @@ import org.jetbrains.compose.resources.stringResource
  */
 private const val UNITS = 1_000_000.0
 
+/**
+ * Number conventions, stated once.
+ *
+ * Deliberately *not* locale-derived. TraceCredit quotes one asset — USDC — and a stablecoin reads
+ * as "$12,420.00" to every audience the way a ticker symbol does; switching the separator by
+ * device locale would make the same balance look like a different number depending on the phone.
+ * They live here as constants so the decision is one edit away if that judgement ever changes.
+ */
+private const val CURRENCY = "$"
+private const val MINUS = "\u2212"
+private const val GROUP = ","
+private const val DECIMAL = "."
+
 fun Usdc.toDollars(): Double = raw.doubleValue(false) / UNITS
 
 /** "$12.42M", "$2.4k", "$505.75" — the compact form used in stat tiles. */
 fun Usdc.compact(): String {
     val v = toDollars()
     return when {
-        v >= 1_000_000 -> "$" + trim(v / 1_000_000, 2) + "M"
-        v >= 1_000 -> "$" + group(v.toLong())
-        else -> "$" + trim(v, 2)
+        v >= 1_000_000 -> CURRENCY + trim(v / 1_000_000, 2) + "M"
+        v >= 1_000 -> CURRENCY + group(v.toLong())
+        else -> CURRENCY + trim(v, 2)
     }
 }
 
@@ -37,7 +50,7 @@ fun Usdc.money(): String {
     val abs = if (negative) -v else v
     val whole = abs.toLong()
     val cents = ((abs - whole) * 100 + 0.5).toLong().coerceIn(0, 99)
-    return (if (negative) "−$" else "$") + group(whole) + "." + cents.toString().padStart(2, '0')
+    return sign(negative) + group(whole) + DECIMAL + cents.toString().padStart(2, '0')
 }
 
 /** "$2,400" — whole dollars, for principals that never carry cents. */
@@ -45,7 +58,7 @@ fun Usdc.whole(): String {
     val v = toDollars()
     val negative = v < 0
     val abs = if (negative) -v else v
-    return (if (negative) "−$" else "$") + group(abs.toLong())
+    return sign(negative) + group(abs.toLong())
 }
 
 /** Basis points as a percentage: 1400 → "14.0%". */
@@ -63,7 +76,7 @@ fun Int.percent(): String = "$this%"
 fun Double.round(decimals: Int = 1): String = trim(this, decimals)
 
 /** "$1.0417" — USDC per LP share, four decimals. */
-fun Double.sharePrice(): String = "$" + trim(this, 4)
+fun Double.sharePrice(): String = CURRENCY + trim(this, 4)
 
 /** "+22", "−50" — a signed delta without a unit. */
 fun Int.signed(): String = (if (this >= 0) "+" else "−") + kotlin.math.abs(this)
@@ -77,10 +90,12 @@ fun money(value: Double): String {
     val abs = if (negative) -value else value
     val whole = abs.toLong()
     val cents = ((abs - whole) * 100 + 0.5).toLong().coerceIn(0, 99)
-    return (if (negative) "\u2212$" else "$") + group(whole) + "." + cents.toString().padStart(2, '0')
+    return sign(negative) + group(whole) + DECIMAL + cents.toString().padStart(2, '0')
 }
 
-private fun group(value: Long): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
+private fun sign(negative: Boolean) = (if (negative) MINUS else "") + CURRENCY
+
+private fun group(value: Long): String = value.toString().reversed().chunked(3).joinToString(GROUP).reversed()
 
 private fun trim(value: Double, decimals: Int): String {
     var factor = 1L
@@ -88,7 +103,7 @@ private fun trim(value: Double, decimals: Int): String {
     val scaled = (value * factor + 0.5).toLong()
     val whole = scaled / factor
     val frac = scaled % factor
-    return group(whole) + "." + frac.toString().padStart(decimals, '0')
+    return group(whole) + DECIMAL + frac.toString().padStart(decimals, '0')
 }
 
 /** Unformatted units ("2120.50") — what an editable amount field can round-trip. */
@@ -96,7 +111,7 @@ fun Usdc.toPlainUnits(): String {
     val v = toDollars()
     val whole = v.toLong()
     val cents = ((v - whole) * 100 + 0.5).toLong().coerceIn(0, 99)
-    return if (cents == 0L) whole.toString() else "$whole." + cents.toString().padStart(2, '0')
+    return if (cents == 0L) whole.toString() else whole.toString() + DECIMAL + cents.toString().padStart(2, '0')
 }
 
 /**
