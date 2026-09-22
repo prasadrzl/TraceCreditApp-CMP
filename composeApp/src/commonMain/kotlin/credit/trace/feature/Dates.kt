@@ -15,20 +15,26 @@ import kotlin.time.Instant
  * Instant → display string. The domain carries points in time; only the screen decides whether
  * one reads as "2d ago", "Sep 9" or "5d left".
  */
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+private val MONTHS = listOf(
+    Res.string.month_jan, Res.string.month_feb, Res.string.month_mar, Res.string.month_apr,
+    Res.string.month_may, Res.string.month_jun, Res.string.month_jul, Res.string.month_aug,
+    Res.string.month_sep, Res.string.month_oct, Res.string.month_nov, Res.string.month_dec,
+)
 
 fun now(): Instant = Clock.System.now()
 
-/** "Sep 9" */
+/** "Sep 9" — the template carries the order, so a locale can put the day first. */
+@Composable
 fun Instant.shortDate(): String {
     val local = toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${MONTHS[local.month.ordinal]} ${local.day}"
+    return stringResource(Res.string.date_short, stringResource(MONTHS[local.month.ordinal]), local.day)
 }
 
 /** "Sep 9, 2026" */
+@Composable
 fun Instant.longDate(): String {
     val local = toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${MONTHS[local.month.ordinal]} ${local.day}, ${local.year}"
+    return stringResource(Res.string.date_long, stringResource(MONTHS[local.month.ordinal]), local.day, local.year)
 }
 
 /** "just now", "3m ago", "2h ago", "5d ago" */
