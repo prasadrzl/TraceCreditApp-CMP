@@ -227,7 +227,6 @@ private fun StakeAndMint() {
     TcCard {
         TcInsetPanel {
             TcKeyValueRow(stringResource(Res.string.onboarding_stake_amount), "50.00 USDC")
-            TcKeyValueRow(stringResource(Res.string.onboarding_wallet_balance), WALLET_BALANCE)
             TcKeyValueRow(stringResource(Res.string.label_unlock_delay), "30 days")
             TcKeyValueRow(stringResource(Res.string.onboarding_starting_tier), "", trailing = {
                 TcTierChip(Tier.BRONZE, compact = true)
@@ -323,10 +322,6 @@ private val successNextSteps = listOf(
     Res.string.onboarding_next_track,
 )
 
-/**
- * Placeholder until the wallet bridge reports a real balance.
- *
- * Onboarding runs before any repository has a wallet to query, so this is the one figure in the
- * app that legitimately has no source yet.
- */
-private const val WALLET_BALANCE = "3,847.21 USDC"
+// The wallet balance row is deliberately absent: onboarding runs before any repository has a
+// wallet to query, and a stake screen that quotes a balance the app cannot read is worse than one
+// that does not mention it. It returns with the wallet bridge.

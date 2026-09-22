@@ -362,7 +362,6 @@
     <string name="onboarding_success_title">Your SBT is live</string>
     <string name="onboarding_success_token_id">Token ID #1,205</string>
     <string name="onboarding_waiting_for">Waiting for %1$s…</string>
-    <string name="onboarding_wallet_balance">Wallet balance</string>
     <string name="points_count">%1$d pts</string>
     <string name="points_signed">%1$s pts</string>
     <string name="portfolio_30d_change">30d change %1$s</string>
