@@ -121,6 +121,7 @@ tasks.withType<org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask>().config
 }
 
 compose.resources {
+    publicResClass = true
     packageOfResClass = "credit.trace.resources"
     generateResClass = always
 }

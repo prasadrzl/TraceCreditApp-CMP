@@ -5,6 +5,7 @@ import credit.trace.domain.model.Loan
 import credit.trace.resources.*
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.time.Clock
@@ -37,46 +38,60 @@ fun Instant.longDate(): String {
     return stringResource(Res.string.date_long, stringResource(MONTHS[local.month.ordinal]), local.day, local.year)
 }
 
+/**
+ * Which unit an elapsed duration reads in, and the figure to quote.
+ *
+ * Split from the rendering so the thresholds can be tested without a composition — the bug this
+ * shape prevents is an off-by-one at a boundary, which no screenshot would catch.
+ */
+internal fun Duration.agoPhrase(): Phrase = when {
+    inWholeSeconds < 45 -> Phrase(Res.string.time_just_now)
+    inWholeSeconds < 3_600 -> Phrase(Res.string.time_minutes_ago, inWholeMinutes)
+    inWholeSeconds < 86_400 -> Phrase(Res.string.time_hours_ago, inWholeHours)
+    else -> Phrase(Res.string.time_days_ago, inWholeDays)
+}
+
+/** A resource plus the numbers it interpolates. */
+internal data class Phrase(val resource: StringResource, val args: List<Long> = emptyList()) {
+    constructor(resource: StringResource, vararg args: Long) : this(resource, args.toList())
+}
+
+@Composable
+internal fun Phrase.resolve(): String =
+    if (args.isEmpty()) stringResource(resource) else stringResource(resource, *args.toTypedArray())
+
 /** "just now", "3m ago", "2h ago", "5d ago" */
 @Composable
-fun Instant.ago(now: Instant = now()): String {
-    val elapsed = now - this
-    val seconds = elapsed.inWholeSeconds
-    return when {
-        seconds < 45 -> stringResource(Res.string.time_just_now)
-        seconds < 3_600 -> stringResource(Res.string.time_minutes_ago, elapsed.inWholeMinutes)
-        seconds < 86_400 -> stringResource(Res.string.time_hours_ago, elapsed.inWholeHours)
-        else -> stringResource(Res.string.time_days_ago, elapsed.inWholeDays)
-    }
-}
+fun Instant.ago(now: Instant = now()): String = (now - this).agoPhrase().resolve()
 
 /** "18h 22m", "3d 4h" — for a reset or unlock still ahead. */
 @Composable
 fun Instant.untilLabel(now: Instant = now()): String = (this - now).hoursMinutes()
 
-@Composable
-fun Duration.hoursMinutes(): String {
-    if (this <= Duration.ZERO) return stringResource(Res.string.time_zero_minutes)
+internal fun Duration.hoursMinutesPhrase(): Phrase {
+    if (this <= Duration.ZERO) return Phrase(Res.string.time_zero_minutes)
     val days = inWholeDays
     val hours = inWholeHours % 24
     val minutes = inWholeMinutes % 60
     return when {
-        days > 0 -> stringResource(Res.string.time_days_hours, days, hours)
-        hours > 0 -> stringResource(Res.string.time_hours_minutes, hours, minutes)
-        else -> stringResource(Res.string.time_minutes, minutes)
+        days > 0 -> Phrase(Res.string.time_days_hours, days, hours)
+        hours > 0 -> Phrase(Res.string.time_hours_minutes, hours, minutes)
+        else -> Phrase(Res.string.time_minutes, minutes)
     }
+}
+
+@Composable
+fun Duration.hoursMinutes(): String = hoursMinutesPhrase().resolve()
+
+internal fun Duration.countdownPhrase(): Phrase = when {
+    inWholeDays > 0 -> Phrase(Res.string.loan_days_left, inWholeDays)
+    inWholeDays == 0L -> Phrase(Res.string.loan_due_today)
+    else -> Phrase(Res.string.loan_days_overdue, abs(inWholeDays))
 }
 
 /** "5d left", "due today", "3d overdue" — never negative days. */
 @Composable
-fun Duration.countdown(): String {
-    val days = inWholeDays
-    return when {
-        days > 0 -> stringResource(Res.string.loan_days_left, days)
-        days == 0L -> stringResource(Res.string.loan_due_today)
-        else -> stringResource(Res.string.loan_days_overdue, abs(days))
-    }
-}
+fun Duration.countdown(): String = countdownPhrase().resolve()
 
 @Composable
 fun Loan.remainingLabel(now: Instant = now()): String =
