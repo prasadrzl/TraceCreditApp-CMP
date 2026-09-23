@@ -24,8 +24,10 @@ kover {
     reports {
         filters {
             excludes {
-                // Generated and framework glue, not logic.
+                // Generated and framework glue, not logic. The compose-resources accessors are
+                // one generated line per string, so counting them buries the code that has logic.
                 classes("*.BuildConfig", "*ComposableSingletons*", "*_Factory", "*.di.*")
+                packages("credit.trace.resources", "credit.trace.design.resources")
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }
