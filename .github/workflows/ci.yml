@@ -41,7 +41,7 @@ jobs:
 
       - name: Coverage report
         if: always()
-        run: ./gradlew koverXmlReport koverHtmlReport --stacktrace
+        run: ./gradlew koverXmlReport koverHtmlReport koverVerify --stacktrace
 
       - name: Upload test reports
         if: always()
@@ -60,13 +60,17 @@ jobs:
           name: coverage-report
           path: build/reports/kover/
 
+      # Skipped rather than warned about when the secret is absent: a step that always logs an
+      # error nobody can act on trains people to ignore the log.
       - name: Upload coverage to Codecov
-        if: always()
+        if: always() && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         uses: codecov/codecov-action@v4
         with:
           files: build/reports/kover/report.xml
           token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
+          fail_ci_if_error: true
 
   ios:
     name: iOS compile
