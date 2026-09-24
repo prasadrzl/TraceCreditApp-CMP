@@ -11,14 +11,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
  * Contract check: runs every repository against a Nest API on localhost:3001.
+ *
+ * Opt in with `TRACECREDIT_LIVE_API=1 ./gradlew :core:data:testDebugUnitTest`. Without it these
+ * return before opening a socket, so a machine with no API neither fails nor hangs.
  */
-@Ignore
 class LiveApiTest {
 
     private val config = ApiConfig(
@@ -37,6 +38,10 @@ class LiveApiTest {
     // Dispatchers.Default, not runTest's scheduler: virtual time would trip every network timeout.
     private fun live(name: String, body: suspend () -> Unit) = runTest {
         withContext(Dispatchers.Default) {
+            if (!liveApiEnabled()) {
+                println("skipping $name — set TRACECREDIT_LIVE_API=1 to run the live contract checks")
+                return@withContext
+            }
             if (!apiReachable()) {
                 println("skipping $name — no API on 127.0.0.1:3001")
                 return@withContext
