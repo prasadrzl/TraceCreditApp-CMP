@@ -31,5 +31,13 @@ kover {
                 annotatedBy("androidx.compose.runtime.Composable")
             }
         }
+
+        // A floor, not a target. It exists so coverage cannot quietly rot; raise it when a batch
+        // of tests lands rather than leaving headroom for the next change to spend.
+        verify {
+            rule {
+                minBound(36)
+            }
+        }
     }
 }
