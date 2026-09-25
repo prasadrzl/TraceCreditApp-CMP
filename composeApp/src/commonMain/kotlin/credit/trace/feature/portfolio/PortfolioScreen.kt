@@ -46,6 +46,7 @@ import credit.trace.design.TcTapTarget
 import credit.trace.design.TcTierChip
 import credit.trace.design.TcTone
 import credit.trace.design.toneColors
+import credit.trace.domain.model.Loan
 import credit.trace.feature.TcLoanRow
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
@@ -75,6 +76,7 @@ import credit.trace.ui.TcScreenBody
 import credit.trace.ui.TcTopBar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.abs
 
 /**
  * Portfolio — the user's complete position.
@@ -224,11 +226,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
             state.urgentLoan?.let { loan ->
                 TcAlertBanner(
                     title = stringResource(Res.string.portfolio_grace_title, loan.id),
-                    body = stringResource(
-                        Res.string.portfolio_grace_body,
-                        loan.remainingLabel(),
-                        loan.outstanding.money(),
-                    ),
+                    body = loan.graceBody(),
                     tone = TcTone.WARNING,
                     action = {
                         PillButton(stringResource(Res.string.portfolio_repay_now), TcTone.WARNING, filled = true) {
@@ -573,5 +571,21 @@ private fun PillButton(label: String, tone: TcTone, filled: Boolean, onClick: ()
             style = Tc.type.caption.copy(fontWeight = FontWeight.SemiBold),
             color = if (filled) Tc.colors.card else fg,
         )
+    }
+}
+
+/**
+ * The grace banner's body.
+ *
+ * Built from the day count rather than the countdown label: that label is a complete phrase
+ * ("due today", "3d overdue"), so dropping it into "Expires in …" produced "Expires in due today".
+ */
+@Composable
+private fun Loan.graceBody(): String {
+    val days = remaining(now())?.inWholeDays
+    return when {
+        days == null || days == 0L -> stringResource(Res.string.portfolio_grace_body_today, outstanding.money())
+        days > 0 -> stringResource(Res.string.portfolio_grace_body_in, days, outstanding.money())
+        else -> stringResource(Res.string.portfolio_grace_body_overdue, abs(days), outstanding.money())
     }
 }

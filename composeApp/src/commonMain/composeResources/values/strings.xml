@@ -375,7 +375,9 @@
     <string name="portfolio_defaults_repaid">%1$d defaults · %2$d repaid</string>
     <string name="portfolio_deposit_more">Deposit more</string>
     <string name="portfolio_est_per_day">est. %1$s / day</string>
-    <string name="portfolio_grace_body">Expires in %1$s. Repay %2$s to avoid −200 pts and a 12-month credit freeze.</string>
+    <string name="portfolio_grace_body_in">Expires in %1$dd. Repay %2$s to avoid −200 pts and a 12-month credit freeze.</string>
+    <string name="portfolio_grace_body_overdue">Expired %1$dd ago. Repay %2$s to avoid −200 pts and a 12-month credit freeze.</string>
+    <string name="portfolio_grace_body_today">Expires today. Repay %1$s to avoid −200 pts and a 12-month credit freeze.</string>
     <string name="portfolio_grace_remaining">Grace · %1$s</string>
     <string name="portfolio_grace_title">Loan %1$s is in grace period.</string>
     <string name="portfolio_health">Health</string>
