@@ -34,20 +34,15 @@ internal class PendingWalletConnector(@Suppress("unused") private val config: Wa
     private val _state = MutableStateFlow<WalletState>(WalletState.Disconnected)
     override val state: StateFlow<WalletState> = _state.asStateFlow()
 
-    override suspend fun connect(): Result<WalletSession> = Result.failure(NotWiredYet("connect"))
+    override suspend fun connect(): Result<WalletSession> = notConfigured()
 
-    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> =
-        Result.failure(NotWiredYet("sendTransaction"))
+    override suspend fun sendTransaction(request: TxRequest): Result<TxHash> = notConfigured()
 
-    override suspend fun switchChain(chainId: Long): Result<Unit> = Result.failure(NotWiredYet("switchChain"))
+    override suspend fun switchChain(chainId: Long): Result<Unit> = notConfigured()
+
+    private fun <T> notConfigured(): Result<T> = Result.failure(WalletException(WalletError.NotConfigured))
 
     override suspend fun disconnect() {
         _state.value = WalletState.Disconnected
     }
 }
-
-internal class NotWiredYet(operation: String) :
-    IllegalStateException(
-        "Cannot $operation: no Reown Cloud project id is configured. " +
-            "Set WALLETCONNECT_PROJECT_ID to enable the wallet.",
-    )

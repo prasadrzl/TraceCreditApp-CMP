@@ -129,6 +129,7 @@ private fun String?.toWalletError(): WalletError {
     val raw = this ?: return WalletError.Unknown("unknown")
     val lower = raw.lowercase()
     return when {
+        "not wired" in lower || "project id" in lower -> WalletError.NotConfigured
         "reject" in lower || "cancel" in lower || "denied" in lower -> WalletError.UserRejected
         "no wallet" in lower || "not installed" in lower -> WalletError.NoWalletInstalled
         "expired" in lower || "no session" in lower -> WalletError.SessionExpired

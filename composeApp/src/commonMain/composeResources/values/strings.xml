@@ -564,6 +564,7 @@
     <string name="unit_shares">shares</string>
     <string name="usdc_amount">%1$s USDC</string>
     <string name="wallet_error_gas">Insufficient gas. Your wallet needs a small amount of ETH on Base to pay for the transaction.</string>
+    <string name="wallet_error_not_configured">Wallet connections are not enabled in this build. Browsing and balances work; borrowing and lending need a wallet.</string>
     <string name="wallet_error_not_installed">No compatible wallet found. Install MetaMask, Rainbow, or Coinbase Wallet to continue.</string>
     <string name="wallet_error_rejected">You cancelled the request in your wallet.</string>
     <string name="wallet_error_reverted">The network rejected the transaction. Nothing was charged.</string>

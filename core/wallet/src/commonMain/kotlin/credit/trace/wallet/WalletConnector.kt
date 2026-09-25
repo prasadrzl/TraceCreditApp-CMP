@@ -59,6 +59,14 @@ data class WalletSession(
 
 /** Failure cases. The UI decides how each reads; nothing here is copy. */
 sealed interface WalletError {
+    /**
+     * No Reown Cloud project id is configured, so no wallet SDK could be started.
+     *
+     * A build-time gap rather than anything the user did, but it reaches them through the same
+     * sheet as every other failure — so it gets a case, and the UI gets to phrase it.
+     */
+    data object NotConfigured : WalletError
+
     data object UserRejected : WalletError
     data object NoWalletInstalled : WalletError
     data object SessionExpired : WalletError

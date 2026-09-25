@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Plain language, never a raw revert string — the reason has to say what to do next. */
 @Composable
 fun WalletError.readable(): String = when (this) {
+    WalletError.NotConfigured -> stringResource(Res.string.wallet_error_not_configured)
     WalletError.UserRejected -> stringResource(Res.string.wallet_error_rejected)
     WalletError.NoWalletInstalled -> stringResource(Res.string.wallet_error_not_installed)
     WalletError.SessionExpired -> stringResource(Res.string.wallet_error_session_expired)
