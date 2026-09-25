@@ -94,13 +94,20 @@ Reads come from the Nest API, which already does chain reading server-side. Dire
 
 ## Known gaps
 
-- **The iOS app has never been compiled.** All iOS targets *compile* as Kotlin, but linking the
-  framework needs the iOS SDK, which ships only with full Xcode — Command Line Tools carries just
-  the macOS SDKs. So `iosApp.xcodeproj` has never been opened and no Swift file here has been
-  built. Install Xcode, run `sudo xcode-select -s /Applications/Xcode.app`, then work through
-  [iosApp/README.md](iosApp/README.md), which lists the Swift signatures to verify first.
-- **Reown AppKit is not wired.** `PendingWalletConnector` fails loudly on any write path; read-only
-  screens work without it. Lands in Phase 5.
+- **Reown AppKit is not wired, so nothing can be signed.** Every read-only screen runs against the
+  live API on both platforms; borrow, lend, repay and withdraw reach the wallet layer and stop
+  with `WalletError.NotConfigured`, which the transaction sheet phrases for the user rather than
+  leaking a developer message. Enabling it takes three steps, none of which can be done from this
+  repo alone:
+
+  1. Create a project at [Reown Cloud](https://cloud.reown.com) and copy the project id.
+  2. Android — add `WALLETCONNECT_PROJECT_ID=<id>` to `local.properties`. `ReownWalletConnector`
+     is already written; with an id present `WalletConnectorFactory` returns it instead of the
+     pending stub.
+  3. iOS — set `REOWN_PROJECT_ID` in `iosApp/Configuration/Config.xcconfig` (it is already
+     surfaced through `Info.plist`), then add the `reown-swift` package in Xcode and replace the
+     `notWired` calls in `ReownWalletBridge.swift`. That file's header carries the call-by-call
+     mapping.
 - **Geist fonts are not bundled.** `TcTypography` falls back to system sans/monospace. Drop
   `Geist-*.ttf` and `GeistMono-*.ttf` (SIL OFL) into
   `core/design/src/commonMain/composeResources/font/` and point `uiFamily`/`monoFamily` at them.
