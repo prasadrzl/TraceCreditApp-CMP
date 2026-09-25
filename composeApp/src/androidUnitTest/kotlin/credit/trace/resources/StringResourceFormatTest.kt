@@ -50,6 +50,25 @@ class StringResourceFormatTest {
         assertTrue(broken.isEmpty(), "non-contiguous placeholders: ${broken.keys}")
     }
 
+    @Test
+    fun every_declared_string_is_referenced_and_every_reference_is_declared() {
+        val pattern = Regex("Res\\.string\\.(\\w+)")
+        val referenced = File("src").walkTopDown()
+            .filter { it.extension == "kt" && !it.path.contains("/build/") }
+            .flatMap { pattern.findAll(it.readText()) }
+            .map { it.groupValues[1] }
+            .toSet()
+
+        assertTrue(
+            (strings.keys - referenced).isEmpty(),
+            "declared but never shown: " + (strings.keys - referenced),
+        )
+        assertTrue(
+            (referenced - strings.keys).isEmpty(),
+            "referenced but never declared: " + (referenced - strings.keys),
+        )
+    }
+
     private fun String.unescapeXml() = replace("&lt;", "<").replace("&gt;", ">")
         .replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 }
