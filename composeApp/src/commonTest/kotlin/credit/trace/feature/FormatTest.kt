@@ -41,6 +41,21 @@ class FormatTest {
     }
 
     @Test
+    fun basis_points_honour_the_decimals_asked_for() {
+        assertEquals("4.76%", 476.bpsPercent(decimals = 2))
+        assertEquals("14.05%", 1405.bpsPercent(decimals = 2))
+        assertEquals("14.00%", 1400.bpsPercent(decimals = 2))
+        assertEquals("0.08%", 8.bpsPercent(decimals = 2), "a share under a tenth keeps its leading zero")
+    }
+
+    @Test
+    fun a_negative_amount_formats_as_a_number_not_as_wreckage() {
+        assertEquals("\u2212$5.50", Usdc.ofUnits("-5.50").compact())
+        assertEquals("\u22125.50", (-5.5).round(decimals = 2))
+        assertEquals("\u22120.08%", (-0.08).percent())
+    }
+
+    @Test
     fun a_signed_delta_uses_a_true_minus_not_a_hyphen() {
         assertEquals("+22", 22.signed())
         assertEquals("−50", (-50).signed())

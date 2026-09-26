@@ -36,11 +36,14 @@ fun Usdc.toDollars(): Double = raw.doubleValue(false) / UNITS
 /** "$12.42M", "$2.4k", "$505.75" — the compact form used in stat tiles. */
 fun Usdc.compact(): String {
     val v = toDollars()
-    return when {
-        v >= 1_000_000 -> CURRENCY + trim(v / 1_000_000, 2) + "M"
-        v >= 1_000 -> CURRENCY + group(v.toLong())
-        else -> CURRENCY + trim(v, 2)
+    val negative = v < 0
+    val abs = if (negative) -v else v
+    val body = when {
+        abs >= 1_000_000 -> CURRENCY + trim(abs / 1_000_000, 2) + "M"
+        abs >= 1_000 -> CURRENCY + group(abs.toLong())
+        else -> CURRENCY + trim(abs, 2)
     }
+    return if (negative) MINUS + body else body
 }
 
 /** "$2,423.04" — always two decimals, for figures the user acts on. */
@@ -61,11 +64,14 @@ fun Usdc.whole(): String {
     return sign(negative) + group(abs.toLong())
 }
 
-/** Basis points as a percentage: 1400 → "14.0%". */
-fun Int.bpsPercent(decimals: Int = 1): String {
-    val whole = this / 100
-    return if (decimals == 0) "$whole%" else "$whole." + ((this % 100) / 10) + "%"
-}
+/**
+ * Basis points as a percentage: 1400 → "14.0%", and 476 at two decimals → "4.76%".
+ *
+ * Basis points *are* hundredths of a percent, so two decimals is exact and anything shorter is a
+ * rounding choice — which is why this divides rather than slicing digits off the remainder.
+ */
+fun Int.bpsPercent(decimals: Int = 1): String =
+    if (decimals == 0) "${this / 100}%" else trim(this / 100.0, decimals) + "%"
 
 /** A plain percentage figure: 0.08 → "0.08%". The unit belongs to the number, not the sentence. */
 fun Double.percent(decimals: Int = 2): String = trim(this, decimals) + "%"
@@ -100,10 +106,13 @@ private fun group(value: Long): String = value.toString().reversed().chunked(3).
 private fun trim(value: Double, decimals: Int): String {
     var factor = 1L
     repeat(decimals) { factor *= 10 }
-    val scaled = (value * factor + 0.5).toLong()
-    val whole = scaled / factor
-    val frac = scaled % factor
-    return group(whole) + DECIMAL + frac.toString().padStart(decimals, '0')
+    // Rounded on the magnitude, then signed back: rounding a negative directly leaves the whole
+    // and fractional parts both negative, which prints as "-5.-49".
+    val negative = value < 0
+    val magnitude = if (negative) -value else value
+    val scaled = (magnitude * factor + 0.5).toLong()
+    val body = group(scaled / factor) + DECIMAL + (scaled % factor).toString().padStart(decimals, '0')
+    return if (negative) MINUS + body else body
 }
 
 /** Unformatted units ("2120.50") — what an editable amount field can round-trip. */
