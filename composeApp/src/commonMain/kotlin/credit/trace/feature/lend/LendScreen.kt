@@ -434,7 +434,9 @@ private fun poolShareAfter(state: LendUiState, amount: Double): String {
     val tvl = state.stats.tvl.toDollars() + amount
     if (tvl <= 0.0) return "—"
     val mine = state.position.value.toDollars() + amount
-    return ((mine / tvl) * 10_000).toInt().let { "${it / 100}.${it % 100}%" }
+    // Via bpsPercent so a share under a tenth of a percent keeps its leading zero — splitting the
+    // basis points by hand printed 8bps as "0.8%", overstating the depositor's share tenfold.
+    return ((mine / tvl) * 10_000).toInt().bpsPercent(decimals = 2)
 }
 
 /** Quick-amount chips and axis ticks: UI copy, so they sit with the screen, not in the domain. */
