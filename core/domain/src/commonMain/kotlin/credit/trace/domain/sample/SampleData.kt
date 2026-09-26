@@ -155,6 +155,7 @@ object SampleData {
         kinkBps = 7000,
         capBps = 9000,
         activeBorrowers = 1247,
+        totalBorrowers = 1893,
         averageScore = 687,
         borrowersByTier = mapOf(
             Tier.DIAMOND to 32,

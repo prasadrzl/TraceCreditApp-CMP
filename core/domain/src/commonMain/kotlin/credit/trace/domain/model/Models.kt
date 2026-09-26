@@ -207,6 +207,15 @@ data class PoolStats(
 ) {
     val utilisation: Float get() = utilisationBps / 10_000f
     val belowKink: Boolean get() = utilisationBps < kinkBps
+
+    /**
+     * Borrowers ever, never fewer than are borrowing right now.
+     *
+     * Some deployments omit `totalBorrowers`, and the raw field then defaults to zero — which the
+     * dashboard rendered as "1,247 of 0 total". A total below the active count is not a smaller
+     * number, it is a missing one.
+     */
+    val knownTotalBorrowers: Int get() = maxOf(totalBorrowers, activeBorrowers)
 }
 
 data class LpPosition(

@@ -162,7 +162,7 @@ fun HomeContent(
                         stringResource(Res.string.home_active_borrowers),
                         state.stats.activeBorrowers.toString(),
                         Modifier.weight(1f),
-                        stringResource(Res.string.home_of_total, state.stats.totalBorrowers),
+                        stringResource(Res.string.home_of_total, state.stats.knownTotalBorrowers),
                         deltaTone = TcTone.NEUTRAL,
                     )
                     TcStatTile(

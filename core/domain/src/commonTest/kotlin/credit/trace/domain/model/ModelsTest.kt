@@ -140,4 +140,16 @@ class ModelsTest {
         assertFalse(stats(7000).belowKink, "at the kink is not below it")
         assertEquals(0.66f, stats(6600).utilisation)
     }
+
+    @Test
+    fun a_total_borrower_count_below_the_active_one_is_missing_not_smaller() {
+        val stats = credit.trace.domain.model.PoolStats(
+            tvl = Usdc.ZERO, borrowed = Usdc.ZERO, available = Usdc.ZERO,
+            utilisationBps = 0, kinkBps = 7000, capBps = 9000,
+            activeBorrowers = 1247, totalBorrowers = 0,
+            averageScore = 687, borrowersByTier = emptyMap(),
+        )
+        assertEquals(1247, stats.knownTotalBorrowers, "an omitted total falls back to the active count")
+        assertEquals(1893, stats.copy(totalBorrowers = 1893).knownTotalBorrowers)
+    }
 }
