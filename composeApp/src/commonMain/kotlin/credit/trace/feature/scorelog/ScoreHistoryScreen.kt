@@ -108,14 +108,15 @@ fun ScoreHistoryContent(
             TcCard {
                 TcCardHeader(stringResource(Res.string.scorelog_trend)) {
                     TcSegmentedControl(
+                        // Two options, not three: the ViewModel fetches exactly 90 days, so an
+                        // "All" beside "90D" drew the same line and pretended to be a choice.
                         listOf(
                             stringResource(Res.string.range_30d),
                             stringResource(Res.string.range_90d),
-                            stringResource(Res.string.range_all),
                         ),
                         range,
                         { range = it },
-                        modifier = Modifier.width(160.dp),
+                        modifier = Modifier.width(120.dp),
                         compact = true,
                     )
                 }
