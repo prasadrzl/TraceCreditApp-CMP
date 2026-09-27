@@ -285,6 +285,7 @@
     <string name="markets_apr_vs_utilisation">APR vs utilisation</string>
     <string name="markets_average">average</string>
     <string name="markets_avg_score">Avg score</string>
+    <string name="markets_borrow_detail">%1$s · %2$s</string>
     <string name="markets_borrowed_legend">Borrowed %1$s</string>
     <string name="markets_borrowers">Borrowers</string>
     <string name="markets_buckets_note">50-pt buckets</string>

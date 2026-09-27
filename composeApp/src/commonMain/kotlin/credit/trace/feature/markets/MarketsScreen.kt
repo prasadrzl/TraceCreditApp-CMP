@@ -41,6 +41,7 @@ import credit.trace.feature.shortDate
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
+import credit.trace.feature.verb
 import credit.trace.feature.whole
 import credit.trace.resources.*
 import credit.trace.ui.TcBarChip
@@ -241,7 +242,13 @@ fun MarketsContent(
                     state.recentBorrows.forEach { item ->
                         TcIconRow(
                             title = item.counterparty?.short() ?: item.reference.orEmpty(),
-                            subtitle = "${item.amount?.compact()} · ${item.kind.name.lowercase()}",
+                            // item.kind.name would put a Kotlin enum constant on screen, untranslated
+                            // and upper-snake-cased; verb() is the same fact phrased for a reader.
+                            subtitle = stringResource(
+                                Res.string.markets_borrow_detail,
+                                item.amount?.compact() ?: "\u2014",
+                                item.kind.verb(),
+                            ),
                             icon = item.kind.glyph(),
                             tone = item.kind.tone(),
                             trailingTertiary = item.occurredAt.ago(),
