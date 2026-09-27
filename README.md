@@ -124,3 +124,19 @@ Reads come from the Nest API, which already does chain reading server-side. Dire
 Only JDK 25 is installed system-wide. Gradle runs on it and `jvmToolchain(17)` pins compilation via
 the foojay resolver, so command-line builds are fine. In Android Studio, prefer the bundled jbr-21
 as above.
+
+### Emulator sizing
+
+Give the AVD **at least 4 cores and 4 GB of RAM**. Android Studio's default phone image ships with
+one core and 2 GB, and Compose on a single core drops frames badly enough that the system throws
+"System UI isn't responding" mid-scroll — which reads exactly like an app hang and is not one. The
+values live in `~/.android/avd/<name>.avd/config.ini`:
+
+```
+hw.cpu.ncore=4
+hw.ramSize=4096
+vm.heapSize=576
+```
+
+Cold start on the under-sized default took ~49s and intermittently ANR'd; at the sizes above it is
+a few seconds.
