@@ -124,7 +124,7 @@ fun appModules(
         single { credit.trace.AppLifecycle(get(), get(), get()) }
 
         // Chain — RPC is used only for the pre-approve allowance check
-        single { JsonRpcClient(get(), config.rpcUrl) }
+        single { JsonRpcClient(get(), env.rpcUrl) }
         single { TxBuilder(get(), get()) }
 
         // Preferences persist regardless of where screen data comes from.

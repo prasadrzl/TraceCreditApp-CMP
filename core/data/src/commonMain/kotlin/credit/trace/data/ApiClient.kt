@@ -31,16 +31,15 @@ class ApiException(val status: Int, override val message: String) : Exception(me
 /**
  * Environment configuration.
  *
- * `baseUrl` points at the Nest API's `/api/v1` prefix; `rpcUrl` is only used by
- * [credit.trace.chain.JsonRpcClient] for the pre-approve allowance check.
+ * `baseUrl` points at the Nest API's `/api/v1` prefix. The chain's RPC endpoint is deliberately
+ * absent: it belongs to [credit.trace.chain.ChainEnv], so it cannot disagree with the chain id.
  */
-data class ApiConfig(val baseUrl: String, val wsUrl: String, val rpcUrl: String, val enableLogging: Boolean = false) {
+data class ApiConfig(val baseUrl: String, val wsUrl: String, val enableLogging: Boolean = false) {
     companion object {
         /** Android emulator reaches the host machine at 10.0.2.2; iOS simulator uses localhost. */
         fun localDev(host: String) = ApiConfig(
             baseUrl = "http://$host:3001/api/v1",
             wsUrl = "ws://$host:3001/ws",
-            rpcUrl = "https://sepolia.base.org",
             enableLogging = true,
         )
     }

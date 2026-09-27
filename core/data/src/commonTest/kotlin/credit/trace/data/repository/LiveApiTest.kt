@@ -25,7 +25,6 @@ class LiveApiTest {
     private val config = ApiConfig(
         baseUrl = "http://127.0.0.1:3001/api/v1",
         wsUrl = "ws://127.0.0.1:3001/ws",
-        rpcUrl = "",
     )
     private val api = ApiClient(createHttpClient(config), config)
     private val socket = ProtocolSocket(createHttpClient(config), config, CoroutineScope(Job()))

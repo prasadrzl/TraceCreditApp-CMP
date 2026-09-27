@@ -29,11 +29,33 @@ data class ContractAddresses(
     val reserveModule: Address,
 )
 
-/** Base mainnet 8453, Base Sepolia 84532. */
-enum class ChainEnv(val chainId: Long, val label: String, val explorer: String) {
-    OPTIMISM_SEPOLIA(11_155_420L, "Optimism Sepolia", "https://sepolia-optimism.etherscan.io"),
-    BASE_SEPOLIA(84_532L, "Base Sepolia", "https://sepolia.basescan.org"),
-    BASE(8_453L, "Base", "https://basescan.org"),
+/**
+ * A chain, with everything that must agree about it in one place.
+ *
+ * [rpcUrl] lives here rather than in `ApiConfig` because it is not configuration — it is part of
+ * what *being* this chain means. Held apart, the two drifted: the app ran on Optimism Sepolia
+ * while the allowance check read Base Sepolia, so it queried balances on a network the contracts
+ * were never deployed to.
+ */
+enum class ChainEnv(val chainId: Long, val label: String, val explorer: String, val rpcUrl: String) {
+    OPTIMISM_SEPOLIA(
+        chainId = 11_155_420L,
+        label = "Optimism Sepolia",
+        explorer = "https://sepolia-optimism.etherscan.io",
+        rpcUrl = "https://sepolia.optimism.io",
+    ),
+    BASE_SEPOLIA(
+        chainId = 84_532L,
+        label = "Base Sepolia",
+        explorer = "https://sepolia.basescan.org",
+        rpcUrl = "https://sepolia.base.org",
+    ),
+    BASE(
+        chainId = 8_453L,
+        label = "Base",
+        explorer = "https://basescan.org",
+        rpcUrl = "https://mainnet.base.org",
+    ),
     ;
 
     fun txUrl(hash: TxHash): String = "$explorer/tx/${hash.value}"
