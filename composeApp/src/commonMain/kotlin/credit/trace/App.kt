@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.Tc
@@ -169,7 +168,7 @@ private fun OverflowSheet(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0x80141311))
+            .background(Tc.colors.scrim)
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {

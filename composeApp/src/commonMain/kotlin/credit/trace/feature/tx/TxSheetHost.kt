@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.design.Tc
 
 /**
  * Single host for the transaction sheet, driven entirely by [TxViewModel].
@@ -26,7 +26,7 @@ fun TxSheetHost(viewModel: TxViewModel) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0x80141311))
+            .background(Tc.colors.scrim)
             .then(if (dismissable) Modifier.clickable { viewModel.dismiss() } else Modifier),
         contentAlignment = Alignment.BottomCenter,
     ) {

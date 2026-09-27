@@ -205,7 +205,7 @@ private fun Ground(content: @Composable () -> Unit) {
 @Composable
 private fun Sheet(state: TxSheetState) {
     Box(
-        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x80141311)),
+        Modifier.fillMaxSize().background(Tc.colors.scrim),
         contentAlignment = Alignment.BottomCenter,
     ) {
         TxSheet(state)

@@ -57,6 +57,9 @@ data class TcColors(
     val navInactive: Color,
     val navHandle: Color,
 
+    /** The wash behind a modal sheet. Same in both themes: it dims the page, it is not part of it. */
+    val scrim: Color,
+
     // Tiers
     val bronze: TierColors,
     val silver: TierColors,
@@ -128,6 +131,7 @@ val TcLightColors = TcColors(
     navActive = Color(0xFF534AB7),
     navInactive = Color(0xFF8C8B87),
     navHandle = Color(0x2E000000),
+    scrim = Color(0x80141311),
 
     bronze = TierColors(Color(0xFFD85A30), Color(0xFFD85A30), Color(0xFFFBEDE7)),
     silver = TierColors(Color(0xFFB4B2A9), Color(0xFF5F5E5A), Color(0xFFF1EFF9)),
@@ -180,6 +184,7 @@ val TcDarkColors = TcColors(
     navActive = Color(0xFF8C84E8),
     navInactive = Color(0xFF888780),
     navHandle = Color(0x38FFFFFF),
+    scrim = Color(0x80141311),
 
     bronze = TierColors(Color(0xFFE0714B), Color(0xFFE0714B), Color(0x26D85A30)),
     silver = TierColors(Color(0xFFB4B2A9), Color(0xFFC2C0B6), Color(0x1FFFFFFF)),
