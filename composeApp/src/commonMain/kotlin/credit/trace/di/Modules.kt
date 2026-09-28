@@ -88,7 +88,6 @@ enum class DataSource { SAMPLE, API }
 fun appModules(
     config: ApiConfig,
     env: ChainEnv,
-    contracts: ContractAddresses,
     dataSource: DataSource = DataSource.SAMPLE,
     /** Reown Cloud project id. Without it the wallet cannot connect. */
     walletProjectId: String = "",
@@ -98,7 +97,7 @@ fun appModules(
     module {
         single { config }
         single { env }
-        single { contracts }
+        single { ContractAddresses.of(env) }
 
         single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
         single { WalletConfig(projectId = walletProjectId, chainId = env.chainId) }
@@ -204,16 +203,3 @@ val viewModelModule = module {
     viewModelOf(::ScoreHistoryViewModel)
     viewModel { (loanId: String) -> LoanDetailViewModel(loanId, get(), get(), get()) }
 }
-
-/** Deployed on Optimism Sepolia, matching the API's .env.development. */
-val OptimismSepoliaContracts = ContractAddresses(
-    lendingPool = Address("0xccd89dcb2f15c669cc9cd582d010e6b092b4469e"),
-    usdc = Address("0x378ac5c6c694fff2cb7a7d8b566391eb8cddcfce"),
-    reputationSbt = Address("0x653e3d2f8d2eb9c3ecc20cdf0bd483027d32bf12"),
-    scoreEngine = Address("0x53f93de20461ab4ad93f6974902d62a0d4cb50ed"),
-    creditLineManager = Address("0x9d375cac2a383cd7237b9a373a243a9885ed06ac"),
-    rateLimiter = Address("0x8a5d065c4b36dd8f847694e90055602e0719b712"),
-    liquidationManager = Address("0xa5e35e136b659da390654a9df4272eb424cfac75"),
-    feeCollector = Address("0x05c89efd3d3d8ec90bf5b03fc2a2b15f6c988377"),
-    reserveModule = Address("0x4f6263ab0992a6e33fec99bf2768aca453d31f8f"),
-)

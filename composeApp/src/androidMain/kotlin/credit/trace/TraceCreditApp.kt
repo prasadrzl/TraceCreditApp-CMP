@@ -6,7 +6,6 @@ import credit.trace.chain.Address
 import credit.trace.chain.ChainEnv
 import credit.trace.data.ApiConfig
 import credit.trace.di.DataSource
-import credit.trace.di.OptimismSepoliaContracts
 import credit.trace.di.appModules
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -21,7 +20,6 @@ class TraceCreditApp : Application() {
                 appModules(
                     config = ApiConfig.localDev("10.0.2.2"),
                     env = ChainEnv.OPTIMISM_SEPOLIA,
-                    contracts = OptimismSepoliaContracts,
                     dataSource = DataSource.API,
                     // Seeded until the wallet connector lands; wallet-scoped screens need an address.
                     walletProjectId = BuildConfig.WALLETCONNECT_PROJECT_ID,

@@ -16,7 +16,7 @@ data class TxRequest(
     val chainId: Long,
 )
 
-/** Deployed contract addresses, injected per environment. */
+/** Deployed contract addresses. Obtained through [ContractAddresses.of], never assembled by hand. */
 data class ContractAddresses(
     val lendingPool: Address,
     val usdc: Address,
@@ -27,7 +27,42 @@ data class ContractAddresses(
     val liquidationManager: Address,
     val feeCollector: Address,
     val reserveModule: Address,
-)
+) {
+    companion object {
+        /**
+         * The deployment for a chain.
+         *
+         * Keyed by [ChainEnv] rather than handed in by the DI graph: an address set and a chain id
+         * that disagree would send a transaction to a contract that does not exist at that address,
+         * and nothing downstream could detect it. Selecting the chain selects the deployment.
+         */
+        fun of(env: ChainEnv): ContractAddresses = when (env) {
+            ChainEnv.OPTIMISM_SEPOLIA -> OptimismSepolia
+            // No deployment yet. The zero address makes an accidental write fail visibly rather
+            // than send funds somewhere unintended.
+            ChainEnv.BASE_SEPOLIA, ChainEnv.BASE -> Undeployed
+        }
+
+        /** Matches the API's `.env.development`. */
+        private val OptimismSepolia = ContractAddresses(
+            lendingPool = Address("0xccd89dcb2f15c669cc9cd582d010e6b092b4469e"),
+            usdc = Address("0x378ac5c6c694fff2cb7a7d8b566391eb8cddcfce"),
+            reputationSbt = Address("0x653e3d2f8d2eb9c3ecc20cdf0bd483027d32bf12"),
+            scoreEngine = Address("0x53f93de20461ab4ad93f6974902d62a0d4cb50ed"),
+            creditLineManager = Address("0x9d375cac2a383cd7237b9a373a243a9885ed06ac"),
+            rateLimiter = Address("0x8a5d065c4b36dd8f847694e90055602e0719b712"),
+            liquidationManager = Address("0xa5e35e136b659da390654a9df4272eb424cfac75"),
+            feeCollector = Address("0x05c89efd3d3d8ec90bf5b03fc2a2b15f6c988377"),
+            reserveModule = Address("0x4f6263ab0992a6e33fec99bf2768aca453d31f8f"),
+        )
+
+        private val Undeployed = ContractAddresses(
+            lendingPool = Address.ZERO, usdc = Address.ZERO, reputationSbt = Address.ZERO,
+            scoreEngine = Address.ZERO, creditLineManager = Address.ZERO, rateLimiter = Address.ZERO,
+            liquidationManager = Address.ZERO, feeCollector = Address.ZERO, reserveModule = Address.ZERO,
+        )
+    }
+}
 
 /**
  * A chain, with everything that must agree about it in one place.
