@@ -36,10 +36,10 @@ class ApiException(val status: Int, override val message: String) : Exception(me
  */
 data class ApiConfig(val baseUrl: String, val wsUrl: String, val enableLogging: Boolean = false) {
     companion object {
-        /** Android emulator reaches the host machine at 10.0.2.2; iOS simulator uses localhost. */
-        fun localDev(host: String) = ApiConfig(
-            baseUrl = "http://$host:3001/api/v1",
-            wsUrl = "ws://$host:3001/ws",
+        /** Host and port come from the build; only the API's own path shape is fixed here. */
+        fun localDev(host: String, port: Int = 3001) = ApiConfig(
+            baseUrl = "http://$host:$port/api/v1",
+            wsUrl = "ws://$host:$port/ws",
             enableLogging = true,
         )
     }

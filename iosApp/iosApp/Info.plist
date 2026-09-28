@@ -80,6 +80,14 @@
 	     run at half the display's refresh rate silently. -->
 	<key>REOWN_PROJECT_ID</key>
 	<string>$(REOWN_PROJECT_ID)</string>
+	<key>API_HOST</key>
+	<string>$(API_HOST)</string>
+	<key>API_PORT</key>
+	<string>$(API_PORT)</string>
+	<key>CHAIN</key>
+	<string>$(CHAIN)</string>
+	<key>DEV_WALLET</key>
+	<string>$(DEV_WALLET)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>UIUserInterfaceStyle</key>

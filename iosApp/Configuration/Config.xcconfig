@@ -11,3 +11,15 @@ DEVELOPMENT_TEAM =
 // Reown Cloud project id — https://dashboard.reown.com
 // Needed in Phase 5 when ReownWalletBridge is wired; the app runs read-only without it.
 REOWN_PROJECT_ID =
+
+// Runtime configuration, mirroring Android's local.properties keys. The simulator reaches the
+// host machine on localhost; a device on the same network needs the machine's LAN address.
+API_HOST = 127.0.0.1
+API_PORT = 3001
+
+// Must name a ChainEnv constant. Selecting the chain also selects its RPC endpoint and its
+// deployed contract addresses, so these cannot drift apart.
+CHAIN = OPTIMISM_SEPOLIA
+
+// Seeded wallet for read-only screens until the wallet bridge lands. Blank is fine.
+DEV_WALLET =

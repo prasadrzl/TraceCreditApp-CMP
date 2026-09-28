@@ -15,15 +15,14 @@ class TraceCreditApp : Application() {
         super.onCreate()
         startKoin {
             androidContext(this@TraceCreditApp)
-            // 10.0.2.2 is the emulator's route to the host machine running the Nest API.
             modules(
                 appModules(
-                    config = ApiConfig.localDev("10.0.2.2"),
-                    env = ChainEnv.OPTIMISM_SEPOLIA,
+                    config = ApiConfig.localDev(BuildConfig.API_HOST, BuildConfig.API_PORT),
+                    env = ChainEnv.valueOf(BuildConfig.CHAIN),
                     dataSource = DataSource.API,
-                    // Seeded until the wallet connector lands; wallet-scoped screens need an address.
                     walletProjectId = BuildConfig.WALLETCONNECT_PROJECT_ID,
-                    devWallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c"),
+                    // Seeded until the wallet connector lands; wallet-scoped screens need an address.
+                    devWallet = Address.parseOrNull(BuildConfig.DEV_WALLET),
                 ),
             )
         }.koin.get<AppLifecycle>().start()

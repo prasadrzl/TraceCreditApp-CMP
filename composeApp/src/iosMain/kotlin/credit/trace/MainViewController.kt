@@ -38,17 +38,23 @@ private fun startKoinOnce() {
     startKoin {
         modules(
             appModules(
-                config = ApiConfig.localDev("127.0.0.1"),
-                env = ChainEnv.OPTIMISM_SEPOLIA,
+                config = ApiConfig.localDev(setting("API_HOST", "127.0.0.1"), setting("API_PORT", "3001").toInt()),
+                env = ChainEnv.valueOf(setting("CHAIN", ChainEnv.OPTIMISM_SEPOLIA.name)),
                 dataSource = DataSource.API,
+                walletProjectId = setting("REOWN_PROJECT_ID", ""),
                 // Seeded until the wallet connector lands; wallet-scoped screens need an address.
-                walletProjectId = reownProjectId(),
-                devWallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c"),
+                devWallet = Address.parseOrNull(setting("DEV_WALLET", "")),
             ),
         )
     }.koin.get<AppLifecycle>().start()
 }
 
-/** REOWN_PROJECT_ID from Config.xcconfig, surfaced through Info.plist. */
-private fun reownProjectId(): String =
-    (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("REOWN_PROJECT_ID") as? String).orEmpty()
+/**
+ * A value from Config.xcconfig, surfaced through Info.plist — iOS's equivalent of BuildConfig.
+ *
+ * Falls back when the key is absent or blank, so an unfilled xcconfig still runs rather than
+ * failing at launch with an empty host.
+ */
+private fun setting(key: String, default: String): String =
+    (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String)
+        ?.takeIf { it.isNotBlank() } ?: default

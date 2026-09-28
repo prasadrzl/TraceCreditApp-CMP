@@ -69,21 +69,35 @@ kotlin {
     }
 }
 
-// Reown Cloud project id, read from local.properties so it stays out of git.
-val walletConnectProjectId: String = providers.fileContents(
+/**
+ * Build-time configuration, read from local.properties so nothing environment-specific is compiled
+ * into a source file. Every key is optional; the defaults are the local-development setup.
+ */
+val localProperties: Map<String, String> = providers.fileContents(
     rootProject.layout.projectDirectory.file("local.properties"),
 ).asText.map { text ->
     text.lineSequence()
-        .firstOrNull { it.startsWith("WALLETCONNECT_PROJECT_ID=") }
-        ?.substringAfter("=")?.trim().orEmpty()
-}.getOrElse("")
+        .filter { it.contains("=") && !it.trimStart().startsWith("#") }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+}.getOrElse(emptyMap())
+
+fun buildConfigValue(key: String, default: String): String = localProperties[key] ?: default
 
 android {
     namespace = "credit.trace"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        buildConfigField("String", "WALLETCONNECT_PROJECT_ID", "\"$walletConnectProjectId\"")
+        // 10.0.2.2 is the emulator's route to the host machine running the Nest API.
+        buildConfigField(
+            "String",
+            "WALLETCONNECT_PROJECT_ID",
+            "\"${buildConfigValue("WALLETCONNECT_PROJECT_ID", "")}\"",
+        )
+        buildConfigField("String", "API_HOST", "\"${buildConfigValue("API_HOST", "10.0.2.2")}\"")
+        buildConfigField("int", "API_PORT", buildConfigValue("API_PORT", "3001"))
+        buildConfigField("String", "CHAIN", "\"${buildConfigValue("CHAIN", "OPTIMISM_SEPOLIA")}\"")
+        buildConfigField("String", "DEV_WALLET", "\"${buildConfigValue("DEV_WALLET", "")}\"")
         applicationId = "credit.trace"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
