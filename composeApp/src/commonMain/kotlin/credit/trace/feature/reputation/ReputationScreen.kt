@@ -150,9 +150,9 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 }
             }
         }
-        TcGap(14.dp)
+        TcGap(Tc.dimens.sectionGap)
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Row(Modifier.fillMaxWidth()) {
             Tier.entries.forEach { tier -> TierPip(tier, state.reputation.tier, Modifier.weight(1f)) }
         }
@@ -171,7 +171,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 color = Tc.colors.brand,
             )
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         // How far through the current tier the score sits — derived, so it cannot drift from it.
         TcGradientRail(fraction = state.reputation.tierProgress)
         TcGap(8.dp)
@@ -195,7 +195,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 )
             }
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcTripleStat(
             listOf(
                 stringResource(Res.string.reputation_unlocks) to (state.nextTierTerms?.creditLimit?.whole() ?: "—"),
@@ -244,9 +244,9 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 )
             }
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcKeyValueRow(stringResource(Res.string.reputation_token_id), state.reputation.sbt.tokenId ?: "\u2014")
         TcGap(9.dp)
         TcKeyValueRow(stringResource(Res.string.reputation_minted), state.reputation.sbt.mintedLabel())
@@ -278,7 +278,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 stringResource(Res.string.label_no)
             },
         )
-        TcGap(14.dp)
+        TcGap(Tc.dimens.sectionGap)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -298,7 +298,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
     // ── Credit snapshot ──────────────────────────────────────────────────────
     TcCard {
         TcCardHeader(stringResource(Res.string.reputation_credit_snapshot))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             TcKeyValueRow(stringResource(Res.string.reputation_current_tier), "", trailing = {
                 TcTierChip(state.reputation.tier, compact = true)
@@ -333,7 +333,7 @@ private fun ScoreSection(state: ReputationUiState) = TcScreenBody {
                 state.reputation.history.lastActivityAt?.ago() ?: "\u2014",
             )
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcInsetPanel(background = Tc.colors.brandSubtle) {
             Text(
                 stringResource(Res.string.reputation_sbt_protection_caps),
@@ -404,11 +404,11 @@ private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenB
             stringResource(Res.string.reputation_score_history),
             note = stringResource(Res.string.note_30_days),
         )
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcLineChart(state.history.toChartPoints(), height = 150.dp)
         TcGap(8.dp)
         TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallTile(
                 stringResource(Res.string.reputation_30d_change),
@@ -434,7 +434,7 @@ private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenB
             stringResource(Res.string.reputation_signal_breakdown),
             note = stringResource(Res.string.reputation_gain_curve),
         )
-        TcGap(14.dp)
+        TcGap(Tc.dimens.sectionGap)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.reputation.signals.forEach { signal ->
                 TcSignalBar(
@@ -445,9 +445,9 @@ private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenB
                 )
             }
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(stringResource(Res.string.reputation_net_score), style = Tc.type.emphasis, color = Tc.colors.ink)
             Text(
@@ -465,11 +465,11 @@ private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenB
 
     TcCard {
         TcCardHeader(stringResource(Res.string.reputation_recent_events))
-        TcGap(14.dp)
+        TcGap(Tc.dimens.sectionGap)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             state.events.take(4).forEach { event -> ScoreEventRow(event) }
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcSectionLink(stringResource(Res.string.reputation_view_all_events)) {
             nav.toOverflow(OverflowDestination.SCORE_HISTORY)
         }
@@ -503,7 +503,7 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
         TcCardHeader(stringResource(Res.string.reputation_attestation_sources)) {
             TcStateChip(stringResource(Res.string.reputation_quorum_chip), TcTone.BRAND)
         }
-        TcGap(14.dp)
+        TcGap(Tc.dimens.sectionGap)
         attestations.forEachIndexed { index, source ->
             Row(
                 Modifier.fillMaxWidth(),
@@ -549,9 +549,9 @@ private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody 
                 TcStateChip(source.status.label(), source.status.tone())
             }
             if (index != attestations.lastIndex) {
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
             }
         }
     }

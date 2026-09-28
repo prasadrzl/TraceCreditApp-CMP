@@ -133,9 +133,9 @@ fun LiquidationsContent(
                     style = Tc.type.caption,
                     color = Tc.colors.inkSecondary,
                 )
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(
                     Modifier.alpha(if (keeperActive) 1f else 0.45f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -154,7 +154,7 @@ fun LiquidationsContent(
                     )
                 }
                 if (!keeperActive) {
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcInsetPanel(background = Tc.colors.warningSubtle) {
                         Text(
                             stringResource(Res.string.liquidations_paused_note),
@@ -197,7 +197,7 @@ fun LiquidationsContent(
 
             TcCard {
                 TcCardHeader(stringResource(Res.string.liquidations_title))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.recent.forEach { l ->
                         TcLoanCard(

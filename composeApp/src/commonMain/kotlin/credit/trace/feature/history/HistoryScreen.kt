@@ -69,14 +69,14 @@ fun HistoryContent(
                 stringResource(Res.string.history_score_from_loans) to state.scoreFromLoans.signedPoints(),
             ),
         )
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcFilterChipRow(
             HistoryFilter.entries.map { it.label() },
             HistoryFilter.entries.indexOf(state.filter),
             { onFilter(HistoryFilter.entries[it]) },
             modifier = Modifier.padding(horizontal = Tc.dimens.gutter),
         )
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
 
         TcScreenBody {
             if (state.visible.isEmpty()) {

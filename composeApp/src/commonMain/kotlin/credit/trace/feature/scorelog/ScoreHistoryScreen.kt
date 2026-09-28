@@ -71,7 +71,7 @@ fun ScoreHistoryContent(
             { onFilter(ScoreFilter.entries[it]) },
             modifier = Modifier.padding(horizontal = Tc.dimens.gutter),
         )
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
 
         TcScreenBody {
             TcCard {
@@ -120,7 +120,7 @@ fun ScoreHistoryContent(
                         compact = true,
                     )
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Box {
                     TcLineChart(
                         // 30D is the tail of the same series, so the two ranges cannot disagree.
@@ -161,7 +161,7 @@ fun ScoreHistoryContent(
                     stringResource(Res.string.reputation_signal_breakdown),
                     note = stringResource(Res.string.reputation_gain_curve),
                 )
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.reputation.signals.forEach { signal ->
                         TcSignalBar(
@@ -172,9 +172,9 @@ fun ScoreHistoryContent(
                         )
                     }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(
                         stringResource(Res.string.reputation_net_score),
@@ -196,7 +196,7 @@ fun ScoreHistoryContent(
 
             TcCard {
                 TcCardHeader(stringResource(Res.string.scorelog_events))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.visible.forEach { e ->
                         TcIconRow(

@@ -104,13 +104,13 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                     style = Tc.type.microLabel,
                     color = Tc.colors.inkTertiary,
                 )
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcLifecycleStepper(loan.lifecycleSteps())
             }
 
             TcCard {
                 TcCardHeader(stringResource(Res.string.loan_interest_accrual), note = loan.elapsedNote())
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcCellGrid(
                     listOf(
                         Triple(stringResource(Res.string.label_principal), loan.principal.money(), null),
@@ -143,7 +143,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                         ),
                     ),
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcInsetPanel(background = Tc.colors.brandSubtle) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
                         Text(
@@ -232,7 +232,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                         stringResource(Res.string.loan_if_it_defaults)
                     },
                 )
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcInsetPanel(
                     background = if (positive) Tc.colors.successSubtle else Tc.colors.dangerSubtle,
                 ) {
@@ -277,7 +277,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                         )
                     }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcGradientRail(fraction = state.tierProgress)
                 TcGap(8.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -303,7 +303,7 @@ fun LoanDetailContent(state: LoanDetailUiState, onBack: () -> Unit = {}, modifie
                         stringResource(Res.string.loan_repayment_history),
                         note = stringResource(Res.string.loan_one_payment),
                     )
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcIconRow(
                         title = stringResource(Res.string.loan_full_repayment),
                         // The API records no settlement date or block, so this states the term the

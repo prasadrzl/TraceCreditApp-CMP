@@ -59,11 +59,11 @@ fun WalletNotConnected(
 fun PortfolioSkeleton(modifier: Modifier = Modifier) = TcScreenBody(modifier) {
     TcCard {
         TcSkeleton(width = 150.dp, height = 11.dp)
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcSkeleton(width = 210.dp, height = 34.dp)
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcSkeleton(width = 180.dp, height = 12.dp)
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(3) { TcSkeleton(modifier = Modifier.weight(1f), height = 62.dp, shape = RoundedCornerShape(8.dp)) }
         }
@@ -77,9 +77,9 @@ fun PortfolioSkeleton(modifier: Modifier = Modifier) = TcScreenBody(modifier) {
             TcSkeleton(width = 140.dp, height = 14.dp)
             TcSkeleton(width = 96.dp, height = 11.dp)
         }
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcSkeleton(height = 88.dp, shape = RoundedCornerShape(10.dp))
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
         TcSkeleton(height = 88.dp, shape = RoundedCornerShape(10.dp))
     }
 }

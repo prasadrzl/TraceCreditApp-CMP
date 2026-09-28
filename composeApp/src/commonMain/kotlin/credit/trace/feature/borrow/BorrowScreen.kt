@@ -130,7 +130,7 @@ fun BorrowContent(
                         )
                     }
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcProgressRail(state.credit.usedFraction, height = 8.dp)
                 TcGap(7.dp)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -145,7 +145,7 @@ fun BorrowContent(
                         color = Tc.colors.inkTertiary,
                     )
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcInsetPanel {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
                         Text(
@@ -174,7 +174,7 @@ fun BorrowContent(
             // ── New borrow ───────────────────────────────────────────────────
             TcCard {
                 TcCardHeader(stringResource(Res.string.borrow_new_borrow))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Text(stringResource(Res.string.label_amount), style = Tc.type.caption, color = Tc.colors.inkSecondary)
                 TcGap(6.dp)
                 TcAmountField(
@@ -182,13 +182,13 @@ fun BorrowContent(
                     onValueChange = { onEvent(BorrowEvent.AmountChanged(it)) },
                     error = error,
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcPresetChips(
                     borrowPresets.map { it.label ?: stringResource(Res.string.borrow_preset_max) },
                     selectedIndex = preset,
                     onSelect = { onEvent(BorrowEvent.PresetSelected(it)) },
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 if (amountValue > 0 && error == null) {
                     TcInsetPanel {
                         TcKeyValueRow(stringResource(Res.string.label_principal), money(amountValue))
@@ -221,7 +221,7 @@ fun BorrowContent(
                     onEvent(BorrowEvent.ToggleTerms)
                 })
                 if (whyExpanded) {
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         TcArcGauge(score = state.reputation.score, size = 240.dp) {
                             Column(
@@ -242,9 +242,9 @@ fun BorrowContent(
                             }
                         }
                     }
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     Tier.entries.forEach { tier -> TierRow(tier, state.reputation.tier) }
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcInsetPanel {
                         Text(
                             state.reputation.tier.next?.let {
@@ -258,12 +258,12 @@ fun BorrowContent(
                             color = Tc.colors.inkSecondary,
                         )
                     }
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcCardHeader(
                         stringResource(Res.string.borrow_recent_signals),
                         note = stringResource(Res.string.borrow_last_30_days),
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         state.reputation.signals.take(4).forEach { signal ->
                             TcIconRow(

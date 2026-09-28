@@ -201,7 +201,7 @@ fun HomeContent(
                             color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
                         )
                     }
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcUtilisationRail(
                         fraction = state.stats.utilisation,
                         markers = listOf(
@@ -242,11 +242,11 @@ fun HomeContent(
                             compact = true,
                         )
                     }
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 120.dp)
                     TcGap(8.dp)
                     TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcLegend(
                         listOf(
                             stringResource(Res.string.label_borrow) to Tc.colors.brand,
@@ -274,7 +274,7 @@ fun HomeContent(
                         style = Tc.type.numericMicro,
                         color = Tc.colors.inkTertiary,
                     )
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         state.atRisk.forEach { position ->
                             AtRiskRow(position)
@@ -285,7 +285,7 @@ fun HomeContent(
                 // ── Live activity ────────────────────────────────────────────────
                 TcCard {
                     TcCardHeader(stringResource(Res.string.home_live_activity)) { TcLiveBadge() }
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         state.activity.forEach { item ->
                             TcIconRow(
@@ -300,7 +300,7 @@ fun HomeContent(
                             )
                         }
                     }
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     // Markets holds the protocol-wide borrow and liquidation lists.
                     TcSectionLink(stringResource(Res.string.action_view_all_activity)) {
                         nav.toOverflow(OverflowDestination.MARKETS)
@@ -313,13 +313,13 @@ fun HomeContent(
                         stringResource(Res.string.home_borrowers_by_tier),
                         note = stringResource(Res.string.home_active_count, state.stats.activeBorrowers),
                     )
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcStackedBar(
                         state.stats.borrowersByTier.map { (tier, count) ->
                             count.toFloat() to Tc.colors.tier(tier).dot
                         },
                     )
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         state.stats.borrowersByTier.entries.chunked(2).forEach { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -353,7 +353,7 @@ fun HomeContent(
                         onToggle = { onEvent(HomeEvent.ToggleHealth) },
                     )
                     if (healthExpanded) {
-                        TcGap(14.dp)
+                        TcGap(Tc.dimens.sectionGap)
                         Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                             protocolServices.forEach { (service, ok) ->
                                 Row(

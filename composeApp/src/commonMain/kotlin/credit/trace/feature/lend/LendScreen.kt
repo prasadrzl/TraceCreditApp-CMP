@@ -120,7 +120,7 @@ fun LendContent(
                         )
                     }
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcProgressRail(
                     state.position.deposited.toDollars().toFloat() /
                         state.position.value.toDollars().toFloat().coerceAtLeast(1f),
@@ -140,7 +140,7 @@ fun LendContent(
                         color = Tc.colors.inkTertiary,
                     )
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniTile(
                         stringResource(Res.string.lend_est_daily),
@@ -172,7 +172,7 @@ fun LendContent(
                     onSelect = { onEvent(LendEvent.SelectMode(it)) },
                     tone = TcTone.SUCCESS,
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Text(stringResource(Res.string.label_amount), style = Tc.type.caption, color = Tc.colors.inkSecondary)
                 TcGap(6.dp)
                 if (depositing) {
@@ -181,14 +181,14 @@ fun LendContent(
                         onValueChange = { onEvent(LendEvent.AmountChanged(it)) },
                         tone = TcTone.SUCCESS,
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcPresetChips(
                         lendPresets.map { "$" + it },
                         selectedIndex = preset,
                         onSelect = { onEvent(LendEvent.PresetSelected(it)) },
                         tone = TcTone.SUCCESS,
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcInsetPanel {
                         TcKeyValueRow(stringResource(Res.string.lend_usdc_deposited), money(amountValue))
                         TcKeyValueRow(
@@ -214,7 +214,7 @@ fun LendContent(
                         tone = TcTone.SUCCESS,
                         trailing = { TcMaxChip(TcTone.SUCCESS) },
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcInsetPanel {
                         TcKeyValueRow(stringResource(Res.string.lend_shares_redeemed), state.position.shares)
                         TcKeyValueRow(stringResource(Res.string.lend_usdc_received), state.position.value.money())
@@ -224,7 +224,7 @@ fun LendContent(
                             state.stats.available.compact(),
                         )
                     }
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcInsetPanel {
                         Text(
                             stringResource(Res.string.lend_withdraw_all_note, state.position.pendingYield.money()),
@@ -277,7 +277,7 @@ fun LendContent(
                         color = if (state.stats.belowKink) Tc.colors.success else Tc.colors.warning,
                     )
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcUtilisationRail(
                     fraction = state.stats.utilisation,
                     markers = listOf(
@@ -296,7 +296,7 @@ fun LendContent(
                 )
                 TcGap(6.dp)
                 TcAxisLabels(listOf("0%", "50%", "100%"))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Violet here on purpose: this is the borrow side of the pool.
                     MiniTile(
@@ -354,7 +354,7 @@ fun LendContent(
             // ── 7-day yield and volume ───────────────────────────────────────
             TcCard {
                 TcCardHeader(stringResource(Res.string.lend_yield_title, state.yieldSeries.size))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcGroupedBars(
                     state.yieldSeries.map { it.yieldShare to it.borrowShare },
                     height = 110.dp,
@@ -363,16 +363,16 @@ fun LendContent(
                 )
                 TcGap(8.dp)
                 TcAxisLabels(state.yieldSeries.map { it.date.shortDate() }.axisTicks(count = 7))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcLegend(
                     listOf(
                         stringResource(Res.string.lend_daily_yield) to Tc.colors.success,
                         stringResource(Res.string.lend_borrow_volume) to Tc.colors.brand,
                     ),
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                     Text(
                         stringResource(
@@ -394,7 +394,7 @@ fun LendContent(
             // ── Transaction history ──────────────────────────────────────────
             TcCard {
                 TcCardHeader(stringResource(Res.string.lend_transaction_history))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     state.transactions.forEach { tx ->
                         TcIconRow(
@@ -414,7 +414,7 @@ fun LendContent(
                         )
                     }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcSectionLink(stringResource(Res.string.lend_view_all_transactions), tone = TcTone.SUCCESS) {
                     nav.toTab(TopLevelTab.PORTFOLIO)
                 }

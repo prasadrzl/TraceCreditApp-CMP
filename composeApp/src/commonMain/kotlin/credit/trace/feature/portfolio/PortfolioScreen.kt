@@ -137,7 +137,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         color = Tc.colors.inkTertiary,
                     )
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -246,21 +246,21 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         state.closedLoans.size,
                     ),
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.activeLoans.forEach { loan -> TcLoanRow(loan, onClick = { nav.toLoan(loan.id) }) }
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Text(
                     stringResource(Res.string.portfolio_historical_loans_caps),
                     style = Tc.type.microLabel,
                     color = Tc.colors.inkTertiary,
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     state.closedLoans.take(2).forEach { loan -> TcLoanRow(loan, onClick = { nav.toLoan(loan.id) }) }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcSectionLink(
                     stringResource(Res.string.portfolio_view_all_loans, state.reputation.history.loansTotal),
                 ) {
@@ -274,7 +274,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     stringResource(Res.string.portfolio_net_over_time),
                     note = stringResource(Res.string.note_30_days),
                 )
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Box {
                     TcAreaChart(
                         net = state.series.first,
@@ -299,7 +299,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                 }
                 TcGap(8.dp)
                 TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcLegend(
                     listOf(
                         stringResource(Res.string.portfolio_lp_value) to Tc.colors.success,
@@ -390,7 +390,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
             // ── Reputation snapshot ──────────────────────────────────────────
             TcCard {
                 TcCardHeader(stringResource(Res.string.portfolio_reputation_snapshot))
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -450,9 +450,9 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         }
                     }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // The four largest contributions — the full breakdown lives on Reputation.
                     state.topSignals.forEach { signal ->
@@ -486,7 +486,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         }
                     }
                 }
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 TcButton(stringResource(Res.string.portfolio_view_full_reputation), {
                     nav.toTab(TopLevelTab.REPUTATION)
                 }, tone = TcTone.BRAND)
@@ -498,7 +498,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                     stringResource(Res.string.portfolio_recent_activity),
                     note = stringResource(Res.string.portfolio_all_positions),
                 )
-                TcGap(14.dp)
+                TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.activity.forEach { item ->
                         TcIconRow(
@@ -512,7 +512,7 @@ fun PortfolioContent(state: PortfolioUiState, nav: ScreenNav = ScreenNav(), modi
                         )
                     }
                 }
-                TcGap(12.dp)
+                TcGap(Tc.dimens.cardGap)
                 TcSectionLink(stringResource(Res.string.action_view_all_activity)) {
                     nav.toOverflow(OverflowDestination.HISTORY)
                 }

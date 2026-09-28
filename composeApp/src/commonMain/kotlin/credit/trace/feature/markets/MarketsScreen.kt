@@ -98,7 +98,7 @@ fun MarketsContent(
                 stringResource(Res.string.markets_borrowers) to state.stats.activeBorrowers.toString(),
             ),
         )
-        TcGap(12.dp)
+        TcGap(Tc.dimens.cardGap)
 
         TcScreenBody {
             TcSegmentedControl(marketTabs.map { stringResource(it) }, chart, onSelectChart, compact = true)
@@ -109,7 +109,7 @@ fun MarketsContent(
                         stringResource(Res.string.markets_rate_curve),
                         note = stringResource(Res.string.markets_apr_vs_utilisation),
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     Box {
                         TcRateCurve(
                             kinkFraction = state.stats.kinkBps / 10_000f,
@@ -150,7 +150,7 @@ fun MarketsContent(
                         stringResource(Res.string.markets_pool_depth),
                         note = stringResource(Res.string.note_30_days),
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcAreaStack(state.depth.supplied, state.depth.borrowed)
                     TcGap(8.dp)
                     TcAxisLabels(
@@ -160,7 +160,7 @@ fun MarketsContent(
                             listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today))
                         },
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcLegend(
                         listOf(
                             stringResource(
@@ -182,11 +182,11 @@ fun MarketsContent(
                         stringResource(Res.string.markets_volume_title),
                         note = stringResource(Res.string.note_30_days),
                     )
-                    TcGap(14.dp)
+                    TcGap(Tc.dimens.sectionGap)
                     TcGroupedBars(state.volume.map { it.borrow to it.repay }, height = 140.dp)
                     TcGap(8.dp)
                     TcAxisLabels(state.volume.map { it.date.shortDate() }.axisTicks())
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     TcLegend(
                         listOf(
                             stringResource(Res.string.label_borrow) to Tc.colors.brand,
@@ -200,7 +200,7 @@ fun MarketsContent(
                         stringResource(Res.string.markets_score_distribution),
                         note = stringResource(Res.string.markets_buckets_note),
                     )
-                    TcGap(12.dp)
+                    TcGap(Tc.dimens.cardGap)
                     Box {
                         TcHistogram(
                             buckets = state.depth.distribution.mapIndexed { i, v ->

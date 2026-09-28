@@ -32,7 +32,16 @@ data class TcDimens(
     val gutter: Dp = 16.dp,
     val cardPadding: Dp = 16.dp,
     val insetPadding: Dp = 12.dp,
+
+    /**
+     * The two rhythms the layouts actually use.
+     *
+     * [cardGap] separates rows inside a card; [sectionGap] separates a card's header from its
+     * body and one block from the next. Between them they account for two thirds of the spacing
+     * in the app, so naming them makes the rhythm adjustable in one edit instead of ninety-six.
+     */
     val cardGap: Dp = 12.dp,
+    val sectionGap: Dp = 14.dp,
 
     val buttonHeight: Dp = 48.dp,
     val chipHeight: Dp = 34.dp,
