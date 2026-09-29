@@ -23,16 +23,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.Tc
-import credit.trace.design.TcAxisLabels
 import credit.trace.design.TcCard
 import credit.trace.design.TcCardHeader
 import credit.trace.design.TcGap
-import credit.trace.design.TcIconRow
 import credit.trace.design.TcInsetPanel
-import credit.trace.design.TcLineChart
 import credit.trace.design.TcProgressRail
-import credit.trace.design.TcSectionLink
-import credit.trace.design.TcSignalBar
 import credit.trace.design.TcStateChip
 import credit.trace.design.TcSubTabBar
 import credit.trace.design.TcTone
@@ -40,18 +35,14 @@ import credit.trace.design.toneColors
 import credit.trace.domain.model.Attestation
 import credit.trace.domain.model.AttestationStatus
 import credit.trace.domain.model.DecayEntry
-import credit.trace.domain.model.ScoreEvent
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
-import credit.trace.feature.glyph
 import credit.trace.feature.longDate
 import credit.trace.feature.shortDate
 import credit.trace.feature.signedPoints
 import credit.trace.feature.states.NetworkError
 import credit.trace.feature.states.PortfolioSkeleton
-import credit.trace.feature.toChartPoints
 import credit.trace.feature.tone
-import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.resources.*
 import credit.trace.ui.TcScreenBody
@@ -113,106 +104,6 @@ private val reputationTabs = listOf(
     Res.string.reputation_tab_attestations,
     Res.string.reputation_tab_decay,
 )
-
-@Composable
-private fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreenBody {
-    TcCard {
-        TcCardHeader(
-            stringResource(Res.string.reputation_score_history),
-            note = stringResource(Res.string.note_30_days),
-        )
-        TcGap(Tc.dimens.cardGap)
-        TcLineChart(state.history.toChartPoints(), height = 150.dp)
-        TcGap(8.dp)
-        TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
-        TcGap(Tc.dimens.cardGap)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallTile(
-                stringResource(Res.string.reputation_30d_change),
-                state.reputation.change30d.signedPoints(),
-                Modifier.weight(1f),
-                Tc.colors.success,
-            )
-            SmallTile(
-                stringResource(Res.string.reputation_peak_score),
-                state.reputation.peakScore.toString(),
-                Modifier.weight(1f),
-            )
-            SmallTile(
-                stringResource(Res.string.reputation_tab_signals),
-                state.reputation.signalCount.toString(),
-                Modifier.weight(1f),
-            )
-        }
-    }
-
-    TcCard {
-        TcCardHeader(
-            stringResource(Res.string.reputation_signal_breakdown),
-            note = stringResource(Res.string.reputation_gain_curve),
-        )
-        TcGap(Tc.dimens.sectionGap)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            state.reputation.signals.forEach { signal ->
-                TcSignalBar(
-                    label = signal.label,
-                    points = signal.points,
-                    magnitude = signal.magnitude,
-                    icon = if (signal.points >= 0) "✓" else "!",
-                )
-            }
-        }
-        TcGap(Tc.dimens.cardGap)
-        Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-        TcGap(Tc.dimens.cardGap)
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(stringResource(Res.string.reputation_net_score), style = Tc.type.emphasis, color = Tc.colors.ink)
-            Text(
-                stringResource(Res.string.points_count, state.reputation.netSignalPoints),
-                style = Tc.type.tileValue,
-                color = Tc.colors.ink,
-            )
-        }
-        Text(
-            stringResource(Res.string.reputation_base_note, state.reputation.baseScore, state.reputation.score),
-            style = Tc.type.numericMicro,
-            color = Tc.colors.inkTertiary,
-        )
-    }
-
-    TcCard {
-        TcCardHeader(stringResource(Res.string.reputation_recent_events))
-        TcGap(Tc.dimens.sectionGap)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            state.events.take(4).forEach { event -> ScoreEventRow(event) }
-        }
-        TcGap(Tc.dimens.cardGap)
-        TcSectionLink(stringResource(Res.string.reputation_view_all_events)) {
-            nav.toOverflow(OverflowDestination.SCORE_HISTORY)
-        }
-    }
-}
-
-@Composable
-private fun SmallTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: androidx.compose.ui.graphics.Color = Tc.colors.ink,
-) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(Tc.dimens.radiusInset))
-            .background(Tc.colors.surface)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(label.uppercase(), style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-        Text(value, style = Tc.type.tileValue, color = valueColor)
-    }
-}
-
-// ── Attestations ──────────────────────────────────────────────────────────────
 
 @Composable
 private fun AttestationsSection(attestations: List<Attestation>) = TcScreenBody {
@@ -357,20 +248,6 @@ private fun DecaySection(schedule: List<DecayEntry>) = TcScreenBody {
 // Domain states become labels and tones here, at the UI edge. `AttestationStatus.EXPIRING` is a
 // protocol fact; that it reads stringResource(Res.string.attestation_expiring) in amber is a design decision, and keeping the two
 // apart is what lets the copy change without touching the model.
-
-@Composable
-private fun ScoreEventRow(event: ScoreEvent) {
-    TcIconRow(
-        title = event.title,
-        subtitle = event.detail,
-        icon = event.kind.glyph(),
-        tone = event.kind.tone(),
-        trailingPrimary = event.points.signedPoints(),
-        trailingPrimaryTone = if (event.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
-        trailingSecondary = stringResource(Res.string.reputation_resulting_score, event.resultingScore),
-        trailingTertiary = event.occurredAt.ago(),
-    )
-}
 
 /** "Last signal: 2d ago · 3 signals" */
 @Composable
