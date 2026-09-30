@@ -93,17 +93,17 @@ internal fun LpPositionHero(state: LendUiState) {
         }
         TcGap(Tc.dimens.sectionGap)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_est_daily),
                 state.position.dailyYield.money(),
                 Modifier.weight(1f),
             )
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_est_annual),
                 state.position.annualYield.money(),
                 Modifier.weight(1f),
             )
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.label_pending),
                 state.position.pendingYield.money(),
                 Modifier.weight(1f),
@@ -256,32 +256,32 @@ internal fun PoolUtilisationCard(state: LendUiState) {
         TcGap(Tc.dimens.sectionGap)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Violet here on purpose: this is the borrow side of the pool.
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_borrow_apr),
                 state.borrowAprRange?.let { (lo, hi) ->
                     stringResource(Res.string.lend_apr_range, lo.bpsPercent(), hi.bpsPercent())
                 } ?: "\u2014",
                 Modifier.weight(1f),
                 TcTone.BRAND,
-                stringResource(Res.string.lend_by_tier),
+                sub = stringResource(Res.string.lend_by_tier),
             )
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_max_utilisation),
                 state.stats.capBps.bpsPercent(0),
                 Modifier.weight(1f),
                 TcTone.WARNING,
-                stringResource(Res.string.lend_halts_above),
+                sub = stringResource(Res.string.lend_halts_above),
             )
         }
         TcGap(8.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_gross_pool_apy),
                 state.terms.grossApyBps.bpsPercent(2),
                 Modifier.weight(1f),
                 sub = stringResource(Res.string.lend_before_reserve_cut),
             )
-            MiniTile(
+            TcMiniTile(
                 stringResource(Res.string.lend_reserve_factor),
                 state.terms.reserveFactorBps.bpsPercent(0),
                 Modifier.weight(1f),
@@ -400,45 +400,3 @@ private fun poolShareAfter(state: LendUiState, amount: Double): String {
 
 /** Quick-amount chips and axis ticks: UI copy, so they sit with the screen, not in the domain. */
 internal val lendPresets = listOf("500", "1000", "5000", "10000")
-
-@Composable
-private fun MiniTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    tone: TcTone = TcTone.NEUTRAL,
-    sub: String? = null,
-) {
-    val emphasised = tone == TcTone.WARNING
-    Column(
-        modifier
-            .clip(RoundedCornerShape(Tc.dimens.radiusInset))
-            .background(if (emphasised) Tc.colors.warningSubtle else Tc.colors.surface)
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(
-            label.uppercase(),
-            style = Tc.type.microLabel,
-            color = if (emphasised) Tc.colors.warning else Tc.colors.inkTertiary,
-        )
-        Text(
-            value,
-            style = Tc.type.tileValue,
-            color = when (tone) {
-                TcTone.NEUTRAL -> Tc.colors.ink
-                TcTone.BRAND -> Tc.colors.brand
-                TcTone.SUCCESS -> Tc.colors.success
-                TcTone.WARNING -> Tc.colors.warning
-                TcTone.DANGER -> Tc.colors.danger
-            },
-        )
-        sub?.let {
-            Text(
-                it,
-                style = Tc.type.micro,
-                color = if (emphasised) Tc.colors.warning else Tc.colors.inkTertiary,
-            )
-        }
-    }
-}

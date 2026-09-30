@@ -70,6 +70,43 @@ fun TcInsetPanel(
 }
 
 /**
+ * A small labelled figure on an inset ground.
+ *
+ * One component because three screens grew their own — `Tile`, `SmallTile` and `MiniTile` — which
+ * had drifted to 8/3/3dp spacing and inset/10/11dp padding. Identical-looking tiles that are not
+ * identical is exactly what a design system is for.
+ */
+@Composable
+fun TcMiniTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    tone: TcTone = TcTone.NEUTRAL,
+    valueColor: Color? = null,
+    sub: String? = null,
+) {
+    // Only WARNING tints the ground; the rest colour the figure alone, as the originals did.
+    val emphasised = tone == TcTone.WARNING
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Tc.dimens.radiusInset))
+            .background(if (emphasised) Tc.colors.warningSubtle else Tc.colors.surface)
+            .padding(Tc.dimens.insetPadding),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            label.uppercase(),
+            style = Tc.type.microLabel,
+            color = if (emphasised) Tc.colors.warning else Tc.colors.inkTertiary,
+        )
+        Text(value, style = Tc.type.tileValue, color = valueColor ?: tone.toneColors().first)
+        sub?.let {
+            Text(it, style = Tc.type.micro, color = if (emphasised) Tc.colors.warning else Tc.colors.inkTertiary)
+        }
+    }
+}
+
+/**
  * Tier badge — dot in [TierColors.dot], label in [TierColors.onSubtle] on [TierColors.subtle].
  * The three-value split is what keeps Gold and Silver legible.
  */

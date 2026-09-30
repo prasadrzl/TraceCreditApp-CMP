@@ -1,16 +1,11 @@
 package credit.trace.feature.reputation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
 import credit.trace.domain.model.ScoreEvent
@@ -40,18 +35,18 @@ internal fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreen
         TcAxisLabels(listOf(stringResource(Res.string.axis_d29), stringResource(Res.string.axis_today)))
         TcGap(Tc.dimens.cardGap)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallTile(
+            TcMiniTile(
                 stringResource(Res.string.reputation_30d_change),
                 state.reputation.change30d.signedPoints(),
                 Modifier.weight(1f),
-                Tc.colors.success,
+                valueColor = Tc.colors.success,
             )
-            SmallTile(
+            TcMiniTile(
                 stringResource(Res.string.reputation_peak_score),
                 state.reputation.peakScore.toString(),
                 Modifier.weight(1f),
             )
-            SmallTile(
+            TcMiniTile(
                 stringResource(Res.string.reputation_tab_signals),
                 state.reputation.signalCount.toString(),
                 Modifier.weight(1f),
@@ -71,25 +66,6 @@ internal fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreen
         TcSectionLink(stringResource(Res.string.reputation_view_all_events)) {
             nav.toOverflow(OverflowDestination.SCORE_HISTORY)
         }
-    }
-}
-
-@Composable
-private fun SmallTile(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: androidx.compose.ui.graphics.Color = Tc.colors.ink,
-) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(Tc.dimens.radiusInset))
-            .background(Tc.colors.surface)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(label.uppercase(), style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-        Text(value, style = Tc.type.tileValue, color = valueColor)
     }
 }
 

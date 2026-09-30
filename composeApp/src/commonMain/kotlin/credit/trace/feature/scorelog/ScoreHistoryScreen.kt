@@ -91,17 +91,21 @@ fun ScoreHistoryContent(
                 }
                 TcGap(13.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile(
+                    TcMiniTile(
                         stringResource(Res.string.scorelog_peak),
                         state.reputation.peakScore.toString(),
                         Modifier.weight(1f),
                     )
-                    Tile(
+                    TcMiniTile(
                         stringResource(Res.string.reputation_tab_signals),
                         state.reputation.signalCount.toString(),
                         Modifier.weight(1f),
                     )
-                    Tile(stringResource(Res.string.scorelog_events), state.events.size.toString(), Modifier.weight(1f))
+                    TcMiniTile(
+                        stringResource(Res.string.scorelog_events),
+                        state.events.size.toString(),
+                        Modifier.weight(1f),
+                    )
                 }
             }
 
@@ -176,14 +180,6 @@ fun ScoreHistoryContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Tile(label: String, value: String, modifier: Modifier = Modifier) {
-    TcInsetPanel(modifier) {
-        Text(label.uppercase(), style = Tc.type.microLabel, color = Tc.colors.inkTertiary)
-        Text(value, style = Tc.type.tileValue, color = Tc.colors.ink)
     }
 }
 
