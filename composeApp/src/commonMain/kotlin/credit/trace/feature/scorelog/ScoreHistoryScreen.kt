@@ -1,6 +1,5 @@
 package credit.trace.feature.scorelog
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.feature.SignalBreakdownCard
 import credit.trace.feature.UiState
 import credit.trace.feature.ago
 import credit.trace.feature.glyph
@@ -156,43 +156,7 @@ fun ScoreHistoryContent(
                 )
             }
 
-            TcCard {
-                TcCardHeader(
-                    stringResource(Res.string.reputation_signal_breakdown),
-                    note = stringResource(Res.string.reputation_gain_curve),
-                )
-                TcGap(Tc.dimens.sectionGap)
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    state.reputation.signals.forEach { signal ->
-                        TcSignalBar(
-                            signal.label,
-                            signal.points,
-                            signal.magnitude,
-                            icon = if (signal.points >= 0) "✓" else "!",
-                        )
-                    }
-                }
-                TcGap(Tc.dimens.cardGap)
-                Box(Modifier.fillMaxWidth().height(Tc.dimens.hairline).background(Tc.colors.line))
-                TcGap(Tc.dimens.cardGap)
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(
-                        stringResource(Res.string.reputation_net_score),
-                        style = Tc.type.emphasis,
-                        color = Tc.colors.ink,
-                    )
-                    Text(
-                        stringResource(Res.string.points_count, state.reputation.netSignalPoints),
-                        style = Tc.type.tileValue,
-                        color = Tc.colors.ink,
-                    )
-                }
-                Text(
-                    stringResource(Res.string.reputation_base_note, state.reputation.baseScore, state.reputation.score),
-                    style = Tc.type.numericMicro,
-                    color = Tc.colors.inkTertiary,
-                )
-            }
+            SignalBreakdownCard(state.reputation)
 
             TcCard {
                 TcCardHeader(stringResource(Res.string.scorelog_events))
