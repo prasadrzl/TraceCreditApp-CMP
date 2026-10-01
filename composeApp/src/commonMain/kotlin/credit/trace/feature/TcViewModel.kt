@@ -12,12 +12,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Wraps a content flow in [UiState], adding the Loading head and the Error tail every screen needs.
@@ -66,7 +70,18 @@ abstract class TcViewModel<S> : ViewModel() {
         viewModelScope.launch {
             _refreshing.value = true
             refreshes.value += 1
+            // Bumping the counter only restarts the collector; the fetch happens after this
+            // returns. Dropping the spinner here made it flash for a frame instead of running
+            // until data arrived, so wait for the restart's Loading and then for what follows it.
+            withTimeoutOrNull(REFRESH_SPINNER_TIMEOUT) {
+                uiState.dropWhile { it !is UiState.Loading }.dropWhile { it is UiState.Loading }.first()
+            }
             _refreshing.value = false
         }
+    }
+
+    private companion object {
+        /** A stuck fetch must not leave the spinner turning for ever. */
+        val REFRESH_SPINNER_TIMEOUT = 30.seconds
     }
 }
