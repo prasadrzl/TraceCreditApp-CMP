@@ -26,14 +26,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
 import credit.trace.domain.model.Tier
 import credit.trace.domain.usecase.BorrowRejection
-import credit.trace.feature.UiState
+import credit.trace.feature.UiStateHost
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.glyph
 import credit.trace.feature.longDate
 import credit.trace.feature.money
 import credit.trace.feature.signedPoints
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
 import credit.trace.feature.untilLabel
 import credit.trace.feature.whole
@@ -63,13 +61,11 @@ fun BorrowScreen(
     val amount by viewModel.amount.collectAsStateWithLifecycle()
     val whyExpanded by viewModel.termsExpanded.collectAsStateWithLifecycle()
 
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(BorrowEvent.Refresh) }
-        is UiState.Content<BorrowUiState> -> BorrowContent(
-            state = s.data,
+    UiStateHost(state, modifier, onRetry = { viewModel.onEvent(BorrowEvent.Refresh) }) {
+        BorrowContent(
+            state = it,
             amount = amount,
-            error = viewModel.validate(s.data)?.readable(),
+            error = viewModel.validate(it)?.readable(),
             whyExpanded = whyExpanded,
             onEvent = viewModel::onEvent,
             nav = nav,

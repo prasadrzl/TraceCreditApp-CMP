@@ -10,8 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.feature.UiState
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.UiStateHost
 import credit.trace.nav.ScreenNav
 import credit.trace.resources.*
 import credit.trace.ui.TcOverflowAction
@@ -47,12 +46,10 @@ fun HomeScreen(
     val atRiskTab by viewModel.atRiskTab.collectAsStateWithLifecycle()
     val healthExpanded by viewModel.healthExpanded.collectAsStateWithLifecycle()
 
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(HomeEvent.Refresh) }
-        is UiState.Content<HomeUiState> -> HomeContent(
-            state = s.data,
-            stale = s.stale,
+    UiStateHost(state, modifier, onRetry = { viewModel.onEvent(HomeEvent.Refresh) }) {
+        HomeContent(
+            state = it,
+            stale = (state as? UiState.Content)?.stale == true,
             refreshing = refreshing,
             volumeRange = volumeRange,
             atRiskTab = atRiskTab,

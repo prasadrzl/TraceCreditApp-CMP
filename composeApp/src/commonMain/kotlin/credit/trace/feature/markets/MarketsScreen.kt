@@ -31,15 +31,13 @@ import credit.trace.design.TcScrubReadout
 import credit.trace.design.TcSegmentedControl
 import credit.trace.design.TcTone
 import credit.trace.domain.model.Tier
-import credit.trace.feature.UiState
+import credit.trace.feature.UiStateHost
 import credit.trace.feature.ago
 import credit.trace.feature.axisTicks
 import credit.trace.feature.bpsPercent
 import credit.trace.feature.compact
 import credit.trace.feature.glyph
 import credit.trace.feature.shortDate
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
 import credit.trace.feature.verb
 import credit.trace.feature.whole
@@ -66,11 +64,8 @@ fun MarketsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val chart by viewModel.tab.collectAsStateWithLifecycle()
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.refresh() }
-        is UiState.Content<MarketsUiState> ->
-            MarketsContent(s.data, chart, viewModel::selectTab, onBack, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.refresh() }) {
+        MarketsContent(it, chart, viewModel::selectTab, onBack, modifier)
     }
 }
 

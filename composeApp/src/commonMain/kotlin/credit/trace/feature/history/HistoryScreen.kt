@@ -10,10 +10,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
 import credit.trace.feature.TcLoanRow
-import credit.trace.feature.UiState
+import credit.trace.feature.UiStateHost
 import credit.trace.feature.signedPoints
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.whole
 import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
@@ -37,11 +35,8 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.refresh() }
-        is UiState.Content<HistoryUiState> ->
-            HistoryContent(s.data, viewModel::selectFilter, onBack, onOpenLoan, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.refresh() }) {
+        HistoryContent(it, viewModel::selectFilter, onBack, onOpenLoan, modifier)
     }
 }
 

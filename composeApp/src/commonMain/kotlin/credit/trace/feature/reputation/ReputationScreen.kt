@@ -10,9 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.TcSubTabBar
-import credit.trace.feature.UiState
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.UiStateHost
 import credit.trace.nav.ScreenNav
 import credit.trace.resources.*
 import credit.trace.ui.TcTopBar
@@ -35,11 +33,8 @@ fun ReputationScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tab by viewModel.tab.collectAsStateWithLifecycle()
 
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(ReputationEvent.Refresh) }
-        is UiState.Content<ReputationUiState> ->
-            ReputationContent(s.data, tab, viewModel::onEvent, nav, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.onEvent(ReputationEvent.Refresh) }) {
+        ReputationContent(it, tab, viewModel::onEvent, nav, modifier)
     }
 }
 

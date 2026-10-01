@@ -10,9 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
 import credit.trace.design.*
-import credit.trace.feature.UiState
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.UiStateHost
 import credit.trace.nav.ScreenNav
 import credit.trace.resources.*
 import credit.trace.ui.TcBarChip
@@ -39,11 +37,8 @@ fun LendScreen(
     val amount by viewModel.amount.collectAsStateWithLifecycle()
     val mode by viewModel.mode.collectAsStateWithLifecycle()
 
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(LendEvent.Refresh) }
-        is UiState.Content<LendUiState> ->
-            LendContent(s.data, amount, mode, viewModel::onEvent, nav, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.onEvent(LendEvent.Refresh) }) {
+        LendContent(it, amount, mode, viewModel::onEvent, nav, modifier)
     }
 }
 

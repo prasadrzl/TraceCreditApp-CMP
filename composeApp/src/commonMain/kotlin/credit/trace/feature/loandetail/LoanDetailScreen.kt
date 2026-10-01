@@ -9,10 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.chain.ChainEnv
 import credit.trace.design.*
-import credit.trace.feature.UiState
+import credit.trace.feature.UiStateHost
 import credit.trace.feature.label
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
 import credit.trace.feature.tone
 import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
@@ -38,10 +36,8 @@ fun LoanDetailScreen(
     viewModel: LoanDetailViewModel = koinViewModel(key = loanId) { parametersOf(loanId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.refresh() }
-        is UiState.Content<LoanDetailUiState> -> LoanDetailContent(s.data, onBack, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.refresh() }) {
+        LoanDetailContent(it, onBack, modifier)
     }
 }
 

@@ -10,9 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import credit.trace.feature.UiState
-import credit.trace.feature.states.NetworkError
-import credit.trace.feature.states.PortfolioSkeleton
+import credit.trace.feature.UiStateHost
 import credit.trace.feature.title
 import credit.trace.nav.ScreenNav
 import credit.trace.nav.TopLevelTab
@@ -38,10 +36,8 @@ fun PortfolioScreen(
     viewModel: PortfolioViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    when (val s = state) {
-        is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(PortfolioEvent.Refresh) }
-        is UiState.Content<PortfolioUiState> -> PortfolioContent(s.data, nav, modifier)
+    UiStateHost(state, modifier, onRetry = { viewModel.onEvent(PortfolioEvent.Refresh) }) {
+        PortfolioContent(it, nav, modifier)
     }
 }
 
