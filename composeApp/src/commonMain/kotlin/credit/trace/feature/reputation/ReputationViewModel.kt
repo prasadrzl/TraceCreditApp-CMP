@@ -11,12 +11,10 @@ import credit.trace.domain.repository.LoanRepository
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class ReputationUiState(
@@ -47,8 +45,7 @@ class ReputationViewModel(
     private val session: SessionRepository,
 ) : TcViewModel<ReputationUiState>() {
 
-    private val _tab = MutableStateFlow(0)
-    val tab: StateFlow<Int> = _tab.asStateFlow()
+    val tab = ScreenState<Int>(0)
 
     override fun source(): Flow<ReputationUiState> = session.scoped { address ->
         // combine() tops out at five flows; the split is "your score" and "what backs it".
@@ -71,6 +68,6 @@ class ReputationViewModel(
 
     fun onEvent(event: ReputationEvent) = when (event) {
         ReputationEvent.Refresh -> refresh()
-        is ReputationEvent.SelectTab -> _tab.value = event.index
+        is ReputationEvent.SelectTab -> tab.set(event.index)
     }
 }

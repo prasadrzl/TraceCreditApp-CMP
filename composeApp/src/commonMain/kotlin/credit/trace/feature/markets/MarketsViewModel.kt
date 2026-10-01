@@ -10,11 +10,9 @@ import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.LiquidationRepository
 import credit.trace.domain.repository.PoolRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class MarketsUiState(
@@ -43,8 +41,7 @@ class MarketsViewModel(
     private val liquidations: LiquidationRepository,
 ) : TcViewModel<MarketsUiState>() {
 
-    private val _tab = MutableStateFlow(0)
-    val tab: StateFlow<Int> = _tab.asStateFlow()
+    val tab = ScreenState<Int>(0)
 
     override fun source(): Flow<MarketsUiState> = combine(
         combine(pool.stats(), pool.depth(), lending.vaultTerms(), ::Triple),
@@ -57,6 +54,6 @@ class MarketsViewModel(
     }
 
     fun selectTab(index: Int) {
-        _tab.value = index
+        tab.set(index)
     }
 }

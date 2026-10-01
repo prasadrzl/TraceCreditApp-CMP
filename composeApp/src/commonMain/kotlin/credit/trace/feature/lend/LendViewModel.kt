@@ -9,13 +9,11 @@ import credit.trace.domain.model.YieldBar
 import credit.trace.domain.repository.LendingRepository
 import credit.trace.domain.repository.PoolRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import credit.trace.feature.toDollars
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class LendUiState(
@@ -51,12 +49,10 @@ class LendViewModel(
     private val session: SessionRepository,
 ) : TcViewModel<LendUiState>() {
 
-    private val _amount = MutableStateFlow("")
-    val amount: StateFlow<String> = _amount.asStateFlow()
+    val amount = ScreenState<String>("")
 
     /** 0 = Deposit, 1 = Withdraw. The two share a form but not a validation rule. */
-    private val _mode = MutableStateFlow(0)
-    val mode: StateFlow<Int> = _mode.asStateFlow()
+    val mode = ScreenState<Int>(0)
 
     override fun source(): Flow<LendUiState> = session.scoped { address ->
         // combine() tops out at five flows.
@@ -72,8 +68,8 @@ class LendViewModel(
 
     fun onEvent(event: LendEvent) = when (event) {
         LendEvent.Refresh -> refresh()
-        is LendEvent.AmountChanged -> _amount.value = event.text.filter { it.isDigit() || it == '.' }
-        is LendEvent.PresetSelected -> _amount.value = listOf("500", "1000", "5000", "10000")[event.index]
-        is LendEvent.SelectMode -> _mode.value = event.index
+        is LendEvent.AmountChanged -> amount.set(event.text.filter { it.isDigit() || it == '.' })
+        is LendEvent.PresetSelected -> amount.set(listOf("500", "1000", "5000", "10000")[event.index])
+        is LendEvent.SelectMode -> mode.set(event.index)
     }
 }

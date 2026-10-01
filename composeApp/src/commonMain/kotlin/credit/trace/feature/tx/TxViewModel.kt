@@ -7,11 +7,9 @@ import credit.trace.chain.Address
 import credit.trace.chain.TxBuilder
 import credit.trace.chain.TxRequest
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.feature.ScreenState
 import credit.trace.wallet.WalletConnector
 import credit.trace.wallet.WalletException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -28,16 +26,15 @@ class TxViewModel(
     private val session: SessionRepository,
 ) : ViewModel() {
 
-    private val _sheet = MutableStateFlow<TxSheetState?>(null)
-    val sheet: StateFlow<TxSheetState?> = _sheet.asStateFlow()
+    val sheet = ScreenState<TxSheetState?>(null)
 
     fun open(state: TxSheetState) {
-        _sheet.value = state
+        sheet.set(state)
     }
 
     fun dismiss() {
         // A pending signature must not be dismissed out from under the wallet.
-        if (_sheet.value !is TxSheetState.Pending) _sheet.value = null
+        if (sheet.value !is TxSheetState.Pending) sheet.set(null)
     }
 
     fun confirm(state: TxSheetState) {
@@ -47,20 +44,20 @@ class TxViewModel(
             is TxSheetState.Failed -> state.request
             else -> null
         } ?: run {
-            _sheet.value = null
+            sheet.set(null)
             return
         }
 
         viewModelScope.launch {
             val wallet = session.currentWallet().first()
             if (wallet == null) {
-                _sheet.value = TxSheetState.Failed(TxFailure.NoWallet, request)
+                sheet.set(TxSheetState.Failed(TxFailure.NoWallet, request))
                 return@launch
             }
 
-            _sheet.value = TxSheetState.Pending(request, PendingStep.SIGNING)
+            sheet.set(TxSheetState.Pending(request, PendingStep.SIGNING))
             connector.sendTransaction(request.toRequest(wallet, builder))
-                .onSuccess { hash -> _sheet.value = TxSheetState.Success(request, hash) }
+                .onSuccess { hash -> sheet.set(TxSheetState.Success(request, hash)) }
                 .onFailure { error ->
                     val cause = if (error is WalletException) {
                         TxFailure.Wallet(
@@ -69,7 +66,7 @@ class TxViewModel(
                     } else {
                         TxFailure.Other(error.message)
                     }
-                    _sheet.value = TxSheetState.Failed(cause, request)
+                    sheet.set(TxSheetState.Failed(cause, request))
                 }
         }
     }

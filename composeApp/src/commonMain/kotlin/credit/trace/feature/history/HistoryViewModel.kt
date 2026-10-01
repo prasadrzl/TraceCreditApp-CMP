@@ -5,12 +5,10 @@ import credit.trace.domain.model.Loan
 import credit.trace.domain.model.LoanState
 import credit.trace.domain.repository.LoanRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 /** All loans plus the filter applied to them, so the screen renders one list and no predicate. */
@@ -55,14 +53,13 @@ enum class HistoryFilter {
 class HistoryViewModel(private val loans: LoanRepository, private val session: SessionRepository) :
     TcViewModel<HistoryUiState>() {
 
-    private val filter = MutableStateFlow(HistoryFilter.ALL)
-    val selectedFilter: StateFlow<HistoryFilter> = filter.asStateFlow()
+    val selectedFilter = ScreenState<HistoryFilter>(HistoryFilter.ALL)
 
     override fun source(): Flow<HistoryUiState> = session.scoped { address ->
-        loans.loanHistory(address).map { HistoryUiState(it, filter.value) }
+        loans.loanHistory(address).map { HistoryUiState(it, selectedFilter.value) }
     }
 
     fun selectFilter(value: HistoryFilter) {
-        filter.value = value
+        selectedFilter.set(value)
     }
 }

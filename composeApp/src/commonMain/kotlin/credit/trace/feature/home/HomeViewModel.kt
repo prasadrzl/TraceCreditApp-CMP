@@ -5,11 +5,9 @@ import credit.trace.domain.model.AtRiskPosition
 import credit.trace.domain.model.PoolStats
 import credit.trace.domain.model.VolumeBar
 import credit.trace.domain.repository.PoolRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 /** Everything the dashboard draws, in one immutable snapshot. */
@@ -38,14 +36,11 @@ sealed interface HomeEvent {
  */
 class HomeViewModel(private val pool: PoolRepository) : TcViewModel<HomeUiState>() {
 
-    private val _volumeRange = MutableStateFlow(1)
-    val volumeRange: StateFlow<Int> = _volumeRange.asStateFlow()
+    val volumeRange = ScreenState<Int>(1)
 
-    private val _atRiskTab = MutableStateFlow(0)
-    val atRiskTab: StateFlow<Int> = _atRiskTab.asStateFlow()
+    val atRiskTab = ScreenState<Int>(0)
 
-    private val _healthExpanded = MutableStateFlow(false)
-    val healthExpanded: StateFlow<Boolean> = _healthExpanded.asStateFlow()
+    val healthExpanded = ScreenState<Boolean>(false)
 
     override fun source(): Flow<HomeUiState> = combine(
         pool.stats(),
@@ -57,8 +52,8 @@ class HomeViewModel(private val pool: PoolRepository) : TcViewModel<HomeUiState>
 
     fun onEvent(event: HomeEvent) = when (event) {
         HomeEvent.Refresh -> refresh()
-        is HomeEvent.SelectVolumeRange -> _volumeRange.value = event.index
-        is HomeEvent.SelectAtRiskTab -> _atRiskTab.value = event.index
-        HomeEvent.ToggleHealth -> _healthExpanded.value = !_healthExpanded.value
+        is HomeEvent.SelectVolumeRange -> volumeRange.set(event.index)
+        is HomeEvent.SelectAtRiskTab -> atRiskTab.set(event.index)
+        HomeEvent.ToggleHealth -> healthExpanded.set(!healthExpanded.value)
     }
 }

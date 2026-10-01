@@ -6,12 +6,10 @@ import credit.trace.domain.model.SeriesPoint
 import credit.trace.domain.model.SignalKind
 import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class ScoreLogUiState(
@@ -46,8 +44,7 @@ enum class ScoreFilter(private val kinds: Set<SignalKind>?) {
 class ScoreHistoryViewModel(private val reputation: ReputationRepository, private val session: SessionRepository) :
     TcViewModel<ScoreLogUiState>() {
 
-    private val filter = MutableStateFlow(ScoreFilter.ALL)
-    val selectedFilter: StateFlow<ScoreFilter> = filter.asStateFlow()
+    val selectedFilter = ScreenState<ScoreFilter>(ScoreFilter.ALL)
 
     override fun source(): Flow<ScoreLogUiState> = session.scoped { address ->
         combine(
@@ -55,12 +52,12 @@ class ScoreHistoryViewModel(private val reputation: ReputationRepository, privat
             // 90 days — the log's window is deliberately wider than the Reputation tab's 30.
             reputation.scoreHistory(address, days = 90),
             reputation.scoreEvents(address),
-            filter,
+            selectedFilter,
             ::ScoreLogUiState,
         )
     }
 
     fun selectFilter(value: ScoreFilter) {
-        filter.value = value
+        selectedFilter.set(value)
     }
 }

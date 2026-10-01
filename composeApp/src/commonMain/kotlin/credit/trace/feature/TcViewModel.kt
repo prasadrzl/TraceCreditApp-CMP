@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -32,6 +33,25 @@ import kotlin.time.Duration.Companion.seconds
 fun <T> Flow<T>.asUiState(): Flow<UiState<T>> = map<T, UiState<T>> { UiState.Content(it) }
     .onStart { emit(UiState.Loading) }
     .catch { emit(UiState.Error(it.toLoadFailure())) }
+
+/**
+ * A piece of screen state the ViewModel writes and the screen only reads.
+ *
+ * Replaces the `private val _x = MutableStateFlow(v)` / `val x: StateFlow<T> = _x.asStateFlow()`
+ * pair that had been written out fourteen times. It *is* a [StateFlow] by delegation, so screens
+ * collect it exactly as before; only the ViewModel can call [set], which is the property the two
+ * fields were there to express in the first place.
+ */
+class ScreenState<T> private constructor(private val backing: MutableStateFlow<T>) : StateFlow<T> by backing {
+
+    constructor(initial: T) : this(MutableStateFlow(initial))
+
+    fun set(value: T) {
+        backing.value = value
+    }
+
+    fun update(transform: (T) -> T) = backing.update(transform)
+}
 
 /**
  * The load / refresh / error cycle, shared by every screen-level ViewModel.

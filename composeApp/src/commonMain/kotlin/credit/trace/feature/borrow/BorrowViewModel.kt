@@ -8,14 +8,12 @@ import credit.trace.domain.repository.ReputationRepository
 import credit.trace.domain.repository.SessionRepository
 import credit.trace.domain.usecase.BorrowRejection
 import credit.trace.domain.usecase.ValidateBorrowAmount
+import credit.trace.feature.ScreenState
 import credit.trace.feature.TcViewModel
 import credit.trace.feature.UiState
 import credit.trace.feature.toPlainUnits
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 
 data class BorrowUiState(val credit: CreditLine, val rateLimit: RateLimit, val reputation: Reputation)
@@ -42,11 +40,9 @@ class BorrowViewModel(
     private val validateAmount: ValidateBorrowAmount,
 ) : TcViewModel<BorrowUiState>() {
 
-    private val _amount = MutableStateFlow("")
-    val amount: StateFlow<String> = _amount.asStateFlow()
+    val amount = ScreenState<String>("")
 
-    private val _termsExpanded = MutableStateFlow(false)
-    val termsExpanded: StateFlow<Boolean> = _termsExpanded.asStateFlow()
+    val termsExpanded = ScreenState<Boolean>(false)
 
     override fun source(): Flow<BorrowUiState> = session.scoped { address ->
         combine(
@@ -59,13 +55,13 @@ class BorrowViewModel(
 
     fun onEvent(event: BorrowEvent) = when (event) {
         BorrowEvent.Refresh -> refresh()
-        is BorrowEvent.AmountChanged -> _amount.value = event.text.filter { it.isDigit() || it == '.' }
-        is BorrowEvent.PresetSelected -> _amount.value = presetAmount(event.index)
-        BorrowEvent.ToggleTerms -> _termsExpanded.value = !_termsExpanded.value
+        is BorrowEvent.AmountChanged -> amount.set(event.text.filter { it.isDigit() || it == '.' })
+        is BorrowEvent.PresetSelected -> amount.set(presetAmount(event.index))
+        BorrowEvent.ToggleTerms -> termsExpanded.set(!termsExpanded.value)
     }
 
     /** Null when the amount is fine. The rule is domain's; the wording is the screen's. */
-    fun validate(state: BorrowUiState): BorrowRejection? = validateAmount(_amount.value, state.credit, state.rateLimit)
+    fun validate(state: BorrowUiState): BorrowRejection? = validateAmount(amount.value, state.credit, state.rateLimit)
 
     /**
      * "Max" resolves against the live credit line, not against a figure typed into the screen —

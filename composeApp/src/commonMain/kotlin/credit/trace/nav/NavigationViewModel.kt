@@ -3,11 +3,8 @@ package credit.trace.nav
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import credit.trace.domain.repository.SessionRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import credit.trace.feature.ScreenState
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Where the app is: a tab, plus whatever has been pushed over it, top last. */
@@ -32,30 +29,29 @@ data class NavState(
  */
 class NavigationViewModel(session: SessionRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow(NavState())
-    val state: StateFlow<NavState> = _state.asStateFlow()
+    val state = ScreenState<NavState>(NavState())
 
     init {
         viewModelScope.launch {
             val hasWallet = session.currentWallet().first() != null
-            _state.update { it.copy(onboarded = hasWallet) }
+            state.update { it.copy(onboarded = hasWallet) }
         }
     }
 
-    fun selectTab(tab: TopLevelTab) = _state.update { it.copy(tab = tab, stack = emptyList(), moreOpen = false) }
+    fun selectTab(tab: TopLevelTab) = state.update { it.copy(tab = tab, stack = emptyList(), moreOpen = false) }
 
     /** Re-pushing the top route is a no-op, so a double tap cannot stack duplicates. */
-    fun push(route: Route) = _state.update {
+    fun push(route: Route) = state.update {
         if (it.pushed == route) it.copy(moreOpen = false) else it.copy(stack = it.stack + route, moreOpen = false)
     }
 
     fun openLoan(id: String) = push(Route.LoanDetail(id))
 
-    fun back() = _state.update { it.copy(stack = it.stack.dropLast(1)) }
+    fun back() = state.update { it.copy(stack = it.stack.dropLast(1)) }
 
-    fun openMore() = _state.update { it.copy(moreOpen = true) }
+    fun openMore() = state.update { it.copy(moreOpen = true) }
 
-    fun closeMore() = _state.update { it.copy(moreOpen = false) }
+    fun closeMore() = state.update { it.copy(moreOpen = false) }
 
-    fun completeOnboarding() = _state.update { it.copy(onboarded = true) }
+    fun completeOnboarding() = state.update { it.copy(onboarded = true) }
 }
