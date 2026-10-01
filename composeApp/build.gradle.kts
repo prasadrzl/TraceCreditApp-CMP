@@ -97,6 +97,8 @@ android {
         buildConfigField("String", "API_HOST", "\"${buildConfigValue("API_HOST", "10.0.2.2")}\"")
         buildConfigField("int", "API_PORT", buildConfigValue("API_PORT", "3001"))
         buildConfigField("String", "CHAIN", "\"${buildConfigValue("CHAIN", "OPTIMISM_SEPOLIA")}\"")
+        // No default here: a release build must never carry a wallet nobody connected. Debug
+        // overrides it below so a fresh clone still gets past onboarding.
         buildConfigField("String", "DEV_WALLET", "\"${buildConfigValue("DEV_WALLET", "")}\"")
         applicationId = "credit.trace"
         minSdk = libs.versions.minSdk.get().toInt()
@@ -118,6 +120,14 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            // Wallet-scoped screens need an address, and connecting one needs a Reown project id
+            // that no fresh clone has. Without this the app stops on onboarding step 2 and no
+            // data screen is reachable at all — which is how it shipped between Sep 28 and now.
+            buildConfigField(
+                "String",
+                "DEV_WALLET",
+                "\"${buildConfigValue("DEV_WALLET", "0x0de0b61e8815791ce462b8182a10e83d569fc13c")}\"",
+            )
         }
     }
 
