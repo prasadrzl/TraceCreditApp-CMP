@@ -28,6 +28,7 @@ class LiveApiTest {
     )
     private val api = ApiClient(createHttpClient(config), config)
     private val socket = ProtocolSocket(createHttpClient(config), config, CoroutineScope(Job()))
+    private val monitor = ConnectionMonitor()
     private val wallet = Address("0x0de0b61e8815791ce462b8182a10e83d569fc13c")
 
     private suspend fun apiReachable(): Boolean = withTimeoutOrNull(8_000) {
@@ -51,7 +52,14 @@ class LiveApiTest {
 
     @Test
     fun pool_stats_decode_and_carry_tier_counts() = live("pool stats") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
+        val repo =
+            ApiPoolRepository(
+                AnalyticsService(api),
+                PoolService(api),
+                PoolConfigCache(PoolService(api)),
+                socket,
+                monitor,
+            )
         val stats = repo.stats().first()
         assertTrue(stats.averageScore > 0, "seeded profiles give a non-zero average score")
         assertTrue(stats.borrowersByTier.size == 5, "every tier present")
@@ -60,7 +68,14 @@ class LiveApiTest {
 
     @Test
     fun at_risk_positions_decode() = live("at-risk") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
+        val repo =
+            ApiPoolRepository(
+                AnalyticsService(api),
+                PoolService(api),
+                PoolConfigCache(PoolService(api)),
+                socket,
+                monitor,
+            )
         val atRisk = repo.atRisk().first()
         assertTrue(atRisk.isNotEmpty(), "the seed has loans in grace")
         assertTrue(atRisk.all { it.healthFactor > 0.0 })
@@ -68,7 +83,14 @@ class LiveApiTest {
 
     @Test
     fun live_activity_and_volume_decode() = live("activity and volume") {
-        val repo = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
+        val repo =
+            ApiPoolRepository(
+                AnalyticsService(api),
+                PoolService(api),
+                PoolConfigCache(PoolService(api)),
+                socket,
+                monitor,
+            )
         assertTrue(repo.liveActivity().first().isNotEmpty())
         assertTrue(repo.volume(30).first().isNotEmpty())
     }
@@ -83,6 +105,7 @@ class LiveApiTest {
                 ScoreService(api),
                 PoolConfigCache(PoolService(api)),
                 socket,
+                monitor,
             )
 
         val credit = repo.creditLine(wallet).first()
@@ -101,6 +124,7 @@ class LiveApiTest {
             PoolConfigCache(PoolService(api)),
             FoldSignals(),
             BuildReputation(),
+            monitor,
         )
         val reputation = repo.reputation(wallet).first()
         assertTrue(reputation.score > 0)
@@ -112,11 +136,11 @@ class LiveApiTest {
     @Test
     fun lending_and_portfolio_decode() = live("lending and portfolio") {
         val cache = PortfolioCache(PortfolioService(api))
-        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache)
+        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache, monitor)
         assertTrue(lending.position(wallet).first().value.raw.signum() >= 0)
         lending.vaultTerms().first()
 
-        val portfolio = ApiPortfolioRepository(cache, PositionsService(api))
+        val portfolio = ApiPortfolioRepository(cache, PositionsService(api), monitor)
         portfolio.netPosition(wallet).first()
         assertTrue(portfolio.recentActivity(wallet).first().isNotEmpty())
     }
@@ -124,11 +148,18 @@ class LiveApiTest {
     @Test
     fun the_four_new_endpoints_decode() = live("new endpoints") {
         val cache = PortfolioCache(PortfolioService(api))
-        val pool = ApiPoolRepository(AnalyticsService(api), PoolService(api), PoolConfigCache(PoolService(api)), socket)
+        val pool =
+            ApiPoolRepository(
+                AnalyticsService(api),
+                PoolService(api),
+                PoolConfigCache(PoolService(api)),
+                socket,
+                monitor,
+            )
         val depth = pool.depth().first()
         assertTrue(depth.supplied.isNotEmpty() && depth.supplied.size == depth.borrowed.size)
 
-        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache)
+        val lending = ApiLendingRepository(VaultService(api), YieldService(api), cache, monitor)
         assertTrue(lending.yieldSeries(7).first().isNotEmpty())
         assertTrue(lending.transactions(wallet).first().isNotEmpty())
 
@@ -139,13 +170,14 @@ class LiveApiTest {
             PoolConfigCache(PoolService(api)),
             FoldSignals(),
             BuildReputation(),
+            monitor,
         )
         assertTrue(reputation.decaySchedule(wallet).first().isNotEmpty())
     }
 
     @Test
     fun liquidations_decode() = live("liquidations") {
-        val repo = ApiLiquidationRepository(LiquidationService(api))
+        val repo = ApiLiquidationRepository(LiquidationService(api), monitor)
         assertTrue(repo.stats().first().total > 0)
         assertTrue(repo.recent().first().isNotEmpty())
     }

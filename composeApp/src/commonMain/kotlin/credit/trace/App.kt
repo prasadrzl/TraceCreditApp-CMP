@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import credit.trace.data.ConnectionMonitor
 import credit.trace.design.Tc
 import credit.trace.design.TcCard
 import credit.trace.design.TcSegmentedControl
@@ -40,6 +41,7 @@ import credit.trace.feature.portfolio.PortfolioScreen
 import credit.trace.feature.reputation.ReputationScreen
 import credit.trace.feature.scorelog.ScoreHistoryScreen
 import credit.trace.feature.settings.ThemeViewModel
+import credit.trace.feature.states.OfflineBar
 import credit.trace.feature.tx.TxSheetHost
 import credit.trace.feature.tx.TxViewModel
 import credit.trace.nav.NavigationViewModel
@@ -52,6 +54,7 @@ import credit.trace.ui.TcBottomBar
 import credit.trace.ui.TcScreenScaffold
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -78,6 +81,8 @@ fun App() {
     TcTheme(darkTheme = dark) {
         val navigation: NavigationViewModel = koinViewModel()
         val txViewModel: TxViewModel = koinViewModel()
+        val connection = koinInject<ConnectionMonitor>()
+        val offline by connection.degraded.collectAsStateWithLifecycle(initialValue = false)
         val state by navigation.state.collectAsStateWithLifecycle()
 
         // Neither screen until the session has been checked, or onboarding would flash.
@@ -99,6 +104,9 @@ fun App() {
 
         Box(Modifier.fillMaxSize()) {
             TcScreenScaffold(
+                // Raised whenever a poller is serving cached data, so stale figures are never
+                // presented as live. The data keeps showing behind it rather than blanking.
+                banner = { if (offline) OfflineBar() },
                 // Pushed screens keep the tab bar so the user is never stranded.
                 bottomBar = { TcBottomBar(state.tab, onSelect = navigation::selectTab) },
                 stickyAction = {

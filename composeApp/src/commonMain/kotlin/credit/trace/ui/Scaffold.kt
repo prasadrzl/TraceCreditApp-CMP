@@ -176,6 +176,8 @@ fun TcScreenBody(
 @Composable
 fun TcScreenScaffold(
     modifier: Modifier = Modifier,
+    /** Sits above the content, below the app bar — currently the offline notice. */
+    banner: @Composable (() -> Unit)? = null,
     bottomBar: @Composable (() -> Unit)? = null,
     stickyAction: @Composable (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
@@ -184,6 +186,7 @@ fun TcScreenScaffold(
         // No statusBarsPadding here — TcTopAppBar paints behind the status bar and consumes
         // that inset itself. Applying it twice leaves a transparent strip above the band.
         Column(Modifier.weight(1f), content = content)
+        banner?.invoke()
         stickyAction?.invoke()
         bottomBar?.invoke()
     }

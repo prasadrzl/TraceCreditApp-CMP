@@ -79,16 +79,24 @@ fun <T> onceFlow(retries: Int = 2, fetch: suspend () -> T): Flow<Resource<T>> = 
  * Polls [fetch], emitting values. The first failure propagates so the screen can offer a retry;
  * later ones keep the last good value rather than blanking the screen.
  */
-fun <T> poll(interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T): Flow<T> = flow {
+fun <T> poll(
+    monitor: ConnectionMonitor,
+    source: String,
+    interval: Duration = RefetchIntervals.FAST,
+    fetch: suspend () -> T,
+): Flow<T> = flow {
     var lastGood: T? = null
     while (true) {
         try {
             val value = fetch()
             lastGood = value
+            monitor.reportReachable(source)
             emit(value)
         } catch (t: Throwable) {
             if (lastGood == null) throw t
-            Logger.w(t) { "Refresh failed; keeping last good value" }
+            // Keep serving the cached value, but say so — this is what raises the offline bar.
+            monitor.reportUnreachable(source)
+            Logger.w(t) { "Refresh of $source failed; keeping last good value" }
         }
         delay(interval)
     }
@@ -100,8 +108,13 @@ fun <T> poll(interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T)
  * The socket pushes an event long before the next poll is due, so this is what makes a repayment
  * appear at once rather than up to 20 seconds later.
  */
-fun <T> pollOn(trigger: Flow<Unit>, interval: Duration = RefetchIntervals.FAST, fetch: suspend () -> T): Flow<T> =
-    merge(
-        poll(interval, fetch),
-        trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
-    )
+fun <T> pollOn(
+    trigger: Flow<Unit>,
+    monitor: ConnectionMonitor,
+    source: String,
+    interval: Duration = RefetchIntervals.FAST,
+    fetch: suspend () -> T,
+): Flow<T> = merge(
+    poll(monitor, source, interval, fetch),
+    trigger.mapNotNull { runCatching { fetch() }.getOrNull() },
+)

@@ -9,6 +9,7 @@ import credit.trace.data.AnalyticsService
 import credit.trace.data.ApiClient
 import credit.trace.data.ApiConfig
 import credit.trace.data.AttestationService
+import credit.trace.data.ConnectionMonitor
 import credit.trace.data.CreditService
 import credit.trace.data.LiquidationService
 import credit.trace.data.PoolService
@@ -104,6 +105,7 @@ fun appModules(
         single { get<WalletConnectorFactory>().create(get()) }
         single { createHttpClient(get()) }
         single { ApiClient(get(), get()) }
+        single { ConnectionMonitor() }
 
         // REST — one per Nest controller
         single { ScoreService(get()) }
@@ -164,13 +166,13 @@ fun repositoryModule(source: DataSource, devWallet: Address? = null) = module {
         DataSource.API -> {
             single { PoolConfigCache(get()) }
             single { PortfolioCache(get()) }
-            single { ApiPoolRepository(get(), get(), get(), get()) } bind PoolRepository::class
-            single { ApiLoanRepository(get(), get(), get(), get(), get()) } bind LoanRepository::class
-            single { ApiReputationRepository(get(), get(), get(), get(), get(), get()) } bind
+            single { ApiPoolRepository(get(), get(), get(), get(), get()) } bind PoolRepository::class
+            single { ApiLoanRepository(get(), get(), get(), get(), get(), get()) } bind LoanRepository::class
+            single { ApiReputationRepository(get(), get(), get(), get(), get(), get(), get()) } bind
                 ReputationRepository::class
-            single { ApiLendingRepository(get(), get(), get()) } bind LendingRepository::class
-            single { ApiPortfolioRepository(get(), get()) } bind PortfolioRepository::class
-            single { ApiLiquidationRepository(get()) } bind LiquidationRepository::class
+            single { ApiLendingRepository(get(), get(), get(), get()) } bind LendingRepository::class
+            single { ApiPortfolioRepository(get(), get(), get()) } bind PortfolioRepository::class
+            single { ApiLiquidationRepository(get(), get()) } bind LiquidationRepository::class
             // One instance behind two interfaces: reading the address and changing it.
             // `binds`, not two `single { get<...>() }` definitions — those resolve into
             // themselves and blow the stack.
