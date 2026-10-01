@@ -40,7 +40,7 @@ fun PortfolioScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(PortfolioEvent.Refresh) }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(PortfolioEvent.Refresh) }
         is UiState.Content<PortfolioUiState> -> PortfolioContent(s.data, nav, modifier)
     }
 }

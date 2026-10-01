@@ -85,7 +85,7 @@ class ViewModelTest {
             assertEquals(UiState.Loading, awaitItem())
             val error = awaitItem()
             assertTrue(error is UiState.Error)
-            assertEquals("socket closed", error.message)
+            assertEquals(LoadFailure.Unexpected("socket closed"), error.reason)
             cancelAndIgnoreRemainingEvents()
         }
     }

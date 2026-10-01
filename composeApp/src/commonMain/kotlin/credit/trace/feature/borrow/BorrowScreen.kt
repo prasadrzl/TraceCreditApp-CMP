@@ -65,7 +65,7 @@ fun BorrowScreen(
 
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(BorrowEvent.Refresh) }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(BorrowEvent.Refresh) }
         is UiState.Content<BorrowUiState> -> BorrowContent(
             state = s.data,
             amount = amount,

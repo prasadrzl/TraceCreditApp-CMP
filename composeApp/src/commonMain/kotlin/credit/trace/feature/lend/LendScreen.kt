@@ -41,7 +41,7 @@ fun LendScreen(
 
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(LendEvent.Refresh) }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(LendEvent.Refresh) }
         is UiState.Content<LendUiState> ->
             LendContent(s.data, amount, mode, viewModel::onEvent, nav, modifier)
     }

@@ -17,7 +17,7 @@ sealed interface UiState<out T> {
      */
     data class Content<T>(val data: T, val stale: Boolean = false) : UiState<T>
 
-    data class Error(val message: String, val retryable: Boolean = true) : UiState<Nothing>
+    data class Error(val reason: LoadFailure) : UiState<Nothing>
 }
 
 inline fun <T, R> UiState<T>.map(transform: (T) -> R): UiState<R> = when (this) {

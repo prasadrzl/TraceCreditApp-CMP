@@ -29,10 +29,9 @@ import kotlin.time.Duration.Companion.seconds
  * Written once here rather than repeated in each ViewModel — the `catch` in particular is easy to
  * forget, and forgetting it turns a dropped connection into a crash instead of a retry button.
  */
-fun <T> Flow<T>.asUiState(errorMessage: String = "Can't reach TraceCredit"): Flow<UiState<T>> =
-    map<T, UiState<T>> { UiState.Content(it) }
-        .onStart { emit(UiState.Loading) }
-        .catch { emit(UiState.Error(it.message ?: errorMessage)) }
+fun <T> Flow<T>.asUiState(): Flow<UiState<T>> = map<T, UiState<T>> { UiState.Content(it) }
+    .onStart { emit(UiState.Loading) }
+    .catch { emit(UiState.Error(it.toLoadFailure())) }
 
 /**
  * The load / refresh / error cycle, shared by every screen-level ViewModel.

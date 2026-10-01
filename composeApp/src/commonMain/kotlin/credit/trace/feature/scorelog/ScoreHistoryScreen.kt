@@ -42,7 +42,7 @@ fun ScoreHistoryScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.refresh() }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.refresh() }
         is UiState.Content<ScoreLogUiState> ->
             ScoreHistoryContent(s.data, viewModel::selectFilter, onBack, modifier)
     }

@@ -233,6 +233,10 @@
     <string name="liquidations_where_funds_go">Where recovered funds go</string>
     <string name="liquidations_written_off">Written off</string>
     <string name="loan_accrual_note">Interest accrues per block. Quoted in USDC at current oracle price.</string>
+    <string name="load_error_malformed">The app and the server disagree about the data format. An update should fix this.</string>
+    <string name="load_error_no_connection">No connection.</string>
+    <string name="load_error_server">The server returned an error (%1$d).</string>
+    <string name="load_error_timeout">The server took too long to answer.</string>
     <string name="loan_accrued_interest">Accrued interest</string>
     <string name="loan_at_deadline">At deadline</string>
     <string name="loan_blocks_elapsed">Blocks elapsed</string>

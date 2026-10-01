@@ -37,7 +37,7 @@ fun ReputationScreen(
 
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(ReputationEvent.Refresh) }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(ReputationEvent.Refresh) }
         is UiState.Content<ReputationUiState> ->
             ReputationContent(s.data, tab, viewModel::onEvent, nav, modifier)
     }

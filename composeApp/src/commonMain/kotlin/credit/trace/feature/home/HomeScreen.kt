@@ -49,7 +49,7 @@ fun HomeScreen(
 
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.onEvent(HomeEvent.Refresh) }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.onEvent(HomeEvent.Refresh) }
         is UiState.Content<HomeUiState> -> HomeContent(
             state = s.data,
             stale = s.stale,

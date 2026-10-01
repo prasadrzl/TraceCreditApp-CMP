@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
+import credit.trace.feature.LoadFailure
 import credit.trace.resources.*
 import credit.trace.ui.TcScreenBody
 import org.jetbrains.compose.resources.stringResource
@@ -120,7 +121,12 @@ fun NoSbtYet(modifier: Modifier = Modifier, onMint: () -> Unit = {}) {
 
 /** Total failure with no cached data to fall back on. */
 @Composable
-fun NetworkError(modifier: Modifier = Modifier, onRetry: () -> Unit = {}) {
+fun NetworkError(
+    modifier: Modifier = Modifier,
+    /** What actually failed. Null keeps the generic copy, for the design gallery. */
+    reason: LoadFailure? = null,
+    onRetry: () -> Unit = {},
+) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 40.dp).padding(top = 88.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -137,7 +143,15 @@ fun NetworkError(modifier: Modifier = Modifier, onRetry: () -> Unit = {}) {
             color = Tc.colors.inkSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
-        TcOutlineButton(stringResource(Res.string.action_retry), onRetry)
+        reason?.detail()?.let {
+            Text(
+                it,
+                style = Tc.type.numericMicro,
+                color = Tc.colors.inkTertiary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        if (reason?.retryable != false) TcOutlineButton(stringResource(Res.string.action_retry), onRetry)
     }
 }
 
@@ -177,3 +191,13 @@ fun WrongNetworkBar(modifier: Modifier = Modifier, onSwitch: () -> Unit = {}) = 
         }
     },
 )
+
+/** The case, in words. Kept beside the screen that shows it, not on the model. */
+@Composable
+private fun LoadFailure.detail(): String? = when (this) {
+    LoadFailure.NoConnection -> stringResource(Res.string.load_error_no_connection)
+    LoadFailure.Timeout -> stringResource(Res.string.load_error_timeout)
+    is LoadFailure.Server -> stringResource(Res.string.load_error_server, status)
+    LoadFailure.Malformed -> stringResource(Res.string.load_error_malformed)
+    is LoadFailure.Unexpected -> message
+}

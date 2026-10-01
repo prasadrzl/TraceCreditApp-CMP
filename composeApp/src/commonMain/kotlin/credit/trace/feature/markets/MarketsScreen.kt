@@ -68,7 +68,7 @@ fun MarketsScreen(
     val chart by viewModel.tab.collectAsStateWithLifecycle()
     when (val s = state) {
         is UiState.Loading -> PortfolioSkeleton(modifier)
-        is UiState.Error -> NetworkError(modifier) { viewModel.refresh() }
+        is UiState.Error -> NetworkError(modifier, s.reason) { viewModel.refresh() }
         is UiState.Content<MarketsUiState> ->
             MarketsContent(s.data, chart, viewModel::selectTab, onBack, modifier)
     }
