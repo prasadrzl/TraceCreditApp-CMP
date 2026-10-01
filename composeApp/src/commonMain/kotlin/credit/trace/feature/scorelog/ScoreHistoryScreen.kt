@@ -10,14 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import credit.trace.design.*
+import credit.trace.feature.ScoreEventRow
 import credit.trace.feature.SignalBreakdownCard
 import credit.trace.feature.UiStateHost
-import credit.trace.feature.ago
-import credit.trace.feature.glyph
 import credit.trace.feature.shortDate
 import credit.trace.feature.signedPoints
 import credit.trace.feature.toChartPoints
-import credit.trace.feature.tone
 import credit.trace.resources.*
 import credit.trace.ui.TcDetailBar
 import credit.trace.ui.TcScreenBody
@@ -162,15 +160,7 @@ fun ScoreHistoryContent(
                 TcGap(Tc.dimens.sectionGap)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     state.visible.forEach { e ->
-                        TcIconRow(
-                            title = e.title,
-                            subtitle = stringResource(Res.string.scorelog_event_detail, e.detail, e.resultingScore),
-                            icon = e.kind.glyph(),
-                            tone = e.kind.tone(),
-                            trailingPrimary = e.points.signedPoints(),
-                            trailingPrimaryTone = if (e.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
-                            trailingTertiary = e.occurredAt.ago(),
-                        )
+                        ScoreEventRow(e)
                     }
                 }
             }

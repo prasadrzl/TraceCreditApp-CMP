@@ -8,13 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import credit.trace.design.*
-import credit.trace.domain.model.ScoreEvent
+import credit.trace.feature.ScoreEventRow
 import credit.trace.feature.SignalBreakdownCard
-import credit.trace.feature.ago
-import credit.trace.feature.glyph
 import credit.trace.feature.signedPoints
 import credit.trace.feature.toChartPoints
-import credit.trace.feature.tone
 import credit.trace.nav.OverflowDestination
 import credit.trace.nav.ScreenNav
 import credit.trace.resources.*
@@ -70,17 +67,3 @@ internal fun SignalsSection(state: ReputationUiState, nav: ScreenNav) = TcScreen
 }
 
 // ── Attestations ──────────────────────────────────────────────────────────────
-
-@Composable
-private fun ScoreEventRow(event: ScoreEvent) {
-    TcIconRow(
-        title = event.title,
-        subtitle = event.detail,
-        icon = event.kind.glyph(),
-        tone = event.kind.tone(),
-        trailingPrimary = event.points.signedPoints(),
-        trailingPrimaryTone = if (event.points >= 0) TcTone.SUCCESS else TcTone.DANGER,
-        trailingSecondary = stringResource(Res.string.reputation_resulting_score, event.resultingScore),
-        trailingTertiary = event.occurredAt.ago(),
-    )
-}
