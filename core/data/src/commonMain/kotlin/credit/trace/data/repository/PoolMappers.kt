@@ -52,13 +52,13 @@ fun BorrowEventDto.toActivity() = ActivityItem(
 
 fun List<DailyVolumeDto>.toBars(): List<VolumeBar> {
     val peak = flatMap { listOf(it.borrowVolume, it.repayVolume) }
-        .mapNotNull { it.toDoubleOrNull() }
+        .map { it.asDouble() }
         .maxOrNull()?.takeIf { it > 0.0 }
     return map {
         VolumeBar(
             date = it.date.parseDay() ?: Instant.DISTANT_PAST,
-            borrow = if (peak == null) 0f else ((it.borrowVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
-            repay = if (peak == null) 0f else ((it.repayVolume.toDoubleOrNull() ?: 0.0) / peak).toFloat(),
+            borrow = if (peak == null) 0f else (it.borrowVolume.asDouble() / peak).toFloat(),
+            repay = if (peak == null) 0f else (it.repayVolume.asDouble() / peak).toFloat(),
         )
     }
 }
@@ -72,7 +72,7 @@ fun PoolConfigDto.toTierTerms(): List<TierTerms> = Tier.entries.mapNotNull { tie
 /** Supplied and borrowed as parallel series, in millions so the chart's scale reads. */
 fun List<DepthPointDto>.toDepth(distribution: List<Float>): MarketDepth = MarketDepth(
     distribution = distribution,
-    supplied = map { (it.supplied.toDoubleOrNull() ?: 0.0).toFloat() / 1_000_000f },
-    borrowed = map { (it.borrowed.toDoubleOrNull() ?: 0.0).toFloat() / 1_000_000f },
+    supplied = map { it.supplied.asDouble().toFloat() / 1_000_000f },
+    borrowed = map { it.borrowed.asDouble().toFloat() / 1_000_000f },
     dates = map { it.at.parseIso() ?: it.at.parseDay() ?: Instant.DISTANT_PAST },
 )

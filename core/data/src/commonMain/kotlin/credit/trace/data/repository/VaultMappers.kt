@@ -11,12 +11,12 @@ import kotlin.time.Instant
 /** Daily LP APY vs borrow volume, each normalised against its own peak, dated. */
 fun List<YieldPointDto>.toYieldSeries(): List<YieldBar> {
     val apyPeak = maxOfOrNull { it.lpApyBps }?.toFloat()?.takeIf { it > 0f } ?: 1f
-    val borrowPeak = mapNotNull { it.borrowed.toDoubleOrNull() }.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
+    val borrowPeak = map { it.borrowed.asDouble() }.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
     return map {
         YieldBar(
             date = it.date.parseDay() ?: Instant.DISTANT_PAST,
             yieldShare = it.lpApyBps / apyPeak,
-            borrowShare = ((it.borrowed.toDoubleOrNull() ?: 0.0) / borrowPeak).toFloat(),
+            borrowShare = (it.borrowed.asDouble() / borrowPeak).toFloat(),
             apyBps = it.lpApyBps,
         )
     }
@@ -43,8 +43,8 @@ fun PortfolioDto.toLpPosition() = LpPosition(
 fun VaultStatsDto.toVaultTerms(apy: ApyStatsDto) = VaultTerms(
     // sharePrice is raw 6-decimal: "1000000" is $1.00.
     sharePrice = Usdc.ofRaw(sharePrice).raw.doubleValue(false) / 1_000_000.0,
-    grossApyBps = apy.grossApyBps.toIntOrNull() ?: 0,
+    grossApyBps = apy.grossApyBps.asInt(),
     reserveFactorBps = apy.reserveShareBps,
-    netApyBps = ((apy.netLpApyPercent.toDoubleOrNull() ?: 0.0) * 100).toInt(),
+    netApyBps = (apy.netLpApyPercent.asDouble() * 100).toInt(),
     reserveFund = Usdc.ofRaw(reserveBalance),
 )

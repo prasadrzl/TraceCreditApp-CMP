@@ -41,7 +41,7 @@ fun PortfolioLoanDto.toDomain(): Loan {
         repaid = if (state == LoanState.REPAID) Usdc.ofRaw(principal) else Usdc.ZERO,
         tier = Tier.GOLD,
         interestRateBps = rateBps,
-        deadline = Instant.fromEpochSeconds(dueAt.toLongOrNull() ?: 0),
+        deadline = Instant.fromEpochSeconds(dueAt.asLong()),
         openedAt = createdAt.parseIso(),
         accrual = LoanAccrual(
             dailyRate = Usdc.ZERO,
@@ -66,7 +66,7 @@ fun List<LoanSnapshotDto>.toDebtSeries(days: Int, now: Instant = Clock.System.no
     val spans = mapNotNull { l ->
         val from = l.createdAt.parseIso()?.toEpochMilliseconds() ?: return@mapNotNull null
         val settled = l.status.toLoanState().let { it == LoanState.REPAID || it == LoanState.LIQUIDATED }
-        val to = if (settled) (l.dueAt.toLongOrNull() ?: 0L) * 1000 else Long.MAX_VALUE
+        val to = if (settled) l.dueAt.asLong() * 1000 else Long.MAX_VALUE
         val owed = Usdc.ofRaw(l.principal).toUnitsFloat() + Usdc.ofRaw(l.accruedInterest).toUnitsFloat()
         Triple(from, to, owed)
     }

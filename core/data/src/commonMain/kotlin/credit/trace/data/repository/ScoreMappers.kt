@@ -78,7 +78,7 @@ fun AttestationHistoryDto.toDomain(config: AttestationConfigDto?): List<Attestat
     if (scoreUpdates.isEmpty()) {
         return listOf(Attestation("Protocol internal", null, AttestationStatus.ABSENT, 0, quorum))
     }
-    val last = scoreUpdates.mapNotNull { it.timestamp.toLongOrNull() }.maxOrNull()
+    val last = scoreUpdates.map { it.timestamp.asLong() }.maxOrNull()
         ?.let { Instant.fromEpochMilliseconds(it) }
     return listOf(
         Attestation(
