@@ -23,3 +23,6 @@ CHAIN = OPTIMISM_SEPOLIA
 
 // Seeded wallet for read-only screens until the wallet bridge lands. Blank is fine.
 DEV_WALLET =
+
+// API (default) or SAMPLE to run off bundled fixtures with no server.
+DATA_SOURCE = API

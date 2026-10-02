@@ -19,7 +19,7 @@ class TraceCreditApp : Application() {
                 appModules(
                     config = ApiConfig.localDev(BuildConfig.API_HOST, BuildConfig.API_PORT),
                     env = ChainEnv.valueOf(BuildConfig.CHAIN),
-                    dataSource = DataSource.API,
+                    dataSource = DataSource.valueOf(BuildConfig.DATA_SOURCE),
                     walletProjectId = BuildConfig.WALLETCONNECT_PROJECT_ID,
                     // Seeded until the wallet connector lands; wallet-scoped screens need an address.
                     devWallet = Address.parseOrNull(BuildConfig.DEV_WALLET),

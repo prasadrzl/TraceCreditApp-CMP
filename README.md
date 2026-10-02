@@ -125,6 +125,12 @@ Only JDK 25 is installed system-wide. Gradle runs on it and `jvmToolchain(17)` p
 the foojay resolver, so command-line builds are fine. In Android Studio, prefer the bundled jbr-21
 as above.
 
+### Running without the API
+
+`DATA_SOURCE=SAMPLE` in `local.properties` (or `Configuration/Config.xcconfig` on iOS) runs the
+whole app off the bundled fixtures — no Nest, no Docker, no seeded database. Useful for demos,
+screenshots and reviewing a UI change. `API` is the default.
+
 ### Emulator sizing
 
 Give the AVD **at least 4 cores and 4 GB of RAM**. Android Studio's default phone image ships with

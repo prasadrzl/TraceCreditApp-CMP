@@ -97,6 +97,10 @@ android {
         buildConfigField("String", "API_HOST", "\"${buildConfigValue("API_HOST", "10.0.2.2")}\"")
         buildConfigField("int", "API_PORT", buildConfigValue("API_PORT", "3001"))
         buildConfigField("String", "CHAIN", "\"${buildConfigValue("CHAIN", "OPTIMISM_SEPOLIA")}\"")
+        // SAMPLE runs the whole app off the bundled fixtures — no API, no Docker. Useful for
+        // demos, screenshots and reviewing a UI change, which previously meant editing a source
+        // file and remembering to put it back.
+        buildConfigField("String", "DATA_SOURCE", "\"${buildConfigValue("DATA_SOURCE", "API")}\"")
         // No default here: a release build must never carry a wallet nobody connected. Debug
         // overrides it below so a fresh clone still gets past onboarding.
         buildConfigField("String", "DEV_WALLET", "\"${buildConfigValue("DEV_WALLET", "")}\"")

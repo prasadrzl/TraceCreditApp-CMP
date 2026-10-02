@@ -40,7 +40,7 @@ private fun startKoinOnce() {
             appModules(
                 config = ApiConfig.localDev(setting("API_HOST", "127.0.0.1"), setting("API_PORT", "3001").toInt()),
                 env = ChainEnv.valueOf(setting("CHAIN", ChainEnv.OPTIMISM_SEPOLIA.name)),
-                dataSource = DataSource.API,
+                dataSource = dataSourceFromPlist(),
                 walletProjectId = setting("REOWN_PROJECT_ID", ""),
                 // Seeded until the wallet connector lands; wallet-scoped screens need an address.
                 devWallet = Address.parseOrNull(setting("DEV_WALLET", "")),
@@ -58,3 +58,10 @@ private fun startKoinOnce() {
 private fun setting(key: String, default: String): String =
     (platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String)
         ?.takeIf { it.isNotBlank() } ?: default
+
+/** DATA_SOURCE from Config.xcconfig, surfaced through Info.plist. Defaults to the live API. */
+private fun dataSourceFromPlist(): DataSource {
+    val raw = platform.Foundation.NSBundle.mainBundle
+        .objectForInfoDictionaryKey("DATA_SOURCE") as? String
+    return DataSource.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: DataSource.API
+}
