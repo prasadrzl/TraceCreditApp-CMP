@@ -81,7 +81,8 @@ val localProperties: Map<String, String> = providers.fileContents(
         .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
 }.getOrElse(emptyMap())
 
-fun buildConfigValue(key: String, default: String): String = localProperties[key] ?: default
+fun buildConfigValue(key: String, default: String): String =
+    providers.environmentVariable(key).orNull ?: localProperties[key] ?: default
 
 /**
  * Release signing, read from `keystore.properties` beside `local.properties`.
@@ -130,8 +131,10 @@ android {
         applicationId = "credit.trace"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        // Play rejects a versionCode it has seen before, so this is read from the build rather
+        // than edited in source for each upload: `VERSION_CODE=4 ./gradlew bundleRelease`.
+        versionCode = buildConfigValue("VERSION_CODE", "1").toInt()
+        versionName = buildConfigValue("VERSION_NAME", "0.1.0")
     }
 
     buildFeatures {
