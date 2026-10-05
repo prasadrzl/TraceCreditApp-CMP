@@ -83,6 +83,29 @@ val localProperties: Map<String, String> = providers.fileContents(
 
 fun buildConfigValue(key: String, default: String): String = localProperties[key] ?: default
 
+/**
+ * Release signing, read from `keystore.properties` beside `local.properties`.
+ *
+ * Both that file and the keystore itself are gitignored: an upload key in version control is a key
+ * anyone who clones the repo can publish with. Absent, the release build stays unsigned and Gradle
+ * says why rather than failing with a null — `assembleDebug` is unaffected either way.
+ *
+ *     storeFile=upload-keystore.jks
+ *     storePassword=…
+ *     keyAlias=upload
+ *     keyPassword=…
+ */
+val keystoreProperties: Map<String, String> = providers.fileContents(
+    rootProject.layout.projectDirectory.file("keystore.properties"),
+).asText.map { text ->
+    text.lineSequence()
+        .filter { it.contains("=") && !it.trimStart().startsWith("#") }
+        .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+}.getOrElse(emptyMap())
+
+val hasUploadKey: Boolean = keystoreProperties["storeFile"]
+    ?.let { rootProject.layout.projectDirectory.file(it).asFile.exists() } == true
+
 android {
     namespace = "credit.trace"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -116,8 +139,25 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = rootProject.layout.projectDirectory.file(keystoreProperties.getValue("storeFile")).asFile
+                storePassword = keystoreProperties["storePassword"]
+                keyAlias = keystoreProperties["keyAlias"]
+                keyPassword = keystoreProperties["keyPassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = if (hasUploadKey) {
+                signingConfigs.getByName("upload")
+            } else {
+                logger.lifecycle("No keystore.properties — the release build will be unsigned.")
+                null
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
