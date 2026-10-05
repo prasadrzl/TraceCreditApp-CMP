@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand violet from TcColors. Kept as a colour resource rather than baked into the vector
+     so the launcher background and the in-app brand cannot drift apart. -->
+<resources>
+    <color name="ic_launcher_background">#534AB7</color>
+</resources>

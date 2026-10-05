@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The "T" mark, matching the lockup on the onboarding screen.
+
+  Drawn inside the 66dp safe zone of the 108dp adaptive canvas, so no launcher mask — circle,
+  squircle or rounded square — can clip it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,36 h40 v10 h-15 v30 h-10 v-30 h-15 z" />
+</vector>
